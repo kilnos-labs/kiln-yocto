@@ -1,0 +1,56 @@
+header:
+  version: 23
+
+# Kiln OS on Yocto: trial (2026-12-14). Yocto 6.0 "Wrynose" (LTS to April 2030),
+# every layer pinned to a commit.
+distro: kiln
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln:
+      meta-kiln-rk3328:
+      meta-neptune4max:
+      meta-kiln-x2600:
+
+  bitbake:
+    url: https://git.openembedded.org/bitbake
+    branch: "2.18"
+    commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+    layers:
+      .: disabled
+
+  openembedded-core:
+    url: https://git.openembedded.org/openembedded-core
+    branch: wrynose
+    commit: 1dc4b90903b014a610c753ce0cc65b343a17796b
+    layers:
+      meta:
+
+  meta-openembedded:
+    url: https://git.openembedded.org/meta-openembedded
+    branch: wrynose
+    commit: e720cf76b3437f106682805e21e9dfcd0558d6ea
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+      meta-webserver:
+
+local_conf_header:
+  10-tower: |
+    # Tower (16 threads, shared with the release builder): leave room
+    BB_NUMBER_THREADS = "12"
+    PARALLEL_MAKE = "-j 12"
+    DL_DIR = "/scratch/downloads"
+    SSTATE_DIR = "/scratch/sstate"
+    TMPDIR = "/scratch/tmp/${DISTRO}"
+    BB_SIGNATURE_HANDLER = "OEEquivHash"
+    BB_HASHSERVE = "auto"
+    BB_HASHSERVE_DB_DIR = "/scratch/hashserv"
+    BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},1G,100K STOPTASKS,${DL_DIR},1G,100K STOPTASKS,${SSTATE_DIR},1G,100K ABORT,${TMPDIR},100M,1K"
+    INHERIT += "rm_work buildstats buildhistory"
+    BUILDHISTORY_DIR = "/scratch/tmp/buildhistory"
+    BUILDHISTORY_COMMIT = "0"
+    PACKAGE_CLASSES = "package_ipk"
+    CONF_VERSION = "2"
