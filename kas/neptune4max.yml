@@ -1,0 +1,8 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Goal 3: Kiln OS main image for the Neptune 4 Max
+machine: neptune4max
+target: kiln-image-neptune4max

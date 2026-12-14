@@ -54,3 +54,5 @@ local_conf_header:
     BUILDHISTORY_COMMIT = "0"
     PACKAGE_CLASSES = "package_ipk"
     CONF_VERSION = "2"
+    # Kiln OS sources (scripts/tower-build.sh mounts one commit here)
+    KILN_SRC = "/kiln"

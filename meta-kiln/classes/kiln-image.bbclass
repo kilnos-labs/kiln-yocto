@@ -1,0 +1,49 @@
+# Kiln OS images: Kiln's overlays and Kiln's own Buildroot post-build
+# scripts (board/common/post-build.sh, board/<printer>/post-build.sh) run
+# unchanged on the OE rootfs, so the image gets the same files, trims and
+# generated files (device.json, os-release, kiln-version, compiled .pyc) as
+# the Buildroot image.
+inherit image
+
+KILN_PRINTER ??= ""
+KILN_OVERLAYS ??= "${KILN_SRC}/buildroot/board/common/rootfs-overlay ${KILN_SRC}/buildroot/board/${KILN_PRINTER}/rootfs-overlay"
+KILN_POST_BUILD ??= "${KILN_SRC}/buildroot/board/common/post-build.sh ${KILN_SRC}/buildroot/board/${KILN_PRINTER}/post-build.sh"
+KILN_VERSION ??= "v1.3.0-yocto-trial"
+
+IMAGE_FEATURES += "read-only-rootfs empty-root-password"
+IMAGE_LINGUAS = ""
+do_rootfs[depends] += "python3-native:do_populate_sysroot"
+do_rootfs[file-checksums] += "${@' '.join(p + ':True' for p in (d.getVar('KILN_OVERLAYS') + ' ' + d.getVar('KILN_POST_BUILD')).split())} ${KILN_SRC}/buildroot/board/common:True ${KILN_SRC}/buildroot/board/${KILN_PRINTER}:True ${KILN_SRC}/buildroot/package/kiln-system/lib/rootpw.sh:True"
+
+ROOTFS_POSTPROCESS_COMMAND += "kiln_overlay kiln_post_build"
+
+kiln_overlay() {
+	for o in ${KILN_OVERLAYS}; do
+		[ -d "$o" ] || continue
+		cp -R --no-preserve=ownership "$o/." ${IMAGE_ROOTFS}/
+	done
+	# passwd runs ad5x-passwd (kiln-system): over BusyBox's link
+	if [ -f ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ]; then
+		rm -f ${IMAGE_ROOTFS}/usr/bin/passwd
+		cp ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ${IMAGE_ROOTFS}/usr/bin/passwd
+	fi
+	# The image has no sysvinit runlevels: Kiln's rcS starts /etc/init.d/S*
+	rm -rf ${IMAGE_ROOTFS}/etc/rc?.d
+}
+
+kiln_post_build() {
+	shim=${WORKDIR}/kiln-br-shim
+	rm -rf $shim && mkdir -p $shim/host/bin $shim/build/linux-firmware-oe
+	ln -s ${STAGING_BINDIR_NATIVE}/python3-native/python3 $shim/host/bin/python3
+	printf 'BR2_KILN_PRINTER="%s"\n' "${KILN_PRINTER}" > $shim/config
+	lic=$(find ${IMAGE_ROOTFS}${nonarch_base_libdir}/firmware -name LICENCE.cypress | head -n1)
+	[ -n "$lic" ] && cp $lic $shim/build/linux-firmware-oe/LICENCE.cypress
+	for s in ${KILN_POST_BUILD}; do
+		[ -f "$s" ] || continue
+		bbnote "kiln: running $s"
+		env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
+			HOST_DIR=$shim/host BUILD_DIR=$shim/build TARGET_DIR=${IMAGE_ROOTFS} \
+			AD5X_VERSION=${KILN_VERSION} \
+			sh -e "$s" ${IMAGE_ROOTFS}
+	done
+}
