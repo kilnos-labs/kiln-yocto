@@ -10,3 +10,7 @@ target:
   - kiln-hello
   - busybox
   - core-image-minimal
+
+local_conf_header:
+  20-smoke: |
+    IMAGE_INSTALL:append:pn-core-image-minimal = " kiln-hello"
