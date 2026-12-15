@@ -17,7 +17,14 @@ IMAGE_LINGUAS = ""
 do_rootfs[depends] += "python3-native:do_populate_sysroot"
 do_rootfs[file-checksums] += "${@' '.join(p + ':True' for p in (d.getVar('KILN_OVERLAYS') + ' ' + d.getVar('KILN_POST_BUILD')).split())} ${KILN_SRC}/buildroot/board/common:True ${KILN_SRC}/buildroot/board/${KILN_PRINTER}:True ${KILN_SRC}/buildroot/package/kiln-system/lib/rootpw.sh:True"
 
-ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_overlay kiln_post_build"
+ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_overlay kiln_pyc_only kiln_post_build"
+
+# Buildroot's BR2_PACKAGE_PYTHON3_PYC_ONLY (a target-finalize hook, before
+# the post-build scripts): under /usr/lib/python3.x each module is its .pyc
+# in the place of the .py, the .py removed (_sysconfigdata*.py kept). OE
+# ships the .py with __pycache__/NAME.cpython-3x.pyc: that .pyc is moved to
+# NAME.pyc (sourceless, which Python imports) and the .py removed
+KILN_PYC_ONLY ??= "1"
 # After OE removed the build-time-only packages of a read-only root (shadow's
 # prerm resets /usr/bin/passwd through update-alternatives)
 IMAGE_PREPROCESS_COMMAND += "kiln_passwd"
@@ -62,5 +69,24 @@ kiln_post_build() {
 			HOST_DIR=$shim/host BUILD_DIR=$shim/build TARGET_DIR=${IMAGE_ROOTFS} \
 			AD5X_VERSION=${KILN_VERSION} ${KILN_POST_BUILD_ENV} \
 			sh -e "$s" ${IMAGE_ROOTFS}
+	done
+}
+
+kiln_pyc_only() {
+	[ "${KILN_PYC_ONLY}" = 1 ] || return 0
+	for d in ${IMAGE_ROOTFS}${libdir}/python3.*; do
+		[ -d "$d" ] || continue
+		find "$d" -path '*/__pycache__/*.opt-*.pyc' -delete
+		find "$d" -path '*/__pycache__/*.pyc' | while read -r c; do
+			dir=${c%/__pycache__/*}
+			base=${c##*/}
+			base=${base%.cpython-*.pyc}
+			case $base in _sysconfigdata*) rm -f "$c"; continue ;; esac
+			if [ -f "$dir/$base.py" ]; then
+				mv "$c" "$dir/$base.pyc"
+				rm -f "$dir/$base.py"
+			fi
+		done
+		find "$d" -depth -type d -name __pycache__ -empty -delete
 	done
 }
