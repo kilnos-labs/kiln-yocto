@@ -395,6 +395,47 @@ scripts/sqdiff.py on `unsquashfs -lls` listings. Explained or fixed, by cause:
 | wireless-regdb | 2026.05.30 | wireless-regdb | 2026.09.03 | in image |
 | wpa_supplicant | 2.11 | wpa-supplicant | 2.11 | in image |
 
+### Milestone A findings: which are Kiln Buildroot bugs too
+
+Checked against the Buildroot reference image (cd1fcffe) and the Kiln tree (0aa75ff0).
+**Yocto-only** (Kiln's Buildroot images are fine): no log daemon (Buildroot runs syslogd/klogd),
+os-release incomplete and no /etc/os-release, no /etc/services or /etc/protocols, the
+recovery BusyBox with the system's fragments, the whole util-linux in the recovery, liblzma/
+libzstd, the kernel rebuilt at each Kiln commit. These came from the Yocto port, not Kiln.
+
+**Also in Kiln's Buildroot images:**
+
+1. **Build stamp files in the Neptune image** (3,733,389 B of .stamp_*/.files-list* in /):
+   buildroot/package/neptune4max-system/neptune4max-system.mk copied `$(@D)/.`.
+   **Already fixed** in Kiln 32466854 (copies only `$(@D)/*`); the reference image predates it.
+2. **Stray host-Python caches in the images** (Neptune image:
+   /usr/libexec/neptune/__pycache__/board-notescpython-313.pyc, 10,498 B, and
+   /usr/share/ad5x/plugins/nozzle-guard/extras/__pycache__/ad5x_nozzle_guard.cpython-313.pyc,
+   18,158 B; the plugins path is the same in the AD5X and Creator 5 images). Cause: the
+   builder's host tests import scripts straight from the tree with its Python 3.13
+   (tools/test_neptune_board_notes.py:36 SourceFileLoader, tools/test_nozzle_guard.py:16
+   spec_from_file_location), which writes __pycache__ beside them in the tree; the next build
+   copies the folders whole: buildroot/package/klipper/klipper.mk:92 (`cp -r
+   $(KLIPPER_AD5X)/plugins/.`) and neptune4max-system.mk (rootfs/ copy).
+   buildroot/board/common/post-build.sh:67-69 removes __pycache__ only under the Python
+   library. Fix (any one): `PYTHONDONTWRITEBYTECODE=1` for the test runs in
+   tools/autobuild.sh, or `sys.dont_write_bytecode = True` in those tests; and/or
+   post-build.sh removes every __pycache__ in the target outside the Python library (they
+   are never read: other Python version, and the files are not modules on sys.path).
+3. **Test failure on both: "display_connector started again by its supervisor after it exits
+   (no screen)"** (buildroot/board/neptune4max/test/qemu-image-test.sh:142). Under QEMU
+   there is no screen; display_connector's display.py logs "No baud rate suited" and keeps
+   retrying inside the process, so it never exits and the supervisor's "=== display exited"
+   line never comes. Either the check expects an exit that display_connector doesn't do (fix
+   the check: accept the retry log line), or Kiln wants it to exit after failed probes (fix in
+   the display_connector package/patch). Owner/Kiln decision; it fails the same on the
+   Buildroot reference build.
+4. **Possible test race (seen once, on Yocto t3, not seen since)**: "boot confirmed
+   (BOOTCOUNT=0, SLOT=a)" (qemu-image-test.sh:117) failed while the check at :110 had the
+   boot partition mounted read-only over SSH at the same moment S98's confirm wanted to
+   write it. The same order runs on Buildroot images; a wait for the confirm before :110
+   (or wait_state first) would close it. Low priority, unconfirmed on Buildroot.
+
 ### Build times (Tower, 12 threads, nice 19 / ionice idle; measured)
 
 | Run | Wall | Tasks run |
