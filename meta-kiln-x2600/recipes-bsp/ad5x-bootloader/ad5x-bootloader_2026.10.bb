@@ -72,7 +72,19 @@ KILN_UBOOT_EPOCH := "${@ad5x_uboot_epoch(d)}"
 # -march=mips32r2 -msoft-float replace them. An explicit -march=mips32r5 in
 # front makes the driver add -mips32r5, which cc1 refuses next to U-Boot's
 # -march=mips32r2 ("'-mips32r5' conflicts ..."): round 1's failure.
-KILN_UBOOT_CROSS_FLAGS = "${TOOLCHAIN_OPTIONS}"
+#
+# GCC 15 (OE) against Buildroot's 14.3, the SPL and U-Boot tested on the
+# printers: a {0} initializer no longer clears the whole union, only its
+# first member (gcc.gnu.org/gcc-15/changes.html, 2026-12-15); U-Boot
+# 2026.10 doesn't set the option back. -fzero-init-padding-bits=unions is
+# GCC's documented way to keep the old behaviour (=all would also clear
+# struct padding, which gcc 14 didn't promise). In the compiler link, not
+# KCFLAGS: build.sh's stack check build sets KCFLAGS on make's command
+# line, and its SPL must equal the real one. The other default changes
+# there don't reach this code: gnu23 by default (U-Boot passes -std=gnu11,
+# target and host), the -O2 vectorizer cost model (U-Boot builds -Os, soft
+# float, no MSA); none for MIPS.
+KILN_UBOOT_CROSS_FLAGS = "${TOOLCHAIN_OPTIONS} -fzero-init-padding-bits=unions"
 
 # No C library needed (freestanding, U-Boot's private libgcc): only the
 # cross compiler, as the kernel class. Host tools: bison/flex (dtc), bc
