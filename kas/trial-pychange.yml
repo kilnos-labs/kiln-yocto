@@ -1,0 +1,11 @@
+header:
+  version: 23
+  includes:
+    - kas/neptune4max.yml
+
+# Rebuild measurement only: one Python package changed (python3-pyserial
+# revision bumped, so it is rebuilt, repackaged and the images redone). Not
+# for use
+local_conf_header:
+  trial-pychange: |
+    PR:pn-python3-pyserial = "r99"
