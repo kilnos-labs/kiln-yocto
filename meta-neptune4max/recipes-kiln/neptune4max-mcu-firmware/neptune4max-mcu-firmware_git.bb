@@ -4,8 +4,7 @@ from the same Klipper commit as the host, with the Arm GNU toolchain Buildroot u
 (arm-gnu-toolchain 13.2.rel1, prebuilt)."
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
-KLIPPER_COMMIT = "29d4ec2d6d840ee839333306003a400da186d41d"
-KLIPPER_DESCRIBE = "v0.13.0-827-g29d4ec2d6"
+# KLIPPER_COMMIT, KLIPPER_DESCRIBE: meta-kiln conf/distro/include/kiln-pins.inc
 PV = "0.13.0+git827"
 ARMTC = "arm-gnu-toolchain-13.2.Rel1-x86_64-arm-none-eabi"
 SRC_URI = "git://github.com/Klipper3d/klipper.git;protocol=https;nobranch=1;destsuffix=${BP} \

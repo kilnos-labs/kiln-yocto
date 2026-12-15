@@ -14,7 +14,6 @@ do_deploy[depends] += "kiln-image-neptune4max:do_image_complete u-boot-kiln-nept
 	neptune4max-mcu-firmware:do_deploy"
 do_deploy[mcdepends] = "mc::recovery:kiln-image-neptune4max-recovery:do_image_complete"
 do_deploy[file-checksums] += "${KILN_SRC}/buildroot/board/neptune4max/image:True ${KILN_SRC}/buildroot/board/neptune4max/boot.cmd:True"
-do_deploy[nostamp] = "1"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 do_install[noexec] = "1"

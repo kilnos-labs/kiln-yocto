@@ -4,8 +4,7 @@ LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # package/klipper/klipper.mk: KLIPPER_VERSION and its sha256
-KLIPPER_COMMIT = "29d4ec2d6d840ee839333306003a400da186d41d"
-KLIPPER_DESCRIBE = "v0.13.0-827-g29d4ec2d6"
+# KLIPPER_COMMIT, KLIPPER_DESCRIBE: meta-kiln conf/distro/include/kiln-pins.inc
 PV = "0.13.0+git827"
 SRC_URI = "git://github.com/Klipper3d/klipper.git;protocol=https;nobranch=1 \
            file://klipper/;subdir=kiln"
@@ -59,7 +58,6 @@ do_install() {
 	find ${D} -name __pycache__ -prune -exec rm -rf {} +
 }
 FILES:${PN} = "/usr/lib/klipper /usr/share/ad5x /usr/share/kiln"
-INSANE_SKIP:${PN} = "ldflags"
 RDEPENDS:${PN} = "python3-core python3-cffi python3-greenlet python3-jinja2 python3-markupsafe \
 	python3-pyserial python3-numpy python3-can python3-ctypes python3-json python3-logging \
 	python3-math python3-io python3-threading python3-multiprocessing python3-compression \
