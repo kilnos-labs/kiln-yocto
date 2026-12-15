@@ -587,6 +587,39 @@ neptune-bootstate (+283 B, Kiln's flock fix), nginx's index.html (+281 B) and li
 (+128 B). Against Buildroot: the same counts as milestone A (5789 in both, 326 only in
 Buildroot, 853 only in Yocto); the explanations in the file-by-file section above still hold.
 
+## AD5X image (part B, 2026-12-15)
+
+Four helpers write the AD5X pieces on branches ad5x-rust, ad5x-kernel, ad5x-bootloader
+and ad5x-image; the lead merges them and builds. Each round is `bitbake -k kiln-image-ad5x`
+after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
+
+### Build rounds
+
+| Round | Merged before it | Wall | Tasks | Failed | Failures (owner: first error) |
+|---|---|---|---|---|---|
+| 1 | baa77af, ef7a8e0, f6c03ec, 9d449ee, cfd3584 (Rust masked) | 1291 s | 7026 | 10 | K1 vDSO C23; K2 chainload `openssl/bio.h`; B1 U-Boot -mips32r5 vs mips32r2; I1 swupdate openssl; I2 helixscreen checksum; I3 kiln-system ad5x-fbstream.c (Kiln side, fixed in bc5d2d63); I4 Pillow _imagingft; I5 flashforge features.toml; R parse error: dash in the kiln-cargo class name |
+| 2 | 5c4c5f4, a7a5a97, b526397, 6b32a34, e326a03, 86932c5, 275e0b7, Kiln bc5d2d63, mask dropped | 310 s | 7192 | 5 | R2/R3 already-stripped QA on kiln-host, kiln-agent, kiln-metadata; I2b helixscreen "no apply block in mk/patches.mk"; I4b font "cannot open resource"; I5b "no folder platform/x2600/" |
+| 3 | d3651bb, 61e6d7f | 587 s | 7222 | 1 | I: helixscreen do_compile: after "Build complete", the compile_commands merge refuses with "2054 of 2054 .ccj fragments under build/mips are unreadable" (mk/rules.mk:113) |
+
+Failures that could only show after earlier fixes: the round 2 helixscreen, font and
+platform-folder errors sat behind the round 1 errors in the same recipes (patch →
+configure → compile). The round 3 helixscreen failure comes after its whole compile
+finished. The system image, its update file and the image tests depend on helixscreen,
+so they have not run yet.
+
+### Round 3 outputs (measured)
+
+- Recovery: kiln-image-ad5x-recovery squashfs-lzo is 13,283,328 B. Buildroot's
+  recovery.squashfs is 8,503,296 B. Not compared file by file yet.
+- Kernel: xImage-ad5x-6.6 is 5,861,440 B (6.6.18, a98c2e1f22).
+- Rust, installed binaries (pkgdata) vs Buildroot v1.3.0-rc4 system.squashfs:
+  kiln-host 5,770,636 vs 5,770,496 (+140); kiln-agent 264,368 vs 264,232 (+136);
+  kiln-metadata 657,716 vs 657,576 (+140).
+- buildpaths QA: no QA issue in the kiln-host or kiln-metadata do_package_qa logs. The
+  -dbg packages (kiln-host 6,574,888 B, kiln-agent 267,500 B, kiln-metadata 730,488 B)
+  hold 0 strings with /scratch/ or /home/; source paths are /usr/src/debug.
+- Mirror after round 3: 349 files, 7.0 GB, missing=0.
+
 
 ## Success criteria (study section 7)
 
