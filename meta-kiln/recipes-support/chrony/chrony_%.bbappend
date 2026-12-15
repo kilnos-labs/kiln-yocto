@@ -8,3 +8,4 @@ GROUPADD_PARAM:${PN} = "--system chrony"
 do_install:append() {
 	install -d -o chrony -g chrony ${D}${localstatedir}/lib/chrony
 }
+FILES:${PN} += "${localstatedir}/lib/chrony"
