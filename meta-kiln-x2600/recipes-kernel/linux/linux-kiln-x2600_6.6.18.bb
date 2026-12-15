@@ -70,6 +70,19 @@ def kiln_kernel66_uris(d):
     return ' '.join('file://%s;subdir=kiln' % r for r in rel)
 SRC_URI += "${@kiln_kernel66_uris(d)}"
 
+# GCC 15 (Wrynose; Buildroot has GCC 14), after Kiln's patches:
+# - 0001: upstream 0f4ae7c6 (mainline 6.16, marked for stable): the MIPS vDSO
+#   builds without the kernel's -std=gnu11 and fails under GCC 15's C23
+#   default (bool/false keywords). The rest of the 6.6 tree that builds
+#   for this config takes -std from KBUILD_CFLAGS (boot/compressed and the
+#   SDK's boot/zcompressed filter it, host tools get -std=gnu11 in
+#   HOSTCFLAGS); efi/libstub and hid-bpf, which set their own flags, are
+#   not built for MIPS / this config.
+# - 0002: no -Werror for the SDK's module_drivers, so a warning GCC 15 adds
+#   can't stop the build (same object code).
+SRC_URI += "file://0001-mips-Add-std-flag-specified-in-KBUILD_CFLAGS-to-vdso-CFLAGS.patch \
+            file://0002-module_drivers-warnings-are-not-errors.patch"
+
 # Kiln's patches carry no Upstream-Status (Buildroot doesn't ask for one):
 # a warning, not a failed build (as meta-kiln's kiln-patches.bbclass)
 ERROR_QA:remove = "patch-status"

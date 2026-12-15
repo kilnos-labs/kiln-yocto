@@ -12,6 +12,10 @@ COMPATIBLE_MACHINE = "^(ad5x|creator5)$"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 INHIBIT_DEFAULT_DEPS = "1"
 DEPENDS = "virtual/cross-binutils virtual/cross-cc bc-native bison-native flex-native"
+# Host tools of 5.10's modules_prepare: scripts/extract-cert (the stock
+# options turn SYSTEM_TRUSTED_KEYRING on) links libcrypto; 5.10 finds it
+# with plain "pkg-config" (CRYPTO_CFLAGS/CRYPTO_LIBS in scripts/Makefile)
+DEPENDS += "openssl-native pkgconfig-native"
 
 # Kiln buildroot/PINS LINUX_510_URL / LINUX_510_SHA256 (checked at parse
 # time below). Not unpacked: setup.sh checks the tarball's sha256 itself
@@ -63,6 +67,15 @@ do_configure() {
 		ln -sf $(command -v ${TARGET_PREFIX}$t) ${KILN_TOOLBIN}/mipsel-linux-$t
 	done
 	ln -sf $(command -v ${TARGET_PREFIX}ld.bfd) ${KILN_TOOLBIN}/mipsel-linux-ld
+	# setup.sh puts TOOLBIN first in PATH: 5.10's "pkg-config" calls get
+	# the native one (openssl-native's include and lib paths), not the
+	# target sysroot's (as OE's pkg-config-native wrapper, which can't be
+	# linked here: it calls "pkg-config" from PATH, i.e. itself)
+	printf '#!/bin/sh\nexport PKG_CONFIG_PATH="%s"\nexport PKG_CONFIG_LIBDIR="%s"\nunset PKG_CONFIG_SYSROOT_DIR\nexec %s "$@"\n' \
+		"${STAGING_LIBDIR_NATIVE}/pkgconfig:${STAGING_DATADIR_NATIVE}/pkgconfig" \
+		"${STAGING_LIBDIR_NATIVE}/pkgconfig" "${STAGING_BINDIR_NATIVE}/pkg-config" \
+		> ${KILN_TOOLBIN}/pkg-config
+	chmod 0755 ${KILN_TOOLBIN}/pkg-config
 	printf '#!/bin/sh\nexec %s "$@"\n' \
 		"$(command -v ${TARGET_PREFIX}gcc) -fuse-ld=bfd ${DEBUG_PREFIX_MAP} -ffile-prefix-map=${B}=/usr/src/debug/${PN} -ffile-prefix-map=${UNPACKDIR}=/usr/src/debug/${PN}" \
 		> ${KILN_TOOLBIN}/mipsel-linux-gcc
@@ -88,6 +101,10 @@ kiln_check_ko() {
 
 do_compile() {
 	unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS MACHINE
+	# setup.sh sets HOSTCFLAGS on make's command line but not HOSTLDFLAGS:
+	# from the environment, as kernel.bbclass passes them (native lib path
+	# and rpath for extract-cert's libcrypto)
+	export HOSTLDFLAGS="${BUILD_LDFLAGS}"
 	install -d ${B}/w
 	cp ${UNPACKDIR}/k510/linux-${LINUX_510_VERSION}.tar.xz ${B}/w/
 	# Kiln's setup.sh, unchanged: sha256 check, unpack, malta_defconfig +
