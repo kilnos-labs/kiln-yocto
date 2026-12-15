@@ -158,7 +158,7 @@ hashserv, git-fetched Kiln tree + mirror tarballs + BB_NO_NETWORK, post-build fi
    LICENSE_FLAGS = "rockchip-rkbin", accepted only in kas/neptune4max.yml. The pinned rkbin
    commits (533f07f3, 9ec911a3) have no licence file (README only describes naming); rkbin's
    LICENSE (added 2023, b4558da) is fetched at its latest revision cfa41e40, sha256
-   1b3cfbd2..., md5 e1d83c54..., used for LIC_FILES_CHKSUM and NO_GENERIC_LICENSE[Proprietary].
+   1b3cfbd2..., md5 e1d83c54..., in LIC_FILES_CHKSUM (OE has a generic "Proprietary"; NO_GENERIC_LICENSE is refused for it).
    The image's do_image_complete depends on u-boot's and the MCU firmware's do_deploy, so
    image_license.manifest lists them.
 3. **Shared hash server**: containers on the Tower, from the pinned kas image, bitbake

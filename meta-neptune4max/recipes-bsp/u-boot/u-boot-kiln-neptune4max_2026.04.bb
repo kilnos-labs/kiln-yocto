@@ -7,11 +7,11 @@ with the pinned rkbin files, checked against the printers' sha256 (PINS)."
 # the two packing tools) are Rockchip binaries: "Proprietary", the licence
 # text of the rkbin repository. The pinned rkbin commits (2017-2019) have no
 # licence file; rkbin added LICENSE in 2023 (b4558da) for the repository's
-# binaries, taken here at its latest revision cfa41e40 (2026-06-10)
+# binaries, taken here at its latest revision cfa41e40 (2026-06-10); OE has a
+# generic "Proprietary", and do_populate_lic copies this text beside it
 LICENSE = "GPL-2.0-or-later & Proprietary"
 LIC_FILES_CHKSUM = "file://Licenses/README;md5=2ca5f2c35c8cc335f0a19756634782f1 \
 	file://../rkbin/rkbin-cfa41e40-LICENSE;md5=e1d83c54b4e0b5e550769dd04f092f6c"
-NO_GENERIC_LICENSE[Proprietary] = "../rkbin/rkbin-cfa41e40-LICENSE"
 # Accepted only where a build needs it (kas/neptune4max.yml LICENSE_FLAGS_ACCEPTED)
 LICENSE_FLAGS = "rockchip-rkbin"
 # board/neptune4max/PINS
