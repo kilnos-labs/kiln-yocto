@@ -37,6 +37,10 @@ kiln_overlay() {
 	# (S50dropbear expects this link; dropbear -R makes the keys)
 	rm -rf ${IMAGE_ROOTFS}/etc/dropbear
 	ln -s /var/run/dropbear ${IMAGE_ROOTFS}/etc/dropbear
+	# Buildroot's skeleton links (read-only /etc): udhcpc writes the resolver
+	# through /etc/resolv.conf
+	[ -e ${IMAGE_ROOTFS}/etc/resolv.conf ] || ln -sf ../run/resolv.conf ${IMAGE_ROOTFS}/etc/resolv.conf
+	[ -e ${IMAGE_ROOTFS}/etc/mtab ] || ln -sf ../proc/self/mounts ${IMAGE_ROOTFS}/etc/mtab
 	# The image has no sysvinit runlevels: Kiln's rcS starts /etc/init.d/S*
 	rm -rf ${IMAGE_ROOTFS}/etc/rc?.d
 }
