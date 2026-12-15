@@ -46,4 +46,4 @@ do_deploy() {
 	rm -rf ${DEPLOYDIR}/neptune4max-out
 	cp -R $OUT ${DEPLOYDIR}/neptune4max-out
 }
-addtask deploy before do_build
+addtask deploy after do_compile before do_build
