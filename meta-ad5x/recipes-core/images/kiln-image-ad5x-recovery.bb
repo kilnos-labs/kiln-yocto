@@ -12,7 +12,7 @@ inherit image kiln-skel
 # and libkmod as Buildroot builds them: conf/multiconfig/ad5x-recovery.conf),
 # fw_printenv/fw_setenv as Buildroot's libubootenv installs them
 IMAGE_INSTALL = " \
-	os-release netbase base-files base-passwd busybox busybox-udhcpc busybox-syslog eudev \
+	os-release netbase base-files buildroot-skeleton-users busybox busybox-udhcpc busybox-syslog eudev \
 	buildroot-initscripts buildroot-initscripts-crond buildroot-initscripts-dropbear \
 	buildroot-initscripts-skel \
 	dropbear iw wpa-supplicant wpa-supplicant-cli \
@@ -31,6 +31,7 @@ COMPATIBLE_MACHINE = "ad5x"
 # Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
 # from Buildroot's own image (image recipes don't unpack: by path)
 KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
+KILN_AD5X_SKEL_USERS := "${THISDIR}/../buildroot-skeleton-users/files"
 do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
 
 KILN_REC = "${KILN_SRC}/buildroot/board"
@@ -48,6 +49,10 @@ kiln_passwd() {
 do_rootfs[depends] += "python3-native:do_populate_sysroot openssl-native:do_populate_sysroot"
 kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
+	# Buildroot's skeleton users (buildroot-skeleton-users), not base-passwd's
+	# Debian list: one of base-passwd's or shadow's would show up here
+	cmp -s $R/etc/passwd ${@d.getVar('KILN_AD5X_SKEL_USERS')}/passwd ||
+		bbfatal "recovery /etc/passwd is not Buildroot's (base-passwd installed?)"
 	# Buildroot's system settings and skeleton
 	echo ad5x-recovery > $R/etc/hostname
 	echo "Kiln OS recovery" > $R/etc/issue

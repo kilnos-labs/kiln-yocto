@@ -21,9 +21,13 @@ DIST=${1:-/scratch/work/ad5x-release}
 die() { echo "ad5x-release-files: $*" >&2; exit 1; }
 
 # The build's own tools first: unsquashfs with LZO, python3 with Pillow
+# (after the image build: bitbake build-sysroots -c build_native_sysroot,
+# which puts every native recipe built so far into $T/sysroots/x86_64)
 NS=$T/sysroots/x86_64
-[ -x "$NS/usr/bin/python3-native/python3" ] && [ -x "$NS/usr/sbin/unsquashfs" ] ||
-	die "no native sysroot in $NS (bitbake build-sysroots, or unsquashfs/python3 not built)"
+[ -x "$NS/usr/bin/python3-native/python3" ] && [ -x "$NS/usr/bin/unsquashfs" ] ||
+	die "no native sysroot in $NS (bitbake build-sysroots -c build_native_sysroot)"
+"$NS/usr/bin/python3-native/python3" -c 'from PIL import ImageFont, _imagingft' 2>/dev/null ||
+	die "no Pillow with FreeType in $NS (python3-pillow-native; build-sysroots again)"
 MAIN=$T/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo
 RECD=$TR/deploy/images/ad5x/ad5x-recovery
 REC=$RECD/rootfs.squashfs
@@ -37,8 +41,8 @@ trap 'rm -rf "$W"' EXIT
 cp -as "$(realpath "$KILN")" "$W/kiln"
 R=$W/kiln
 mkdir -p "$W/bin" "$R/buildroot/output/host/bin"
-ln -s "$NS/usr/sbin/unsquashfs" "$NS/usr/sbin/mksquashfs" "$W/bin/"
-ln -s "$NS/usr/sbin/unsquashfs" "$R/buildroot/output/host/bin/unsquashfs"
+ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$W/bin/"
+ln -s "$NS/usr/bin/unsquashfs" "$R/buildroot/output/host/bin/unsquashfs"
 # python3 for Kiln's tools: the native one (Pillow); make_install_screens.py
 # draws with Noto Sans from the build's kiln-fonts-noto-native, not from this
 # machine's /usr/share/fonts (make_logo.FONTS)

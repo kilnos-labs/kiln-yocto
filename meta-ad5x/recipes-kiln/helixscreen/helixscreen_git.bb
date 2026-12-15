@@ -90,7 +90,12 @@ HELIX_LDFLAGS = "-Wl,--gc-sections -Wl,-O2 -Wl,--as-needed -flto=auto"
 # the build then fails: every fragment unreadable). Buildroot's make
 # variables have no tabs; this keeps the same merge step running
 HELIX_CFLAGS_ARG = "${@' '.join(d.getVar('HELIX_CFLAGS').split())}"
-HELIX_LDFLAGS_ARG = "${@' '.join(d.getVar('HELIX_LDFLAGS').split())}"
+# OE's LDFLAGS first (hash style, relro/now, the prefix maps: QA ldflags),
+# then Buildroot's TARGET_LDFLAGS for HelixScreen as helixscreen.mk passes
+# them. The Makefile adds TARGET_LDFLAGS to every program it links (also
+# helix-splash and helix-watchdog, which the image doesn't install); libnl is
+# built static with its own LDFLAGS= and links no program
+HELIX_LDFLAGS_ARG = "${@' '.join((d.getVar('LDFLAGS') + ' ' + d.getVar('HELIX_LDFLAGS')).split())}"
 
 # HELIXSCREEN_MAKE_OPTS
 EXTRA_OEMAKE = " \
