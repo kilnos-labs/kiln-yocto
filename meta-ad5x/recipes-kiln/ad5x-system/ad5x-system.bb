@@ -61,7 +61,7 @@ import make_logo
 make_logo.FONTS = fonts
 sys.argv = [tools + "/make_install_screens.py", "--boards", out]
 runpy.run_path(sys.argv[0], run_name="__main__")' \
-		${T_} ${STAGING_DATADIR_NATIVE}/fonts/kiln-noto ${D}/usr/share/ad5x/screens > /dev/null
+		${T_} ${STAGING_DATADIR_NATIVE}/kiln-fonts-noto ${D}/usr/share/ad5x/screens > /dev/null
 }
 FILES:${PN} = "/usr/bin /usr/lib/ad5x /usr/share/ad5x ${sysconfdir}/init.d"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
