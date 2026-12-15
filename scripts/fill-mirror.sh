@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copies the result of kas/populate-mirror.yml (DL_DIR /scratch/dl-populate) into the source
 # mirror on the storage pool. Run on the laptop; works over `ssh unraid`.
-#   scripts/tower-build.sh build kas/populate-mirror.yml -- --runall=fetch \
+#   scripts/tower-build.sh build kas/<machine>.yml:kas/populate-mirror.yml -- --runall=fetch \
 #       kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
 #   scripts/fill-mirror.sh
 # The file:// premirror leaves symlinks into /scratch/downloads (the container path of

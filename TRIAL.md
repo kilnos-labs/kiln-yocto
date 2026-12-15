@@ -490,10 +490,11 @@ What it took (each found by a failing run):
 - A new package needs the populate + fill step before the next offline build (netbase,
   2026-12-15: fetched from upstream once by the populate run).
 
-Mirror workflow: `scripts/tower-build.sh build kas/populate-mirror.yml -- --runall=fetch
+Mirror workflow (the overlays take any machine file first, since 2026-12-15):
+`scripts/tower-build.sh build kas/neptune4max.yml:kas/populate-mirror.yml -- --runall=fetch
 kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery`, then
 `scripts/fill-mirror.sh`. Offline: `KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh
-build kas/offline.yml` (or kas/cold.yml).
+build kas/neptune4max.yml:kas/offline.yml` (or kas/cold.yml in place of offline.yml).
 
 ### Update files
 
