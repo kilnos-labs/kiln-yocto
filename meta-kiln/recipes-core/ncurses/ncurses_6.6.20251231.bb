@@ -3,7 +3,8 @@
 # changes: 6.6 (snapshot tag v6_6) -> 6.6-20251231 (tag v6_6_20251231, one
 # snapshot later: C23 warning fixes, infocmp comment fix); all five OE patches
 # still apply; COPYING unchanged (md5 checked). ncurses.inc and files/ are
-# Wrynose's copies, unchanged.
+# Wrynose's copies, unchanged. PV 6.6.20251231 (no '+': with one the git
+# fetcher appends 0+<rev> to the date) is also the CPE version Buildroot uses.
 
 require ncurses.inc
 
@@ -18,5 +19,3 @@ SRCREV = "da68e517609ee634f25f8be6fd1d8a1fab428bb3"
 EXTRA_OECONF += "--with-abi-version=5"
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\d+_\d+)$"
 
-# This is needed when using patchlevel versions like 6.1+20181013
-CVE_VERSION = "${@d.getVar("PV").split('+')[0]}.${@d.getVar("PV").split('+')[1]}"
