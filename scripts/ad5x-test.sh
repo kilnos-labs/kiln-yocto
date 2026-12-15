@@ -56,7 +56,7 @@ m=$(find "$T/work" -maxdepth 6 -path '*/moonraker/*' -name moonraker -type d \
 	-exec test -f '{}/server.py' ';' -print 2>/dev/null | head -1)
 [ -n "$m" ] && mkdir -p "$O/build" && ln -s "$(dirname "$m")" "$O/build/moonraker-yocto"
 # unsquashfs for make_swu.sh: the build's (LZO)
-NS=$T/sysroots/x86_64/usr/sbin
+NS=$T/sysroots/x86_64/usr/bin
 [ -x "$NS/unsquashfs" ] && mkdir -p "$O/host/bin" && ln -s "$NS/unsquashfs" "$O/host/bin/unsquashfs"
 
 mkdir -p "$LOGD"
