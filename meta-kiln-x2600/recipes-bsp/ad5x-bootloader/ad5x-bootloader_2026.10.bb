@@ -62,10 +62,29 @@ def ad5x_uboot_epoch(d):
     return out or '1791504000'
 KILN_UBOOT_EPOCH := "${@ad5x_uboot_epoch(d)}"
 
-# Buildroot's toolchain wrapper puts these in front of every gcc call
-# (TRIAL.md goal 2, read from the release builder's gcc); U-Boot's own
-# -march/-msoft-float come later on the command line and win, as there
-KILN_UBOOT_CROSS_FLAGS = "-march=mips32r5 -mabi=32 -mnan=2008 -mfp64 -EL"
+# The bare cross compiler, without OE's TUNE_CCARGS (as u-boot.inc: only
+# TOOLCHAIN_OPTIONS). Buildroot's wrapper adds no -march/-mfp64/-mnan
+# either (BR2_DEBUG_WRAPPER=1 on Kiln's Buildroot gcc, 2026-12-15: only
+# --sysroot, -fstack-protector-strong, -fPIE -pie, -Wl,-z,now/relro, which
+# U-Boot overrides with -fno-stack-protector, -fno-PIE, -fno-pic and links
+# with ld). The MIPS32r5/NaN2008/FP64 defaults are built into both gcc's
+# (--with-arch=mips32r5 --with-nan=2008 --with-fp-32=64) and U-Boot's
+# -march=mips32r2 -msoft-float replace them. An explicit -march=mips32r5 in
+# front makes the driver add -mips32r5, which cc1 refuses next to U-Boot's
+# -march=mips32r2 ("'-mips32r5' conflicts ..."): round 1's failure.
+#
+# GCC 15 (OE) against Buildroot's 14.3, the SPL and U-Boot tested on the
+# printers: a {0} initializer no longer clears the whole union, only its
+# first member (gcc.gnu.org/gcc-15/changes.html, 2026-12-15); U-Boot
+# 2026.10 doesn't set the option back. -fzero-init-padding-bits=unions is
+# GCC's documented way to keep the old behaviour (=all would also clear
+# struct padding, which gcc 14 didn't promise). In the compiler link, not
+# KCFLAGS: build.sh's stack check build sets KCFLAGS on make's command
+# line, and its SPL must equal the real one. The other default changes
+# there don't reach this code: gnu23 by default (U-Boot passes -std=gnu11,
+# target and host), the -O2 vectorizer cost model (U-Boot builds -Os, soft
+# float, no MSA); none for MIPS.
+KILN_UBOOT_CROSS_FLAGS = "${TOOLCHAIN_OPTIONS} -fzero-init-padding-bits=unions"
 
 # No C library needed (freestanding, U-Boot's private libgcc): only the
 # cross compiler, as the kernel class. Host tools: bison/flex (dtc), bc
