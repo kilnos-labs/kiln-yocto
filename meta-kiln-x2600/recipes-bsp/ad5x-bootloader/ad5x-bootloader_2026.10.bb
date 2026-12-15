@@ -62,10 +62,17 @@ def ad5x_uboot_epoch(d):
     return out or '1791504000'
 KILN_UBOOT_EPOCH := "${@ad5x_uboot_epoch(d)}"
 
-# Buildroot's toolchain wrapper puts these in front of every gcc call
-# (TRIAL.md goal 2, read from the release builder's gcc); U-Boot's own
-# -march/-msoft-float come later on the command line and win, as there
-KILN_UBOOT_CROSS_FLAGS = "-march=mips32r5 -mabi=32 -mnan=2008 -mfp64 -EL"
+# The bare cross compiler, without OE's TUNE_CCARGS (as u-boot.inc: only
+# TOOLCHAIN_OPTIONS). Buildroot's wrapper adds no -march/-mfp64/-mnan
+# either (BR2_DEBUG_WRAPPER=1 on Kiln's Buildroot gcc, 2026-12-15: only
+# --sysroot, -fstack-protector-strong, -fPIE -pie, -Wl,-z,now/relro, which
+# U-Boot overrides with -fno-stack-protector, -fno-PIE, -fno-pic and links
+# with ld). The MIPS32r5/NaN2008/FP64 defaults are built into both gcc's
+# (--with-arch=mips32r5 --with-nan=2008 --with-fp-32=64) and U-Boot's
+# -march=mips32r2 -msoft-float replace them. An explicit -march=mips32r5 in
+# front makes the driver add -mips32r5, which cc1 refuses next to U-Boot's
+# -march=mips32r2 ("'-mips32r5' conflicts ..."): round 1's failure.
+KILN_UBOOT_CROSS_FLAGS = "${TOOLCHAIN_OPTIONS}"
 
 # No C library needed (freestanding, U-Boot's private libgcc): only the
 # cross compiler, as the kernel class. Host tools: bison/flex (dtc), bc
