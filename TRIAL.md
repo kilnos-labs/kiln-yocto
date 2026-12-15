@@ -600,12 +600,15 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 1 | baa77af, ef7a8e0, f6c03ec, 9d449ee, cfd3584 (Rust masked) | 1291 s | 7026 | 10 | K1 vDSO C23; K2 chainload `openssl/bio.h`; B1 U-Boot -mips32r5 vs mips32r2; I1 swupdate openssl; I2 helixscreen checksum; I3 kiln-system ad5x-fbstream.c (Kiln side, fixed in bc5d2d63); I4 Pillow _imagingft; I5 flashforge features.toml; R parse error: dash in the kiln-cargo class name |
 | 2 | 5c4c5f4, a7a5a97, b526397, 6b32a34, e326a03, 86932c5, 275e0b7, Kiln bc5d2d63, mask dropped | 310 s | 7192 | 5 | R2/R3 already-stripped QA on kiln-host, kiln-agent, kiln-metadata; I2b helixscreen "no apply block in mk/patches.mk"; I4b font "cannot open resource"; I5b "no folder platform/x2600/" |
 | 3 | d3651bb, 61e6d7f | 587 s | 7222 | 1 | I: helixscreen do_compile: after "Build complete", the compile_commands merge refuses with "2054 of 2054 .ccj fragments under build/mips are unreadable" (mk/rules.mk:113) |
+| 4 | 0ba75e2 | 937 s (fetch 89 s, build rest) | 7226 | 2 | I: helixscreen do_package_qa: "File /usr/lib/helixscreen/bin/helix-screen in package helixscreen doesn't have GNU_HASH (didn't pass LDFLAGS?) [ldflags]" (TARGET_LDFLAGS has HELIX_LDFLAGS only, not the build's LDFLAGS `-Wl,-O1 -Wl,--hash-style=gnu -Wl,--as-needed -Wl,-z,relro,-z,now`); I: recovery do_rootfs: kiln_recovery_rootfs "root-default: no .../rootfs/etc/shadow" (round 3's recovery had dbus-1 and shadow-base; with wpa_supplicant without D-Bus neither is installed and nothing writes /etc/shadow) |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
 configure → compile). The round 3 helixscreen failure comes after its whole compile
 finished. The system image, its update file and the image tests depend on helixscreen,
-so they have not run yet.
+so they have not run yet. Round 4: both failures show only after round 3's fixes
+(helixscreen packaging needs its compile to pass; the missing /etc/shadow comes from the
+recovery trims). No image came out in round 4, so no sizes and no tests.
 
 ### Round 3 outputs (measured)
 
