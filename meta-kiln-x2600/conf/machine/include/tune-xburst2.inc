@@ -7,13 +7,15 @@ DEFAULTTUNE ?= "xburst2"
 require conf/machine/include/mips/tune-mips32r2.inc
 
 TUNEVALID[mips32r5] = "MIPS32 release 5"
-TUNECONFLICTS[mips32r5] = "n64 n32 mips32 mips32r2 r6"
+TUNECONFLICTS[mips32r5] = "n64 n32 mips32 mips32r2 r6 fpu-soft"
 TUNE_CCARGS .= "${@bb.utils.contains('TUNE_FEATURES', 'mips32r5', ' -march=mips32r5', '', d)}"
 
 TUNEVALID[fp64] = "64-bit FPU registers (FR=1, -mfp64)"
+TUNECONFLICTS[fp64] = "fpu-soft"
 TUNE_CCARGS .= "${@bb.utils.contains('TUNE_FEATURES', 'fp64', ' -mfp64', '', d)}"
 
 TUNEVALID[nan2008] = "IEEE 754-2008 NaN encoding (-mnan=2008)"
+TUNECONFLICTS[nan2008] = "fpu-soft"
 TUNE_CCARGS .= "${@bb.utils.contains('TUNE_FEATURES', 'nan2008', ' -mnan=2008', '', d)}"
 
 AVAILTUNES += "xburst2"
