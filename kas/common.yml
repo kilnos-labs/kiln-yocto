@@ -12,7 +12,7 @@ repos:
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
     branch: n4m-merged
-    commit: 78cf80d5f89834ece8afeb59e108cb182f181c8b
+    commit: bc5d2d63313678e3cea12547fe3fb91446c7d0c6
     layers:
       .: disabled
 
