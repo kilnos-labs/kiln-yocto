@@ -7,9 +7,10 @@ LICENSE = "MIT"
 inherit image kiln-skel
 
 # ad5x_recovery_defconfig's packages (platform/x2600 + board/ad5x-recovery),
-# matched against Buildroot's recovery tree: no Python, no seedrng, no
-# zoneinfo, no Kiln 6.6; fw_printenv (libubootenv, SWUpdate's) not used by
-# Kiln's scripts and left out
+# matched against Buildroot's recovery tree file by file: no Python, no
+# seedrng, no zoneinfo, no Kiln 6.6, no OpenSSL, no D-Bus (wpa_supplicant
+# and libkmod as Buildroot builds them: conf/multiconfig/ad5x-recovery.conf),
+# fw_printenv/fw_setenv as Buildroot's libubootenv installs them
 IMAGE_INSTALL = " \
 	os-release netbase base-files base-passwd busybox busybox-udhcpc busybox-syslog eudev \
 	buildroot-initscripts buildroot-initscripts-crond buildroot-initscripts-dropbear \
@@ -17,8 +18,12 @@ IMAGE_INSTALL = " \
 	dropbear iw wpa-supplicant wpa-supplicant-cli \
 	e2fsprogs e2fsprogs-e2fsck e2fsprogs-mke2fs e2fsprogs-tune2fs dosfstools squashfs-tools \
 	swupdate swupdate-client swupdate-ipc swupdate-progress swupdate-tools-ipc swupdate-www \
+	libubootenv-bin \
 	kiln-recovery flashforge-x2600-recovery kiln-recovery-ui ${KILN_AD5X_RECOVERY_BOOTLOADER} \
 "
+# Not in Buildroot's recovery: wpa_passphrase, wpa_supplicant's (empty)
+# plugin package
+BAD_RECOMMENDATIONS += "wpa-supplicant-passphrase wpa-supplicant-plugins"
 IMAGE_FEATURES = "read-only-rootfs empty-root-password allow-root-login"
 IMAGE_LINGUAS = ""
 KILN_VERSION ??= "v1.3.0-yocto-trial"
