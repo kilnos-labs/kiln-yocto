@@ -15,6 +15,9 @@ NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
 # commit of the Kiln tree, mounted read-only
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
 KILN_COMMIT=${KILN_COMMIT:-41dcfdac1ef815b94ea23a27451ba37b0482efe1}
+# Docker network: kiln-yocto (the hash server, and the internet for fetches);
+# kiln-yocto-offline is internal (the hash server only, no route out)
+NET=${KILN_YOCTO_NET:-kiln-yocto}
 
 # Wait while the release builder (kiln-builder) or the test builder
 # (kiln-testbuild, when its container is up) runs autobuild. Zombie
@@ -44,14 +47,17 @@ if ! ssh unraid test -d "$ROOT/kiln-src/$KILN_COMMIT"; then
 		ssh unraid "mkdir -p $ROOT/kiln-src/$KILN_COMMIT.tmp && tar -x -C $ROOT/kiln-src/$KILN_COMMIT.tmp && mv $ROOT/kiln-src/$KILN_COMMIT.tmp $ROOT/kiln-src/$KILN_COMMIT"
 fi
 
+ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q ." ||
+	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }
+
 wait_idle
-ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$@")" <<'EOF'
+ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$@")" <<'EOF'
 set -uo pipefail
-NAME=$1 IMG=$2 ROOT=$3 KC=$4; shift 4
+NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5; shift 5
 mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
 start=$(date +%s)
-echo "$(date -Is) START kiln=$KC $*" >> "$ROOT/runs.log"
-docker run --rm --name "$NAME" --user root \
+echo "$(date -Is) START kiln=$KC net=$NET $*" >> "$ROOT/runs.log"
+docker run --rm --name "$NAME" --user root --network "$NET" \
 	-e KILN_COMMIT="$KC" -e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$ROOT/kiln-src/$KC:/kiln:ro" -w /repo \
 	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
