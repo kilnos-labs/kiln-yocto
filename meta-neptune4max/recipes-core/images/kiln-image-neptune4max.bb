@@ -8,7 +8,7 @@ IMAGE_INSTALL = " \
 	busybox busybox-udhcpc eudev kmod \
 	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-skel \
 	buildroot-initscripts-dbus buildroot-initscripts-networkmanager \
-	kiln-users kiln-system neptune4max-system neptune4max-mcu-firmware \
+	os-release netbase kiln-users kiln-system neptune4max-system neptune4max-mcu-firmware \
 	dropbear sudo iproute2 ${KILN_IPROUTE2_TOOLS} iw wpa-supplicant wpa-supplicant-cli wireless-regdb-static \
 	dbus networkmanager networkmanager-nmcli \
 	e2fsprogs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-mke2fs e2fsprogs-tune2fs \

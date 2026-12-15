@@ -7,7 +7,7 @@ LICENSE = "MIT"
 inherit image kiln-skel
 
 IMAGE_INSTALL = " \
-	base-files base-passwd busybox busybox-udhcpc buildroot-initscripts \
+	os-release netbase base-files base-passwd busybox busybox-udhcpc buildroot-initscripts \
 	buildroot-initscripts-mdev buildroot-initscripts-dropbear buildroot-initscripts-skel \
 	dropbear mdnsd e2fsprogs e2fsprogs-mke2fs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-tune2fs \
 	dosfstools zstd util-linux mmc-utils pv neptune4max-recovery \
