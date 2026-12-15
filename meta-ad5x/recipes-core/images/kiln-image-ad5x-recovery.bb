@@ -18,12 +18,18 @@ IMAGE_INSTALL = " \
 	dropbear iw wpa-supplicant wpa-supplicant-cli \
 	e2fsprogs e2fsprogs-e2fsck e2fsprogs-mke2fs e2fsprogs-tune2fs dosfstools squashfs-tools \
 	swupdate swupdate-client swupdate-ipc swupdate-progress swupdate-tools-ipc swupdate-www \
-	libubootenv-bin \
+	libubootenv-bin libgcc \
 	kiln-recovery flashforge-x2600-recovery kiln-recovery-ui ${KILN_AD5X_RECOVERY_BOOTLOADER} \
 "
 # Not in Buildroot's recovery: wpa_passphrase, wpa_supplicant's (empty)
 # plugin package
 BAD_RECOMMENDATIONS += "wpa-supplicant-passphrase wpa-supplicant-plugins"
+# libgcc_s, as Buildroot's recovery has it: glibc loads it at run time for
+# pthread_cancel/pthread_exit (swupdate, libswupdate, mksquashfs) and
+# backtrace (e2fsck); no NEEDED entry pulls it in.
+# util-linux's flock came only for run-postinsts, which a read-only root
+# drops: BusyBox's flock (CONFIG_FLOCK) is Buildroot's
+ROOTFS_RO_UNNEEDED:append = " util-linux-flock"
 IMAGE_FEATURES = "read-only-rootfs empty-root-password allow-root-login"
 IMAGE_LINGUAS = ""
 KILN_VERSION ??= "v1.3.0-yocto-trial"

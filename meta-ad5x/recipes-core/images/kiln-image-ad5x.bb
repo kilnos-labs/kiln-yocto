@@ -86,4 +86,7 @@ kiln_ad5x_system() {
 # from Buildroot's own image (image recipes don't unpack: by path)
 KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
 do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
+# util-linux's flock came only for run-postinsts, which a read-only root
+# drops: BusyBox's flock (CONFIG_FLOCK), as Buildroot's image
+ROOTFS_RO_UNNEEDED:append = " util-linux-flock"
 COMPATIBLE_MACHINE = "ad5x"
