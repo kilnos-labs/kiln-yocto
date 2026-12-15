@@ -287,7 +287,7 @@ scripts/sqdiff.py on `unsquashfs -lls` listings. Explained or fixed, by cause:
   /etc/cron/crontabs and udhcpc hook folders.
   Earlier: PYC_ONLY, stdlib and util-linux/iproute2 lists matched program by program,
   ldconfig/X11/etc. opted out, xtables/setuptools/aenum/yaml/msgpack/certifi/pycurl dropped.
-- Older in Yocto than in Kiln's Buildroot (owner to decide; Wrynose's versions): **dropbear
+- (Done 2026-12-15, see "Package upgrades" below: all now at Buildroot's versions.) Older in Yocto than in Kiln's Buildroot (owner to decide; Wrynose's versions): **dropbear
   2025.89 (Buildroot 2026.91), OpenSSL 3.5.9 LTS (3.6.2)**, nginx 1.28.3 (1.30.2), curl
   8.19.0 (8.20.0), libusb 1.0.29 (1.0.30), libcap 2.77 (2.78). Newer: most others (table).
 
@@ -302,7 +302,7 @@ scripts/sqdiff.py on `unsquashfs -lls` listings. Explained or fixed, by cause:
 | dbus | 1.14.10 | dbus | 1.16.2 | in image |
 | display-connector | a9c7a63fa | display-connector | 0+git | in image |
 | dosfstools | 4.2 | dosfstools | 4.2 | in image |
-| dropbear | 2026.91 | dropbear | 2025.89 | in image |
+| dropbear | 2026.91 | dropbear | 2026.91 (meta-kiln version recipe; Wrynose 2025.89) | in image |
 | e2fsprogs | 1.47.3 | e2fsprogs | 1.47.4 | in image |
 | eudev | 3.2.14 | eudev | 3.2.14 | in image |
 | expat | 2.8.1 | expat | 2.8.3 | in image |
@@ -320,28 +320,28 @@ scripts/sqdiff.py on `unsquashfs -lls` listings. Explained or fixed, by cause:
 | kmod | 33 | kmod | 34.2 | in image |
 | libatomic_ops | 7.8.4 | libatomic-ops | - | not needed - not in the Yocto image: no OE package links it |
 | libbsd | 0.12.2 | libbsd | 0.12.2 | in image |
-| libcap | 2.78 | libcap | 2.77 | in image |
-| libcurl | 8.20.0 | curl | 8.19.0 | in image |
+| libcap | 2.78 | libcap | 2.78 (meta-kiln; Wrynose 2.77) | in image |
+| libcurl | 8.20.0 | curl | 8.20.0 (meta-kiln; Wrynose 8.19.0) | in image |
 | libevent | 2.1.12 | libevent | 2.1.13 | in image |
 | libffi | 3.4.8 | libffi | 3.5.2 | in image |
 | libglib2 | 2.86.5 | glib-2.0 | 2.88.4 | in image |
 | libmd | 1.1.0 | libmd | 1.1.0 | in image |
 | libndp | 1.9 | libndp | 1.9 | in image |
 | libnl | 3.11.0 | libnl | 3.12.0 | in image |
-| libopenssl | 3.6.2 | openssl | 3.5.9 | in image |
+| libopenssl | 3.6.2 | openssl | 3.6.2 (meta-kiln; Wrynose 3.5.9 LTS) | in image |
 | libsodium | 1.0.22 | libsodium | 1.0.22 | in image |
-| libusb | 1.0.30 | libusb1 | 1.0.29 | in image |
+| libusb | 1.0.30 | libusb1 | 1.0.30 (meta-kiln; Wrynose 1.0.29) | in image |
 | libxcrypt | 4.5.2 | libxcrypt | 4.5.2 | in image |
 | libzlib | 1.3.2 | zlib | 1.3.2 | in image |
 | linux | 7.3.4 | linux-kiln-neptune4max | 7.3.4 | in image - Kiln config + fragments, own recipe |
 | linux-firmware | 20251011 | linux-firmware | 20260410 | in image |
 | mainsail | 2.19.0 | mainsail | 2.19.0 | in image |
 | moonraker | 73e8d7976 | moonraker | 0.11.0+git11 | in image |
-| ncurses | 6.6-20251231 | ncurses | 6.6 | in image |
+| ncurses | 6.6-20251231 | ncurses | 6.6.20251231 (meta-kiln; Wrynose 6.6) | in image |
 | neptune4max-mcu-firmware | 29d4ec2d6 | neptune4max-mcu-firmware | 0.13.0+git827 | in image |
 | neptune4max-system | 1 | neptune4max-system | 1.0 | in image |
 | network-manager | 1.52.1 | networkmanager | 1.56.0 | in image |
-| nginx | 1.30.2 | nginx | 1.28.3 | in image |
+| nginx | 1.30.2 | nginx | 1.30.2 (meta-kiln; Wrynose 1.28.3) | in image |
 | numactl | 2.0.19 | numactl | 2.0.19 | in image |
 | pcre2 | 10.47 | libpcre2 | 10.47+git | in image |
 | python-aiodns | 4.0.0 | python3-aiodns | 4.0.0 | in image (added) |
@@ -562,8 +562,29 @@ CVE-2026-8932/-8927/-9079/-9546-02/-92388-1 rebased onto 8.20.0.
 - t11 (same image, test only, 808 s): vendor-free CLEAN (6068), boot script 19/19,
   **image test 117 passed / 1 failed** (display_connector only): the same as before the
   upgrades and as Buildroot.
-- The Kiln fix for the race (78cf80d5: flock around neptune-bootstate's read-modify-write)
-  is the next build's Kiln commit; its test needs no workaround in the test.
+- Kiln 78cf80d5 (flock around neptune-bootstate's read-modify-write): build 249 s (8141
+  tasks, clean); t12 (866 s with natives + build-sysroots): vendor-free CLEAN (6068), boot
+  script 19/19, **image test 117 passed / 1 failed** (display_connector only), the slot b
+  confirm checks pass with no change to the test.
+- Source mirror: populate (fetch-all) + fill-mirror.sh: missing=0, 262 files (+6), 3.6 GB.
+
+### Sizes and file diff after the upgrades (Kiln 78cf80d5)
+
+| | before (milestone A) | after | |
+|---|---|---|---|
+| system squashfs as built | 68,145,152 | 68,202,496 | +57,344 B |
+| repacked, zstd 19 (Buildroot 65,769,472) | 68,038,656 | 68,091,904 | +3.5% over Buildroot (was +3.4%) |
+| repacked, zstd 15 (Buildroot 66,342,912) | 68,612,096 | 68,669,440 | |
+| system tree uncompressed | 177,125,757 B, 6696 entries | 177,325,731 B, 6696 entries | +199,974 B |
+| recovery cpio.zst | 4,945,548 | 4,948,022 | +2,474 B |
+| neptune4max-emmc.img.zst | 146,829,577 | 146,940,747 | +111,170 B |
+
+File diff (scripts/sqdiff.py): against the pre-upgrade image no entry added or removed (6642
+normalised entries in both); sizes changed only in libcrypto (+129,840 B, OpenSSL 3.6),
+dropbearmulti (+65,536 B), the recovery uInitrd (+2,474 B), nginx (+1,432 B),
+neptune-bootstate (+283 B, Kiln's flock fix), nginx's index.html (+281 B) and libcurl
+(+128 B). Against Buildroot: the same counts as milestone A (5789 in both, 326 only in
+Buildroot, 853 only in Yocto); the explanations in the file-by-file section above still hold.
 
 
 ## Success criteria (study section 7)
