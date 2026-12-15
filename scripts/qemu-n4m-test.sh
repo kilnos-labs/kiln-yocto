@@ -74,6 +74,9 @@ fi
 check "kernel started the preinit" wait_log "neptune: " 240
 check "ssh with the key from neptune/authorized_keys" wait_ssh
 echo "ssh up after $(( $(date +%s) - start )) s"
+if [ -n "${DEBUG_CMDS:-}" ]; then	# debug: commands over ssh, then stop
+	sleep "${DEBUG_WAIT:-60}"; r "$DEBUG_CMDS"; exit 0
+fi
 r 'cat /etc/kiln-version; cat /proc/cmdline; mount | grep -E " / | /data "; cat /usr/lib/os-release'
 check "root is squashfs" bash -c "${SSH[*]} 'mount' 2>/dev/null | grep -q ' / type squashfs'"
 check "/data is ext4" bash -c "${SSH[*]} 'mount' 2>/dev/null | grep -q ' /data type ext4'"
@@ -92,9 +95,9 @@ check "the console says which printer the image is for" wait_log "kiln: Kiln OS 
 check "Kiln's core kiln.cfg in the image" r 'grep -q "^\[kiln_plugins\]" /usr/share/kiln/klipper/kiln.cfg'
 check "the first-boot printer.cfg includes kiln.cfg" r 'grep -qx "\[include /usr/share/kiln/klipper/kiln.cfg\]" /data/printer_data/config/printer.cfg'
 check "klippy read [kiln_plugins] (klippy.log config dump)" bash -c "${SSH[*]} 'i=0; while [ \$i -lt 180 ]; do grep -q \"^\\[kiln_plugins\\]\" /data/printer_data/logs/klippy.log && exit 0; sleep 2; i=\$((i+2)); done; exit 1' 2>/dev/null"
-check "Moonraker answers (port 7125, klippy_state)" bash -c "${SSH[*]} 'i=0; while [ \$i -lt 240 ]; do wget -q -O - http://127.0.0.1:7125/server/info 2>/dev/null | grep -q klippy_state && exit 0; sleep 3; i=\$((i+3)); done; exit 1' 2>/dev/null"
-check "kiln_os component answers" bash -c "${SSH[*]} 'wget -q -O - http://127.0.0.1:7125/machine/kiln_os/info' 2>/dev/null | grep -q '\"device\"'"
-r 'wget -q -O - http://127.0.0.1:7125/server/info; echo; tail -n 5 /data/printer_data/logs/moonraker.log; ps w | grep -E "python|dropbear" | grep -v grep'
+check "Moonraker answers (port 7125, klippy_state)" bash -c "${SSH[*]} 'i=0; while [ \$i -lt 240 ]; do wget -T 10 -q -O - http://127.0.0.1:7125/server/info 2>/dev/null | grep -q klippy_state && exit 0; sleep 3; i=\$((i+3)); done; exit 1' 2>/dev/null"
+check "kiln_os component answers" bash -c "${SSH[*]} 'wget -T 10 -q -O - http://127.0.0.1:7125/machine/kiln_os/info' 2>/dev/null | grep -q '\"device\"'"
+r 'wget -T 10 -q -O - http://127.0.0.1:7125/server/info; echo; tail -n 5 /data/printer_data/logs/moonraker.log; ps w | grep -E "python|dropbear" | grep -v grep'
 r 'df -h / /data; free -m'
 echo "=== $PASS passed, $FAIL failed"
 cp serial.log /scratch/work/qemu-n4m-serial.log
