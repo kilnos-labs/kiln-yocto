@@ -1,0 +1,12 @@
+header:
+  version: 23
+  includes:
+    - kas/neptune4max.yml
+
+# Rebuild measurement only: the Kiln tree one commit later, a throwaway
+# commit in the scratch mirror (branch yocto-trial-onechange: one comment
+# line of neptune4max-system's S99neptune-boot-ok changed). Not for use
+repos:
+  kiln-os:
+    branch: yocto-trial-onechange
+    commit: eeb4602aba81c7887f79ea0922b68e88084c78f4
