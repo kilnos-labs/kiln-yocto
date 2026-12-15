@@ -27,6 +27,7 @@ KILN_SKEL_INIT = "1"
 kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
 	install -m 0644 $R${datadir}/neptune4max-recovery/inittab $R/etc/inittab
+	install -m 0644 $R${datadir}/neptune4max-recovery/dropbear.default $R/etc/default/dropbear
 	rm -rf $R${datadir}/neptune4max-recovery
 	# Buildroot's system settings
 	echo neptune-recovery > $R/etc/hostname
