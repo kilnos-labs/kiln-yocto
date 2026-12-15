@@ -6,7 +6,9 @@
 # curlx_safefree there), CVE-2026-8927, -9079, -9546-02, -92388-1 (library
 # part only; test-suite files left out, the tests are not built). Added
 # 0001-event-fix-wakeup-consumption.patch from OE master's curl 8.20.0
-# (upstream fix for a busy loop in 8.20.0). COPYING unchanged (md5 checked).
+# (upstream fix for a busy loop in 8.20.0). PACKAGECONFIG[rtmpdump] removed
+# (8.20.0 has no librtmp support; OE's 8.20.0 upgrade removed it too).
+# COPYING unchanged (md5 checked).
 
 SUMMARY = "Command line tool and library for client-side URL transfers"
 DESCRIPTION = "It uses URL syntax to transfer data to and from servers. \
@@ -102,7 +104,6 @@ PACKAGECONFIG[nghttp2] = "--with-nghttp2,--without-nghttp2,nghttp2"
 PACKAGECONFIG[openssl] = "--with-openssl,--without-openssl,openssl"
 PACKAGECONFIG[pop3] = "--enable-pop3,--disable-pop3,"
 PACKAGECONFIG[proxy] = "--enable-proxy,--disable-proxy,"
-PACKAGECONFIG[rtmpdump] = "--with-librtmp,--without-librtmp,rtmpdump"
 PACKAGECONFIG[rtsp] = "--enable-rtsp,--disable-rtsp,"
 PACKAGECONFIG[schannel] = "--with-schannel,--without-schannel,"
 PACKAGECONFIG[smb] = "--enable-smb,--disable-smb,"
