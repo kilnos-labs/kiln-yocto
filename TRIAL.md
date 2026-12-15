@@ -435,6 +435,22 @@ libzstd, the kernel rebuilt at each Kiln commit. These came from the Yocto port,
    boot partition mounted read-only over SSH at the same moment S98's confirm wanted to
    write it. The same order runs on Buildroot images; a wait for the confirm before :110
    (or wait_state first) would close it. Low priority, unconfirmed on Buildroot.
+   **Update 2026-12-15, cause proven, a Kiln bug in the image too (not only the test):**
+   neptune-bootstate (buildroot/package/neptune4max-system/rootfs/usr/bin/neptune-bootstate)
+   mounts the boot partition on one shared folder, $NEPTUNE_RUN/bootfs-rw, for every call.
+   Concurrent calls unmount each other's mount and then read an empty folder, so they get the
+   defaults SLOT=a, TRY= (and writes fail "cannot mount"). Measured on the Yocto image in
+   QEMU: three loops of `neptune-bootstate show` at once, 65-72 of 100 answers wrong, plus
+   "umount: Device or resource busy" and "mount ... failed: Device or resource busy". On the
+   upgrade test run (t10) it struck S98's printer-health (its bootstate() read no TRY while
+   the test's wait_state polled `show` over SSH every 2 s). printer-health took the boot for a
+   normal one: slot b never confirmed, no reboot, no boot.log line. That failed "slot b
+   confirmed", "printer stack confirmed the update" and the four checks of the carried
+   recovery write that wait for the confirm. A run of the same image without the polling
+   confirmed in 4 s. On a printer the same race needs two callers at once (e.g. Fluidd's
+   boot_recovery or an SSH user during S98). Fix: one mount folder per call (`mnt=$(mktemp
+   -d $NEPTUNE_RUN/bootfs.XXXXXX)`, removed after umount) or an `flock` on
+   $NEPTUNE_RUN/bootstate.lock around read_state/write_state.
 
 ### Build times (Tower, 12 threads, nice 19 / ionice idle; measured)
 
