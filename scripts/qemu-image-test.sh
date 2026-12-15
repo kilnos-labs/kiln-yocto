@@ -10,10 +10,23 @@ set -u
 T=/scratch/tmp/kiln
 N=$T/sysroots/x86_64
 export PATH=$N/usr/bin:$N/usr/sbin:$N/bin:$N/sbin:$PATH
-OUT=$T/deploy/images/neptune4max/neptune4max-out
+OUT=${N4M_OUT:-$T/deploy/images/neptune4max/neptune4max-out}
 export NEPTUNE_TEST_DIR=/scratch/work/qemu-image-test
-for t in qemu-system-aarch64 mcopy mdir zstd ssh ssh-keygen python3; do
+for t in qemu-system-aarch64 mcopy mdir zstd ssh ssh-keygen python3 unsquashfs mkimage; do
 	command -v $t >/dev/null || { echo "missing $t" >&2; exit 2; }
 done
 ls -l "$OUT" "$OUT/bootloader/test"
-exec bash /kiln/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT"
+# The builder's Neptune steps (tools/autobuild.sh n4m_build_job/n4m_test_job):
+# vendor-free check of the system image (names and types only: the stock
+# firmware trees it compares hashes with are local downloads, not in the
+# Kiln tree), the boot script in U-Boot, then the whole image
+rc=0
+if [ "${SKIP_PRE:-}" != 1 ]; then
+	echo "=== check_vendor_free.sh --no-stock neptune4max-system.squashfs"
+	bash /kiln/tools/check_vendor_free.sh --no-stock -q "$OUT/neptune4max-system.squashfs" || rc=1
+	echo "=== test_neptune_bootscript.sh"
+	bash /kiln/tools/test_neptune_bootscript.sh "$OUT/bootloader/test/u-boot-qemu.bin" "$(command -v mkimage)" || rc=1
+fi
+echo "=== qemu-image-test.sh"
+bash /kiln/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT" || rc=1
+exit $rc
