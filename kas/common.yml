@@ -44,9 +44,12 @@ repos:
 
 local_conf_header:
   10-tower: |
-    # Tower (16 threads, shared with the release builder): leave room
+    # Tower (16 threads, shared with the release builder): a cap of 12, and
+    # no new task while the load average is above 1.0 per CPU (16): the
+    # Tower has no /proc/pressure, so BB_PRESSURE_MAX_* can't be used
     BB_NUMBER_THREADS = "12"
     PARALLEL_MAKE = "-j 12"
+    BB_LOADFACTOR_MAX = "1.0"
     DL_DIR = "/scratch/downloads"
     SSTATE_DIR = "/scratch/sstate"
     TMPDIR = "/scratch/tmp/${DISTRO}"
@@ -56,8 +59,9 @@ local_conf_header:
     BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},1G,100K STOPTASKS,${DL_DIR},1G,100K STOPTASKS,${SSTATE_DIR},1G,100K HALT,${TMPDIR},100M,1K"
     INHERIT += "rm_work buildstats buildhistory"
     BUILDHISTORY_DIR = "/scratch/tmp/buildhistory"
-    BUILDHISTORY_COMMIT = "0"
-    PACKAGE_CLASSES = "package_ipk"
+    # A git commit per build in BUILDHISTORY_DIR: buildhistory-diff between
+    # builds, and the file-list compare with Buildroot
+    BUILDHISTORY_COMMIT = "1"
     CONF_VERSION = "2"
     # Kiln OS sources (scripts/tower-build.sh mounts one commit here)
     KILN_SRC = "/kiln"
