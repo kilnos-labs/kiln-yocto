@@ -59,6 +59,11 @@ The first try also recompiled the kernel: kernel.bbclass falls back to
 REPRODUCIBLE_TIMESTAMP_ROOTFS for KBUILD_BUILD_TIMESTAMP, and it was set distro-wide from the
 Kiln commit date. Now it is set only in the image recipes (same image output).
 
+One changed Python package (kas/trial-pychange.yml, python3-pyserial PR bumped): **251 s**,
+ok, 65 tasks (pyserial 19, image 13, recovery 10, pyserial-asyncio-fast 5, neptune4max-system
+5, moonraker/klipper/display-connector 4 each, eMMC 1). It also reparsed everything (55 s: local.conf changed). The packages that
+depend on pyserial only redo their package/QA tasks (hash equivalence keeps their outputs).
+
 ## Disk use (scratch folders)
 
 On disk (zfs, compressed) / apparent, after each run (runs.log):
