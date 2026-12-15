@@ -84,6 +84,13 @@ HELIX_CFLAGS = "-march=mips32r5 -mnan=2008 -mfp64 \
 	-DHELIX_RELEASE_BUILD -DHELIX_PLATFORM_MIPS -DHELIX_KILN -D${HELIX_PRINTER_DEFINE} \
 	-I${STAGING_INCDIR}/libdrm -DHELIX_NO_LIBINPUT ${DEBUG_PREFIX_MAP}"
 HELIX_LDFLAGS = "-Wl,--gc-sections -Wl,-O2 -Wl,--as-needed -flto=auto"
+# One line, single spaces: the Makefile writes each compile command into a
+# JSON fragment (.ccj) as is, and the tabs of the continuation lines above
+# are control characters JSON refuses (the compile_commands.json merge after
+# the build then fails: every fragment unreadable). Buildroot's make
+# variables have no tabs; this keeps the same merge step running
+HELIX_CFLAGS_ARG = "${@' '.join(d.getVar('HELIX_CFLAGS').split())}"
+HELIX_LDFLAGS_ARG = "${@' '.join(d.getVar('HELIX_LDFLAGS').split())}"
 
 # HELIXSCREEN_MAKE_OPTS
 EXTRA_OEMAKE = " \
@@ -91,8 +98,8 @@ EXTRA_OEMAKE = " \
 	CROSS_COMPILE=${TARGET_PREFIX} \
 	TARGET_TRIPLE=${TARGET_SYS} \
 	TARGET_ARCH=mips32r5 \
-	'TARGET_CFLAGS=${HELIX_CFLAGS}' \
-	'TARGET_LDFLAGS=${HELIX_LDFLAGS}' \
+	'TARGET_CFLAGS=${HELIX_CFLAGS_ARG}' \
+	'TARGET_LDFLAGS=${HELIX_LDFLAGS_ARG}' \
 	STRIP_BINARY=no \
 	HELIX_PACKAGING=1 \
 	ENABLE_DIAGNOSTIC_UPLOADS=no \
