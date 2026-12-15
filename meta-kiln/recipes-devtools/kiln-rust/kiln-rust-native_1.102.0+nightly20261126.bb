@@ -4,7 +4,7 @@ package kiln-rust installs them (buildroot/package/kiln-rust/kiln-rust.mk, \
 kiln-rust.hash): rustc, cargo, std for the build machine and rust-src, in \
 their own prefix ${libdir}/kiln-rust of the native sysroot (no clash with \
 oe-core's rust-native). The target's std is built from rust-src by each \
-program (-Zbuild-std, kiln-cargo.bbclass): oe-core's rust 1.94.1 is a \
+program (-Zbuild-std, kiln_cargo.bbclass): oe-core's rust 1.94.1 is a \
 stable compiler and its target config knows no MIPS32r5/FP64/NaN2008."
 HOMEPAGE = "https://www.rust-lang.org/"
 # rustc, cargo and std: Apache-2.0 or MIT; the bundled LLVM (libLLVM.so)
