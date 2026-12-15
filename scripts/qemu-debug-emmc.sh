@@ -1,0 +1,26 @@
+#!/bin/bash
+# Boot the assembled eMMC image (neptune4max-out) under QEMU as Kiln's
+# qemu-image-test.sh does (its U-Boot, its neptune.conf without Wi-Fi) and
+# run DEBUG_CMDS over SSH once it answers. For looking into a failed check.
+set -u
+T=/scratch/tmp/kiln
+N=$T/sysroots/x86_64
+export PATH=$N/usr/bin:$N/usr/sbin:$N/bin:$N/sbin:$PATH
+OUT=$T/deploy/images/neptune4max/neptune4max-out
+W=/scratch/work/qemu-debug
+rm -rf $W && mkdir -p $W && cd $W
+zstd -dc $OUT/neptune4max-emmc.img.zst > emmc.img && truncate -s 2G emmc.img
+ssh-keygen -q -t ed25519 -N '' -f key && cp key.pub authorized_keys
+printf 'BOARD=qemu\nEXTRA_BOOTARGS=console=ttyAMA0 neptune.emmc=/dev/vda\nKLIPPY_CPU=3\nHOSTNAME=neptune-qemu\n' > neptune.conf
+mcopy -o -i emmc.img@@16M authorized_keys neptune.conf ::/neptune/
+qemu-system-aarch64 -M virt -cpu cortex-a53 -smp 4 -m 1024 -bios $OUT/bootloader/test/u-boot-qemu.bin \
+	-drive if=none,file=emmc.img,format=raw,id=d -device virtio-blk-device,drive=d \
+	-netdev user,id=n0,hostfwd=tcp:127.0.0.1:2224-:22 -device virtio-net-device,netdev=n0 \
+	-display none -monitor none -serial file:serial.log &
+Q=$!
+SSH="ssh -p 2224 -i key -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@127.0.0.1"
+i=0; until $SSH true 2>/dev/null; do sleep 3; i=$((i+3)); [ $i -lt 300 ] || { tail -30 serial.log; kill $Q; exit 1; }; done
+echo "ssh after $i s"
+sleep ${DEBUG_WAIT:-60}
+$SSH "${DEBUG_CMDS:-true}"
+kill $Q
