@@ -601,6 +601,7 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 2 | 5c4c5f4, a7a5a97, b526397, 6b32a34, e326a03, 86932c5, 275e0b7, Kiln bc5d2d63, mask dropped | 310 s | 7192 | 5 | R2/R3 already-stripped QA on kiln-host, kiln-agent, kiln-metadata; I2b helixscreen "no apply block in mk/patches.mk"; I4b font "cannot open resource"; I5b "no folder platform/x2600/" |
 | 3 | d3651bb, 61e6d7f | 587 s | 7222 | 1 | I: helixscreen do_compile: after "Build complete", the compile_commands merge refuses with "2054 of 2054 .ccj fragments under build/mips are unreadable" (mk/rules.mk:113) |
 | 4 | 0ba75e2 | 937 s (fetch 89 s, build rest) | 7226 | 2 | I: helixscreen do_package_qa: "File /usr/lib/helixscreen/bin/helix-screen in package helixscreen doesn't have GNU_HASH (didn't pass LDFLAGS?) [ldflags]" (TARGET_LDFLAGS has HELIX_LDFLAGS only, not the build's LDFLAGS `-Wl,-O1 -Wl,--hash-style=gnu -Wl,--as-needed -Wl,-z,relro,-z,now`); I: recovery do_rootfs: kiln_recovery_rootfs "root-default: no .../rootfs/etc/shadow" (round 3's recovery had dbus-1 and shadow-base; with wpa_supplicant without D-Bus neither is installed and nothing writes /etc/shadow) |
+| 5 | 22b91b9 | 306 s | 7251 | 1 | I: helixscreen do_package_qa: the same GNU_HASH [ldflags] error. Not the new flags failing: round 5's do_compile ran no compile or link step (0 [CXX]/[CC] lines; build/mips/bin/helix-screen still from round 4, 18:07:56). The recipe builds in the source tree (S, no cleandirs) and make does not relink when only TARGET_LDFLAGS changes |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
@@ -609,6 +610,21 @@ finished. The system image, its update file and the image tests depend on helixs
 so they have not run yet. Round 4: both failures show only after round 3's fixes
 (helixscreen packaging needs its compile to pass; the missing /etc/shadow comes from the
 recovery trims). No image came out in round 4, so no sizes and no tests.
+Round 5: the stale helix-screen could only show once round 4's flag change was in. The
+recovery image came out; the system image, release files and tests wait on helixscreen.
+
+### Round 5 recovery against Buildroot's (measured)
+
+kiln-image-ad5x-recovery squashfs-lzo 8,757,248 B vs Buildroot recovery.squashfs 8,503,296 B
+(+253,952, +3.0%); round 3 was 13,283,328. Both LZO, 128 KiB blocks; 651 vs 659 inodes.
+scripts/sqdiff.py: 565 entries in both (file bytes BR 18,973,331, Yocto 19,029,547), 68 only in
+Buildroot, 72 only in Yocto. Several of the big "only" entries are the same program under
+another name (Yocto's alternatives: busybox.nosuid/busybox.suid, dropbearmulti, the
+*.e2fsprogs names, fsck.ext*/mkfs.ext* as real files). Programs and libraries only in
+Buildroot: libnl-route/nf/xfrm/idiag, libudev, libgcc_s, libatomic, mbedTLS's libp256m and
+libeverest, the lzo example programs. Only in Yocto: debugfs, e2image, e4defrag,
+e2initrd_helper, flock, fatlabel, ttyrun, libnsl, libnss_compat, libBrokenLocale,
+/etc/dbus-1/system.d/dbus-wpa_supplicant.conf.
 
 ### Round 3 outputs (measured)
 
@@ -642,3 +658,6 @@ Neptune 4 Max (milestone A) done except: criterion 4 (second machine), the Kiln-
 display_connector test failure, dropbear/OpenSSL older than Kiln's Buildroot (owner),
 bit-reproducible images, post-build files as recipes (owner: later), device.toml -> MACHINE
 generator. Next: AD5X (part B), then Creator 5 (part C).
+
+AD5X speed item (coordinator, for later): the 6.6 kernel is also built in the recovery
+TMPDIR (mc:ad5x-recovery) though the recovery image does not use it.
