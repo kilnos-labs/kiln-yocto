@@ -4,11 +4,11 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=db95b6e40dc7d26d8308b6b7375637b6"
 MOONRAKER_COMMIT = "73e8d797660c157ba5740820bef4238c5537e731"
 MOONRAKER_DESCRIBE = "v0.11.0-11-g73e8d7976"
 PV = "0.11.0+git11"
-SRC_URI = "https://github.com/Arksine/moonraker/archive/${MOONRAKER_COMMIT}.tar.gz;downloadfilename=moonraker-${MOONRAKER_COMMIT}.tar.gz \
+SRC_URI = "git://github.com/Arksine/moonraker.git;protocol=https;nobranch=1 \
            file://moonraker/;subdir=kiln"
-SRC_URI[sha256sum] = "daf364958a90432cdc92af2d9b4e3cf38358c75dabb5101b3c80a88b288a6265"
+SRCREV = "${MOONRAKER_COMMIT}"
 inherit kiln-src kiln-patches allarch
-S = "${UNPACKDIR}/moonraker-${MOONRAKER_COMMIT}"
+S = "${UNPACKDIR}/${BP}"
 KILN_PATCH_PKG = "moonraker"
 KILN_PATCH_DIRS = "shared"
 M = "${UNPACKDIR}/kiln/moonraker"

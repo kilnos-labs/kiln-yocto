@@ -7,13 +7,12 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
 KLIPPER_COMMIT = "29d4ec2d6d840ee839333306003a400da186d41d"
 KLIPPER_DESCRIBE = "v0.13.0-827-g29d4ec2d6"
 PV = "0.13.0+git827"
-SRC_URI = "https://github.com/Klipper3d/klipper/archive/${KLIPPER_COMMIT}.tar.gz;downloadfilename=klipper-${KLIPPER_COMMIT}.tar.gz \
+SRC_URI = "git://github.com/Klipper3d/klipper.git;protocol=https;nobranch=1 \
            file://klipper/;subdir=kiln"
-SRC_URI[sha256sum] = "f1333eac398b2812dbec089fb0939d1c032e7e3dba03486accd7d6e54b28ab1b"
-S = "${UNPACKDIR}/klipper-${KLIPPER_COMMIT}"
+SRCREV = "${KLIPPER_COMMIT}"
 KILN_PATCH_PKG = "klipper"
 inherit kiln-src kiln-patches python3native
-S = "${UNPACKDIR}/klipper-${KLIPPER_COMMIT}"
+S = "${UNPACKDIR}/${BP}"
 KILN_PATCH_DIRS = "shared"
 
 KLIPPER_DEVICE = "${KILN_PRINTER}"

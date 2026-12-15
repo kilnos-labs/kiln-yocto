@@ -32,7 +32,10 @@ do_configure:prepend() {
 do_configure:append() {
 	# wifi.config builds the AP6212 firmware into the image: from the
 	# sysroot's linux-firmware, as Buildroot's target/lib/firmware
-	sed -i 's|^CONFIG_EXTRA_FIRMWARE_DIR=.*|CONFIG_EXTRA_FIRMWARE_DIR="${RECIPE_SYSROOT}${nonarch_base_libdir}/firmware"|' ${B}/.config
+	# (copied into the source tree: a relative path keeps TMPDIR out of
+	# /boot/config)
+	rm -rf ${S}/kiln-firmware && cp -RL ${RECIPE_SYSROOT}${nonarch_base_libdir}/firmware ${S}/kiln-firmware
+	sed -i 's|^CONFIG_EXTRA_FIRMWARE_DIR=.*|CONFIG_EXTRA_FIRMWARE_DIR="kiln-firmware"|' ${B}/.config
 	oe_runmake -C ${S} O=${B} olddefconfig
 	${KILN_BOARD}/linux/check-config.sh ${B}/.config
 }
