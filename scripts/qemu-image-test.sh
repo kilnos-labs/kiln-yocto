@@ -11,7 +11,7 @@ T=/scratch/tmp/kiln
 N=$T/sysroots/x86_64
 export PATH=$N/usr/bin:$N/usr/sbin:$N/bin:$N/sbin:$PATH
 OUT=${N4M_OUT:-$T/deploy/images/neptune4max/neptune4max-out}
-export NEPTUNE_TEST_DIR=/scratch/work/qemu-image-test
+export NEPTUNE_TEST_DIR=${NEPTUNE_TEST_DIR:-/scratch/work/qemu-image-test}
 for t in qemu-system-aarch64 mcopy mdir zstd ssh ssh-keygen python3 unsquashfs mkimage; do
 	command -v $t >/dev/null || { echo "missing $t" >&2; exit 2; }
 done
