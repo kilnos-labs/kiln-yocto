@@ -47,3 +47,10 @@ do_deploy() {
 	cp -R $OUT ${DEPLOYDIR}/neptune4max-out
 }
 addtask deploy after do_compile before do_build
+
+# What goes into the eMMC image built completely: licence files
+# (do_populate_lic), SPDX documents and the image's licence manifests
+# (do_populate_lic_deploy, image SBOM) run before each one's do_build
+do_build[depends] += "kiln-image-neptune4max:do_build u-boot-kiln-neptune4max:do_build \
+	neptune4max-mcu-firmware:do_build"
+do_build[mcdepends] += "mc::recovery:kiln-image-neptune4max-recovery:do_build"
