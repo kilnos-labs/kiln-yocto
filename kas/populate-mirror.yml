@@ -1,0 +1,25 @@
+header:
+  version: 23
+  includes:
+    - kas/neptune4max.yml
+
+# Fills the source mirror (owner item 4): every source of the Neptune image
+# and its recovery fetched once more into an empty DL_DIR (and an empty
+# TMPDIR, so no do_fetch is skipped by an old stamp), taken from the
+# downloads already on the scratch pool (plain files; git from the local
+# clones in git2/), with BB_GENERATE_MIRROR_TARBALLS writing each git
+# source as a tarball. Upstream only for what isn't there.
+#   scripts/tower-build.sh build kas/populate-mirror.yml -- --runall=fetch \
+#       kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
+# then the files (not git2/, *.done, *.lock) go to the storage pool mirror.
+local_conf_header:
+  90-populate: |
+    DL_DIR = "/scratch/dl-populate"
+    TMPDIR = "/scratch/tmp/populate"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/populate-recovery"
+    PREMIRRORS:prepend = " \
+        git://.*/.* git:///scratch/downloads/git2/MIRRORNAME;protocol=file \
+        gitsm://.*/.* gitsm:///scratch/downloads/git2/MIRRORNAME;protocol=file \
+        https?://.*/.* file:///scratch/downloads/ \
+        ftp://.*/.* file:///scratch/downloads/ \
+        "
