@@ -23,6 +23,8 @@ do_prepare_config:append:kiln() {
 # busybox: busybox-syslog keeps only the links
 INITSCRIPT_PACKAGES:remove:kiln = "${PN}-syslog"
 CONFFILES:${PN}-syslog:kiln = ""
+# no files of its own left, only the alternatives (links) it sets up
+ALLOW_EMPTY:${PN}-syslog:kiln = "1"
 do_install:append:kiln() {
 	rm -f ${D}${sysconfdir}/init.d/syslog ${D}${sysconfdir}/syslog-startup.conf \
 		${D}${sysconfdir}/syslog.conf ${D}${sysconfdir}/default/busybox-syslog
