@@ -27,4 +27,15 @@ C=/scratch/work/debug-cmds.sh
 w=$(sed -n '1s/^# wait \([0-9]*\)$/\1/p' $C 2>/dev/null)
 sleep ${w:-60}
 [ -f $C ] && $SSH sh < $C
+# A second batch after a reboot the first one started (e.g. neptune-bootstate
+# try b; reboot): /scratch/work/debug-cmds2.sh, same "# wait N" first line
+C2=/scratch/work/debug-cmds2.sh
+if [ -f $C2 ]; then
+	sleep 10
+	i=0; until $SSH true 2>/dev/null; do sleep 3; i=$((i+3)); [ $i -lt 300 ] || { tail -30 serial.log; kill $Q; exit 1; }; done
+	echo "ssh again after $i s"
+	w=$(sed -n '1s/^# wait \([0-9]*\)$/\1/p' $C2)
+	sleep ${w:-60}
+	$SSH sh < $C2
+fi
 kill $Q
