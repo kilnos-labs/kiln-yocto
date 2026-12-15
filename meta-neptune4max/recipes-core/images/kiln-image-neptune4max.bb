@@ -54,6 +54,14 @@ KILN_PYTHON3_STDLIB = "python3-asyncio python3-audio python3-codecs python3-comp
 	python3-threading python3-tomllib python3-unittest python3-unixadmin python3-venv \
 	python3-xml python3-xmlrpc python3-zoneinfo"
 
+# Buildroot's python3 for this printer is built without bz2, lzma, zstd,
+# the CJK codecs, decimal, uuid and pydoc's data (no BR2_PACKAGE_PYTHON3_*
+# for them); OE always builds them into its core packages
+KILN_PYTHON3_DROP = "lib-dynload/_bz2.* lib-dynload/_lzma.* lib-dynload/_zstd.* \
+	lib-dynload/_codecs_cn.* lib-dynload/_codecs_hk.* lib-dynload/_codecs_iso2022.* \
+	lib-dynload/_codecs_jp.* lib-dynload/_codecs_kr.* lib-dynload/_codecs_tw.* \
+	lib-dynload/_decimal.* lib-dynload/_uuid.* pydoc_data"
+
 # The recovery this image carries (board/neptune4max/post-build.sh,
 # N4M_RECOVERY): built first, in multiconfig recovery
 do_rootfs[mcdepends] = "mc::recovery:kiln-image-neptune4max-recovery:do_image_complete"

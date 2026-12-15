@@ -23,10 +23,13 @@ ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_overlay kiln_pyc_only kiln_post_bu
 
 # Buildroot's BR2_PACKAGE_PYTHON3_PYC_ONLY (a target-finalize hook, before
 # the post-build scripts): under /usr/lib/python3.x each module is its .pyc
-# in the place of the .py, the .py removed (_sysconfigdata*.py kept). OE
+# in the place of the .py, the .py removed. OE
 # ships the .py with __pycache__/NAME.cpython-3x.pyc: that .pyc is moved to
-# NAME.pyc (sourceless, which Python imports) and the .py removed
+# NAME.pyc (sourceless, which Python imports) and the .py removed.
+# KILN_PYTHON3_DROP: stdlib parts the machine's Buildroot python3 doesn't
+# build (its BR2_PACKAGE_PYTHON3_* options), removed after that
 KILN_PYC_ONLY ??= "1"
+KILN_PYTHON3_DROP ??= ""
 # After OE removed the build-time-only packages of a read-only root (shadow's
 # prerm resets /usr/bin/passwd through update-alternatives)
 IMAGE_PREPROCESS_COMMAND += "kiln_passwd"
@@ -83,13 +86,15 @@ kiln_pyc_only() {
 			dir=${c%/__pycache__/*}
 			base=${c##*/}
 			base=${base%.cpython-*.pyc}
-			case $base in _sysconfigdata*) rm -f "$c"; continue ;; esac
 			if [ -f "$dir/$base.py" ]; then
 				mv "$c" "$dir/$base.pyc"
 				rm -f "$dir/$base.py"
 			fi
 		done
 		find "$d" -depth -type d -name __pycache__ -empty -delete
+		for p in ${KILN_PYTHON3_DROP}; do
+			rm -rf "$d"/$p
+		done
 	done
 }
 
