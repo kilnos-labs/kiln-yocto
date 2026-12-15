@@ -3,9 +3,12 @@ header:
   includes:
     - kas/neptune4max.yml
 
-# Rebuild measurement only: one Python package changed (python3-pyserial
-# revision bumped, so it is rebuilt, repackaged and the images redone). Not
-# for use
+# Rebuild measurement only: one Python package changed (a one-line comment patch
+# to python3-pyserial, so it is rebuilt, repackaged and the images redone). A
+# source change, not a PR bump: a PR bump leaves a higher revision in the
+# shared buildhistory and the next normal build fails version-going-backwards
+# (seen 2026-12-15). Not for use
 local_conf_header:
   trial-pychange: |
-    PR:pn-python3-pyserial = "r99"
+    FILESEXTRAPATHS:prepend:pn-python3-pyserial = "/repo/kas/trial-files:"
+    SRC_URI:append:pn-python3-pyserial = " file://trial-pychange.patch"

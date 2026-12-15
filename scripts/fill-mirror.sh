@@ -34,6 +34,17 @@ for l in uninative/*/*; do
 	[ -L "$l" ] && t="$SC/$(readlink "$l" | sed "s|^/scratch/||")"
 	cp "$t" "$M/$(basename "$l")"
 done
+# Git sources fetched through the git:///scratch/downloads/git2 premirror get their tarball
+# named after that path (git2_scratch.downloads.git2.<name>.tar.gz), which an offline fetch
+# never looks for. Those go; each clone without a tarball under its own name gets one, made
+# the way bitbake makes them (tar -czf of the bare clone).
+rm -f "$M"/git2_scratch.*
+# (git2/<name> is a link to that clone, git2/scratch.downloads.git2.<name>.)
+for d in git2/scratch.downloads.git2.*; do
+	[ -d "$d" ] || continue
+	n=${d#git2/scratch.downloads.git2.}
+	[ -e "$M/git2_$n.tar.gz" ] || { (cd "$d" && tar -czf "$M/git2_$n.tar.gz" .); echo "tarball git2_$n.tar.gz"; }
+done
 chown -R 1000:100 "$M"
 echo "missing=$bad links=$(find "$M" -type l | wc -l) files=$(ls "$M" | wc -l) size=$(du -sh --apparent-size "$M" | cut -f1)"
 [ "$bad" -eq 0 ]'
