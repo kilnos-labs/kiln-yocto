@@ -97,3 +97,24 @@ kiln_pyc_only() {
 		find "$d" -depth -type d -name __pycache__ -empty -delete
 	done
 }
+
+# The compressed system image must fit one A/B slot (images-and-size.md):
+# IMAGE_ROOTFS_MAXSIZE checks the unpacked size, not the .squashfs. The
+# machine sets KILN_SLOT_MAX_BYTES (100 MiB on the X2600 printers, 512 MiB
+# on the Neptune 4 Max); empty: no check
+KILN_SLOT_MAX_BYTES ??= ""
+KILN_SLOT_FSTYPE ??= "squashfs-zst"
+python do_kiln_check_slot() {
+    import os
+    limit = d.getVar('KILN_SLOT_MAX_BYTES')
+    if not limit:
+        return
+    f = os.path.join(d.getVar('IMGDEPLOYDIR'), d.getVar('IMAGE_NAME') + '.' + d.getVar('KILN_SLOT_FSTYPE'))
+    if not os.path.exists(f):
+        bb.fatal("kiln: no %s to check against the slot" % f)
+    n = os.path.getsize(f)
+    if n > int(limit):
+        bb.fatal("kiln: system image %d bytes, a slot holds %s" % (n, limit))
+    bb.note("kiln: system image %d bytes of %s (slot)" % (n, limit))
+}
+addtask kiln_check_slot after do_image_squashfs_zst before do_image_complete
