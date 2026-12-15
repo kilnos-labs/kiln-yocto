@@ -21,7 +21,7 @@ KILN_VERSION ??= "v1.3.0-yocto-trial"
 COMPATIBLE_MACHINE = "neptune4max"
 
 do_rootfs[file-checksums] += "${KILN_SRC}/buildroot/board/neptune4max-recovery:True"
-ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_var_layout kiln_recovery_rootfs"
+ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_recovery_rootfs"
 KILN_SKEL_FSTAB = "1"
 KILN_SKEL_INIT = "1"
 kiln_recovery_rootfs() {

@@ -12,7 +12,8 @@ KILN_SKEL_INIT ??= "0"
 
 # Buildroot's skeleton /var (system/skeleton): on a read-only root the
 # variable folders are links into /tmp; OE's /var/volatile is never mounted
-# by Kiln's rcS
+# by Kiln's rcS. An IMAGE_PREPROCESS_COMMAND: after OE's own rootfs steps
+# (opkg's cache in /var/cache, read_only_rootfs_hook)
 kiln_var_layout() {
 	v=${IMAGE_ROOTFS}/var
 	for d in cache log spool tmp; do
@@ -24,6 +25,10 @@ kiln_var_layout() {
 	ln -sfn ../run/lock $v/lock
 	ln -sfn ../run $v/run
 	for d in backups local volatile; do
-		[ -d $v/$d ] && rmdir $v/$d/* 2>/dev/null; rmdir $v/$d 2>/dev/null || true
+		if [ -d $v/$d ]; then
+			rmdir $v/$d/* 2>/dev/null || true
+			rmdir $v/$d 2>/dev/null || bbwarn "kiln: /var/$d not empty, kept"
+		fi
 	done
 }
+IMAGE_PREPROCESS_COMMAND += "kiln_var_layout"
