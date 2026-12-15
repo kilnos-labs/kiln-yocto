@@ -12,3 +12,7 @@ def kiln_patch_uris(d):
             out.append('file://' + p)
     return ' '.join(out)
 SRC_URI += "${@kiln_patch_uris(d)}"
+# Kiln's patch files carry no Upstream-Status header (Buildroot doesn't ask
+# for one): a warning here, not a failed build
+ERROR_QA:remove = "patch-status"
+WARN_QA:append = " patch-status"
