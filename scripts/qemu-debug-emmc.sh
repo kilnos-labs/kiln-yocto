@@ -21,6 +21,10 @@ Q=$!
 SSH="ssh -p 2224 -i key -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@127.0.0.1"
 i=0; until $SSH true 2>/dev/null; do sleep 3; i=$((i+3)); [ $i -lt 300 ] || { tail -30 serial.log; kill $Q; exit 1; }; done
 echo "ssh after $i s"
-sleep ${DEBUG_WAIT:-60}
-$SSH "${DEBUG_CMDS:-true}"
+# The commands: /scratch/work/debug-cmds.sh (the environment doesn't reach
+# the container), first line may be "# wait N"
+C=/scratch/work/debug-cmds.sh
+w=$(sed -n '1s/^# wait \([0-9]*\)$/\1/p' $C 2>/dev/null)
+sleep ${w:-60}
+[ -f $C ] && $SSH sh < $C
 kill $Q
