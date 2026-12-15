@@ -34,7 +34,7 @@ mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
 start=$(date +%s)
 echo "$(date -Is) START kiln=$KC $*" >> "$ROOT/runs.log"
 docker run --rm --name "$NAME" --user root \
-	-e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
+	-e KILN_COMMIT="$KC" -e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$ROOT/kiln-src/$KC:/kiln:ro" -w /repo \
 	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
 rc=$?

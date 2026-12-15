@@ -5,6 +5,11 @@ header:
 # every layer pinned to a commit.
 distro: kiln
 
+# The Kiln commit the exported tree (/kiln, no .git) is, from
+# scripts/tower-build.sh: kiln-version's COMMIT= (board/common/post-build.sh)
+env:
+  KILN_COMMIT: "unknown"
+
 repos:
   kiln-yocto:
     layers:

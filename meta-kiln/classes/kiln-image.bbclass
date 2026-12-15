@@ -11,6 +11,8 @@ KILN_POST_BUILD ??= "${KILN_SRC}/buildroot/board/common/post-build.sh ${KILN_SRC
 KILN_VERSION ??= "v1.3.0-yocto-trial"
 # Extra VAR=value words for the post-build scripts' environment
 KILN_POST_BUILD_ENV ??= ""
+KILN_COMMIT ??= "unknown"
+KILN_COMMIT[doc] = "The Kiln commit of KILN_SRC (from the environment, kas env)"
 
 IMAGE_FEATURES += "read-only-rootfs empty-root-password"
 IMAGE_LINGUAS = ""
@@ -59,6 +61,11 @@ kiln_post_build() {
 	shim=${WORKDIR}/kiln-br-shim
 	rm -rf $shim && mkdir -p $shim/host/bin $shim/build/linux-firmware-oe
 	ln -s ${STAGING_BINDIR_NATIVE}/python3-native/python3 $shim/host/bin/python3
+	# /kiln is a git archive (no .git): post-build.sh's
+	# "git -C REPO rev-parse HEAD" gets the commit tower-build.sh exported
+	mkdir -p $shim/gitbin
+	printf '#!/bin/sh\ncase "$*" in *"rev-parse HEAD") echo %s ;; *) exit 1 ;; esac\n' "${KILN_COMMIT}" > $shim/gitbin/git
+	chmod +x $shim/gitbin/git
 	printf 'BR2_KILN_PRINTER="%s"\n' "${KILN_PRINTER}" > $shim/config
 	lic=$(find ${IMAGE_ROOTFS}${nonarch_base_libdir}/firmware -name LICENCE.cypress | head -n1)
 	[ -n "$lic" ] && cp $lic $shim/build/linux-firmware-oe/LICENCE.cypress
@@ -68,7 +75,7 @@ kiln_post_build() {
 		env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
 			HOST_DIR=$shim/host BUILD_DIR=$shim/build TARGET_DIR=${IMAGE_ROOTFS} \
 			AD5X_VERSION=${KILN_VERSION} ${KILN_POST_BUILD_ENV} \
-			sh -e "$s" ${IMAGE_ROOTFS}
+			PATH=$shim/gitbin:$PATH sh -e "$s" ${IMAGE_ROOTFS}
 	done
 }
 
