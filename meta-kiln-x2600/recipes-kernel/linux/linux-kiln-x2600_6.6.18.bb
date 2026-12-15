@@ -207,6 +207,11 @@ do_deploy:append() {
 # image unless it asks for them. ad5x.config turns CONFIG_MODULES off (Kiln
 # 78cf80d5), so there are no module packages now; kernel.bbclass splits
 # any that a later config builds into kernel-module-*.
+# Nothing under /boot: the image's kernel is the xImage. Without this, any
+# kernel-module-* package would pull /boot/zImage-* in through kernel-base's
+# RRECOMMENDS (kernel.bbclass sets it with ?=).
+RRECOMMENDS:${KERNEL_PACKAGE_NAME}-base = ""
+
 PACKAGES =+ "ad5x-kernel66"
 FILES:ad5x-kernel66 = "${nonarch_libdir}/ad5x/kernel66"
 RDEPENDS:ad5x-kernel66 = "ad5x-chainload"

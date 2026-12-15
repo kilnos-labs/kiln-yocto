@@ -24,10 +24,8 @@ KILN_KERNEL_MAX_BYTES = "8388608"
 UBOOT_ENTRYPOINT = "0x80f00000"
 UBOOT_LOADADDRESS = "0x80f00000"
 
-# Nothing under /boot: the image's kernel is the xImage above. Without
-# this, any kernel-module-* package would pull /boot/zImage-* in through
-# kernel-base's RRECOMMENDS.
-RRECOMMENDS:kernel-base = ""
+# Nothing under /boot: linux-kiln-x2600 clears kernel-base's RRECOMMENDS
+# itself (a global setting here made every kernel recipe warn).
 
 # OLDEST_KERNEL = "5.10" (the rootfs starts on the stock 5.10 kernel): in
 # x2600.inc, for the whole platform.
