@@ -30,7 +30,7 @@ wait_ssh() { local i=0; while [ $i -lt 400 ]; do r true && return 0; sleep 3; i=
 wait_log() { local i=0; while [ $i -lt "$2" ]; do grep -aq "$1" serial.log && return 0; sleep 1; i=$((i + 1)); done; return 1; }
 
 SQ=$(ls -t "$D"/kiln-image-neptune4max-neptune4max*.squashfs-zst | head -n1)
-echo "=== image: $SQ ($(stat -c %s "$SQ") bytes)"
+echo "=== image: $SQ ($(stat -L -c %s "$SQ") bytes)"
 ssh-keygen -q -t ed25519 -N '' -f key
 cp key.pub authorized_keys
 printf 'BOARD=qemu\nEXTRA_BOOTARGS=console=ttyAMA0 neptune.emmc=/dev/vda\nKLIPPY_CPU=3\nBOOTLIMIT=3\nHOSTNAME=neptune-qemu\n' > neptune.conf
@@ -55,7 +55,7 @@ put 1 boot.vfat; put 2 rec.vfat; put 3 "$SQ"; put 5 data.ext4
 # The real image is smaller than the disk: the preinit moves the GPT's
 # backup copy and grows p5
 truncate -s 1300M emmc.img; truncate -s 2G emmc.img
-sfdisk -d emmc.img | sed -n '1,12p'
+sfdisk -d emmc.img | grep '^emmc'
 
 echo "=== boot 1: slot A"
 start=$(date +%s)
@@ -63,8 +63,13 @@ setsid qemu-system-aarch64 -M virt -cpu cortex-a53 -smp 4 -m 1024 -kernel "$D/Im
 	-append "console=ttyAMA0 root=PARTUUID=6e657074-756e-4f53-8000-000000000003 rootfstype=squashfs ro rootwait init=/sbin/neptune-preinit panic=10 net.ifnames=0 neptune.slot=a isolcpus=3 neptune.emmc=/dev/vda" \
 	-drive if=none,file=emmc.img,format=raw,id=d -device virtio-blk-device,drive=d \
 	-netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-device,netdev=n0 \
-	-display none -monitor none -serial file:serial.log &
+	-display none -monitor none -serial "${SERIAL:-file:serial.log}" &
 QPID=$!
+if [ -n "${CONSOLE_CMDS:-}" ]; then	# debug: log in on the console and run commands
+	sleep 1
+	eval "python3 /repo/scripts/qemu-console.py $W/console.sock serial.log $CONSOLE_CMDS"
+	cp serial.log /scratch/work/qemu-n4m-serial.log; exit 0
+fi
 check "kernel started the preinit" wait_log "neptune: " 240
 check "ssh with the key from neptune/authorized_keys" wait_ssh
 echo "ssh up after $(( $(date +%s) - start )) s"
