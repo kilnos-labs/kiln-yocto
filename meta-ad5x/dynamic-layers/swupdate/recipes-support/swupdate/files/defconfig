@@ -1,3 +1,10 @@
+# Kiln's buildroot/package/kiln-recovery/swupdate/swupdate.config for
+# SWUpdate 2026.05 (meta-ad5x). Differences, nothing else (do_configure checks):
+# - no CROSS_COMPILE, SYSROOT, EXTRA_CFLAGS/LDFLAGS/LDLIBS lines: their empty
+#   values would replace the toolchain flags meta-swupdate puts first
+# - SSL_IMPL_OPENSSL off: in 2026.05 the SSL back ends are separate
+#   options and OpenSSL defaults on (2025.05, Kiln's Buildroot, had a choice)
+
 #
 # SWUpdate for the AD5X recovery OS (docs/recovery-os.md). Options not
 # listed take SWUpdate's defaults (Buildroot runs olddefconfig).
@@ -24,13 +31,9 @@ CONFIG_SOCKET_PROGRESS_PATH="/tmp/swupdateprog"
 CONFIG_SOCKET_REMOTE_HANDLER_DIRECTORY="/tmp/"
 # CONFIG_MTD is not set
 # CONFIG_LUA is not set
-CONFIG_CROSS_COMPILE=""
-CONFIG_SYSROOT=""
-CONFIG_EXTRA_CFLAGS=""
-CONFIG_EXTRA_LDFLAGS=""
-CONFIG_EXTRA_LDLIBS=""
 CONFIG_BOOTLOADER_NONE=y
 CONFIG_SSL_IMPL_MBEDTLS=y
+# CONFIG_SSL_IMPL_OPENSSL is not set
 CONFIG_HASH_VERIFY=y
 # CONFIG_SIGNED_IMAGES is not set
 # CONFIG_ENCRYPTED_IMAGES is not set
