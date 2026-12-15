@@ -7,7 +7,8 @@
 #  - std built from rust-src for that target: -Zbuild-std=std,panic_abort
 #    -Zbuild-std-features= -Zjson-target-spec;
 #  - the workspace's own release profile (fat LTO, one codegen unit, panic
-#    abort, strip, trim-paths): no CARGO_PROFILE_* or RUSTFLAGS from here.
+#    abort, trim-paths), except its strip (KILN_CARGO_STRIP below); no
+#    other CARGO_PROFILE_* and no RUSTFLAGS from here.
 #
 # Crates: crate:// URIs in the recipe (<recipe>-crates.inc, made from the
 # source's Cargo.lock; `bitbake -c update_crates <recipe>` makes it again).
@@ -92,7 +93,10 @@ KILN_CARGO_WRAPPERS = "${WORKDIR}/kiln-cargo-bin"
 # Single programs for cargo and cc-rs (they take no arguments with the
 # path). The target C compiler without CFLAGS, as Buildroot's TARGET_CC (its
 # toolchain wrapper: arch flags and sysroot): here ${CC} = the cross gcc,
-# TUNE_CCARGS and --sysroot. The linker with LDFLAGS (GNU hash, as-needed,
+# TUNE_CCARGS and --sysroot, plus DEBUG_PREFIX_MAP (kiln-chelper's build.rs
+# compiles Klipper's chelper with its own "-g" and no CFLAGS: without the
+# map its DWARF, now kept in the -dbg package, would hold TMPDIR paths and
+# fail QA buildpaths; debug paths only, the code is the same). The linker with LDFLAGS (GNU hash, as-needed,
 # relro: what OE's own Rust classes pass and the ldflags QA expects).
 # kiln-reactor's and kiln-metadata's build.rs call
 # mipsel-buildroot-linux-gnu-gcc/-ar by name: those names point at the same
@@ -105,7 +109,7 @@ kiln_cargo_wrapper() {
 kiln_cargo_wrappers() {
 	rm -rf ${KILN_CARGO_WRAPPERS}
 	install -d ${KILN_CARGO_WRAPPERS}
-	kiln_cargo_wrapper target-cc "${CC}"
+	kiln_cargo_wrapper target-cc "${CC} ${DEBUG_PREFIX_MAP}"
 	kiln_cargo_wrapper target-cxx "${CXX}"
 	kiln_cargo_wrapper target-ar "${AR}"
 	kiln_cargo_wrapper target-ccld "${CCLD} ${LDFLAGS}"
@@ -162,6 +166,9 @@ kiln_cargo_env() {
 	export CARGO="${KILN_RUST_PREFIX}/bin/cargo"
 	export RUSTC="${KILN_RUST_PREFIX}/bin/rustc"
 	export CARGO_INCREMENTAL=0
+	if [ -n "${KILN_CARGO_STRIP}" ]; then
+		export CARGO_PROFILE_RELEASE_STRIP="${KILN_CARGO_STRIP}"
+	fi
 	export CARGO_TARGET_${KILN_RUST_TARGET_UVAR}_LINKER="${KILN_CARGO_WRAPPERS}/target-ccld"
 	export CARGO_TARGET_${KILN_RUST_BUILD_TARGET_UVAR}_LINKER="${KILN_CARGO_WRAPPERS}/build-ccld"
 	export CC_${KILN_RUST_TARGET_VAR}="${KILN_CARGO_WRAPPERS}/target-cc"
@@ -219,10 +226,16 @@ kiln_cargo_do_install() {
 
 EXPORT_FUNCTIONS do_configure do_compile do_install
 
-# The workspace's release profile strips (strip = true in its Cargo.toml),
-# as the binaries Buildroot ships; OE's strip has nothing left to do.
-# Recipe-wide: every package of the recipe carries such a binary.
-INSANE_SKIP:append = " already-stripped"
+# Stripping: the workspace's release profile strips (strip = true). Here
+# cargo doesn't (Cargo's config profile overrides the manifest's; nothing
+# else of the profile changes), and OE strips as Buildroot strips the
+# installed copy (strip --remove-section=.comment --remove-section=.note:
+# oe.package.runstrip; Buildroot's STRIPCMD, package/Makefile.in), so the image gets the
+# same size as Kiln's and the symbols and the C parts' DWARF go to the -dbg
+# packages. To ship cargo's stripped file instead: KILN_CARGO_STRIP = "" and
+# INSANE_SKIP:<package> += "already-stripped" for each package with a binary
+# (that QA reads only INSANE_SKIP:<package>, oe/package.py).
+KILN_CARGO_STRIP ?= "none"
 # The libc crate calls glibc's 32-bit time functions on 32-bit targets (as
 # oe-core's cargo_common.bbclass says, rust-lang/libc#3223); the same in
 # the Buildroot binaries.
