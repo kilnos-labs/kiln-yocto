@@ -205,30 +205,266 @@ hashserv, git-fetched Kiln tree + mirror tarballs + BB_NO_NETWORK, post-build fi
    "own-mirrors"`, `SOURCE_MIRROR_URL = "file:///mirror/"` with
    <source mirror> mounted read-only at /mirror. Proof run: below.
 
+## Neptune 4 Max: complete image (milestone A, 2026-12-15)
+
+What the build makes (target `kiln-neptune4max-emmc`, 8122 tasks, recovery in multiconfig
+`recovery`): Kiln's U-Boot with the pinned rkbin blobs (idbloader, u-boot.itb), the system
+squashfs (zstd, /boot/Image + dtb inside, 512 MiB slot checked by do_kiln_check_slot), the
+recovery initramfs (uInitrd, carried in the system image and in the recovery partition),
+boot.vfat / recovery.vfat and the full eMMC image from Kiln's image/assemble.sh (A/B system
+slots, recovery, data), plus SHA256SUMS and kiln-version: the same `neptune4max-out/` files as
+Buildroot's board/neptune4max/build.sh.
+
+### Tests (the same unchanged Kiln tests on both)
+
+| Test | Yocto (2026-12-15: t5, t6, t7, t8 on the final image) | Buildroot reference (cd1fcffe) |
+|---|---|---|
+| tools/check_vendor_free.sh --no-stock | CLEAN (6068 files) | CLEAN |
+| board/neptune4max/test/test_neptune_bootscript.sh | 19/19 | 19/19 |
+| Kiln's qemu-image-test.sh (boot, A/B switch and fallback, recovery, NM/Wi-Fi, nginx, Moonraker, Klipper, display...) | **117 passed, 1 failed** | **117 passed, 1 failed** |
+
+The one failure is the same on both: "display_connector started again by its supervisor
+after it exits (no screen)". In QEMU there is no screen; display.py logs "No baud rate
+suited" and keeps retrying inside the process instead of exiting, so the supervisor never
+restarts it. A Kiln-side issue (test or display_connector), not a build-system one.
+Earlier failures and their causes (fixed): Moonraker crash without ldconfig (libnacl finds
+libsodium through the libsodium.so link: now shipped, as Buildroot does); "boot confirmed"
+once in t3, a race between the test's own read-only mount of p1 over SSH and S98's
+read-write confirm (not seen in t5/t6).
+
+### Sizes
+
+| | Yocto | Buildroot | |
+|---|---|---|---|
+| system squashfs as built (zstd level 19 / Buildroot default) | 68,145,152 | 66,809,856 | Buildroot's includes 3,733,389 B of .stamp_*/.files-list* (Kiln bug, fixed in 32466854) |
+| system squashfs, both repacked, zstd 19, Buildroot without the stamp files | **68,038,656** | **65,769,472** | **+3.4%** (+3.4% at level 15: 68,612,096 / 66,342,912) |
+| system tree uncompressed | 177,125,757 B, 6696 entries | 160,568,425 B, 6183 entries | |
+| recovery cpio.zst (uInitrd = this + 64 B header) | 4,945,548 | 4,513,859 | +9.6% (was +25% before the recovery fixes below) |
+| neptune4max-emmc.img.zst | 146,829,577 | 143,705,780 | +2.2% |
+| boot.vfat / recovery.vfat | 67,108,864 / 134,217,728 | same | fixed sizes |
+
+Sizes are of the final image (the clean cold build below). Two builds of one commit (cold and
+incremental) give the same squashfs size but not the same bytes (superblock root inode
+reference differs): not bit-reproducible yet.
+
+### File-by-file diff of the system squashfs (normalised: /bin,/sbin,/lib merged into /usr,
+.so versions, dist-info versions, __pycache__ .pyc in place)
+
+Final image: 5789 entries in both, 326 only in Buildroot (4.82 MB), 853 only in Yocto
+(26.2 MB, of which 15.4 MB is the kernel under another name). Tool:
+scripts/sqdiff.py on `unsquashfs -lls` listings. Explained or fixed, by cause:
+
+- Kernel: /boot/Image (Buildroot) vs /boot/Image-7.3.4-neptune + link (OE's kernel naming);
+  the same kernel config and dtb; boot.scr loads /boot/Image (the link).
+- OE splits / alternatives names (same programs): busybox.nosuid + busybox.suid, ip.iproute2,
+  tc.iproute2, *.util-linux, *.e2fsprogs, login.shadow, dropbearmulti, sudo in /usr/lib/sudo
+  (Buildroot /usr/libexec/sudo), libtinfo + libncursesw (Buildroot one libncurses),
+  libevent_core/extra naming.
+- OE-only small extras: shadow (useradd for chrony, dbus, nginx, kiln-users), kmod tool
+  (eudev), libnsl, zoneinfo (559 entries, tzdata package layout), debugfs/e2fsprogs tools,
+  NetworkManager 1.56 plugin dir name, /etc/hosts with OE's IPv6 lines (same two Buildroot
+  entries), wpa_supplicant +2.0 MB (OE's config: more features), uInitrd +1.1 MB (recovery
+  below), pycares bundles c-ares (Buildroot: libcares.so).
+- Buildroot-only, not needed: pyserial's Windows/OSX/Java/cli modules and miniterm, pycparser
+  2.23's ply/tables (Yocto 3.0 has none), libturbojpeg (no user; Pillow uses libjpeg),
+  OpenSSL's legacy provider, lastlog2, hwlatdetect (rt-tests' Python script), compile_et awk
+  files, nginx *.default files, wpa_supplicant's ifupdown hooks (NetworkManager is used),
+  older CA certificates removed from the 2026-08 bundle (289 -> 241 entries), stray
+  cpython-313 caches of /usr/libexec/neptune/board-notes and the nozzle-guard plugin.
+- Fixed (2026-12-15): **/usr/lib/os-release** had only the two lines Kiln's post-build
+  appends and no /etc/os-release (Buildroot's base file was missing; read by Moonraker,
+  ad5x-fbstream and recovery's neptune-flash): os-release bbappend with Buildroot's keys (ID
+  stays "buildroot", as Kiln's post-build says), in both images. **netbase** for
+  /etc/services and /etc/protocols (Buildroot's skeleton has them), both images. Python
+  without _lzma/_zstd and kmod without xz, as Buildroot: liblzma and libzstd leave the image.
+  **syslogd/klogd** (both images): Buildroot's S01syslogd/S02klogd were installed but the
+  applet links are in OE's busybox-syslog, which no image had, so no log daemon ran (the
+  QEMU test does not check it): busybox-syslog now carries only the links; checked in QEMU
+  (both running, /var/log/messages written). **Recovery BusyBox** had the system's fragments
+  (the machine conf, parsed after conf/multiconfig/recovery.conf, set them with "="): now ?=,
+  the recovery gets nc and crond as Buildroot's. **Recovery util-linux**: the 59 programs of
+  Buildroot's recovery instead of the whole package (-6.8 MB uncompressed), no pzstd, the
+  /etc/cron/crontabs and udhcpc hook folders.
+  Earlier: PYC_ONLY, stdlib and util-linux/iproute2 lists matched program by program,
+  ldconfig/X11/etc. opted out, xtables/setuptools/aenum/yaml/msgpack/certifi/pycurl dropped.
+- Older in Yocto than in Kiln's Buildroot (owner to decide; Wrynose's versions): **dropbear
+  2025.89 (Buildroot 2026.91), OpenSSL 3.5.9 LTS (3.6.2)**, nginx 1.28.3 (1.30.2), curl
+  8.19.0 (8.20.0), libusb 1.0.29 (1.0.30), libcap 2.77 (2.78). Newer: most others (table).
+
+### Parity table: neptune4max_defconfig packages and their Yocto counterparts
+
+| Buildroot package | Buildroot version | OE recipe | OE version | Status |
+|---|---|---|---|---|
+| busybox | 1.37.0 | busybox | 1.37.0 | in image |
+| c-ares | 1.34.6 | (in python3-pycares) | bundled | in image: pycares builds its own c-ares into _cares.abi3.so (no libcares.so) |
+| ca-certificates | 20260223 | ca-certificates | 20260816 | in image |
+| chrony | 4.8 | chrony | 4.8 | in image |
+| dbus | 1.14.10 | dbus | 1.16.2 | in image |
+| display-connector | a9c7a63fa | display-connector | 0+git | in image |
+| dosfstools | 4.2 | dosfstools | 4.2 | in image |
+| dropbear | 2026.91 | dropbear | 2025.89 | in image |
+| e2fsprogs | 1.47.3 | e2fsprogs | 1.47.4 | in image |
+| eudev | 3.2.14 | eudev | 3.2.14 | in image |
+| expat | 2.8.1 | expat | 2.8.3 | in image |
+| fluidd | 1.38.1 | fluidd | 1.38.1 | in image |
+| gcc-final | 14.3.0 | gcc-runtime | 15.3.0 | in image - runtime libs (libgcc, libstdc++) |
+| git | 2.53.0 | git | 2.53.0 | in image |
+| glibc | 2.42-67 | glibc | 2.43+git | in image |
+| ifupdown-scripts | - | buildroot-initscripts | 1.0 | in image - buildroot-initscripts (S40network) |
+| initscripts | - | buildroot-initscripts | 1.0 | in image - buildroot-initscripts (S11modules), -skel (rcS, rcK) |
+| iproute2 | 6.17.0 | iproute2 | 6.19.0 | in image |
+| iw | 6.17 | iw | 6.17 | in image |
+| jpeg-turbo | 3.1.2 | libjpeg-turbo | 3.1.3 | in image |
+| kiln-system | 1 | kiln-system | 1.0 | in image |
+| klipper | 29d4ec2d6 | klipper | 0.13.0+git827 | in image |
+| kmod | 33 | kmod | 34.2 | in image |
+| libatomic_ops | 7.8.4 | libatomic-ops | - | not needed - not in the Yocto image: no OE package links it |
+| libbsd | 0.12.2 | libbsd | 0.12.2 | in image |
+| libcap | 2.78 | libcap | 2.77 | in image |
+| libcurl | 8.20.0 | curl | 8.19.0 | in image |
+| libevent | 2.1.12 | libevent | 2.1.13 | in image |
+| libffi | 3.4.8 | libffi | 3.5.2 | in image |
+| libglib2 | 2.86.5 | glib-2.0 | 2.88.4 | in image |
+| libmd | 1.1.0 | libmd | 1.1.0 | in image |
+| libndp | 1.9 | libndp | 1.9 | in image |
+| libnl | 3.11.0 | libnl | 3.12.0 | in image |
+| libopenssl | 3.6.2 | openssl | 3.5.9 | in image |
+| libsodium | 1.0.22 | libsodium | 1.0.22 | in image |
+| libusb | 1.0.30 | libusb1 | 1.0.29 | in image |
+| libxcrypt | 4.5.2 | libxcrypt | 4.5.2 | in image |
+| libzlib | 1.3.2 | zlib | 1.3.2 | in image |
+| linux | 7.3.4 | linux-kiln-neptune4max | 7.3.4 | in image - Kiln config + fragments, own recipe |
+| linux-firmware | 20251011 | linux-firmware | 20260410 | in image |
+| mainsail | 2.19.0 | mainsail | 2.19.0 | in image |
+| moonraker | 73e8d7976 | moonraker | 0.11.0+git11 | in image |
+| ncurses | 6.6-20251231 | ncurses | 6.6 | in image |
+| neptune4max-mcu-firmware | 29d4ec2d6 | neptune4max-mcu-firmware | 0.13.0+git827 | in image |
+| neptune4max-system | 1 | neptune4max-system | 1.0 | in image |
+| network-manager | 1.52.1 | networkmanager | 1.56.0 | in image |
+| nginx | 1.30.2 | nginx | 1.28.3 | in image |
+| numactl | 2.0.19 | numactl | 2.0.19 | in image |
+| pcre2 | 10.47 | libpcre2 | 10.47+git | in image |
+| python-aiodns | 4.0.0 | python3-aiodns | 4.0.0 | in image (added) |
+| python-aiofiles | 25.1.0 | python3-aiofiles | 25.1.0 | in image |
+| python-aiohappyeyeballs | 2.6.1 | python3-aiohappyeyeballs | 2.6.1 | in image |
+| python-aiohttp | 3.13.3 | python3-aiohttp | 3.13.5 | in image |
+| python-aiosignal | 1.4.0 | python3-aiosignal | 1.4.0 | in image |
+| python-attrs | 25.4.0 | python3-attrs | 25.4.0 | in image |
+| python-brotli | 1.2.0 | python3-brotli | 1.2.1 | in image (added) |
+| python-can | 4.6.1 | python3-can | 4.6.1 | in image |
+| python-cffi | 2.0.0 | python3-cffi | 2.0.0 | in image |
+| python-dbus-fast | 3.1.2 | python3-dbus-fast | 4.0.0 | in image |
+| python-distro | 1.9.0 | python3-distro | 1.9.0 | in image |
+| python-frozenlist | 1.8.0 | python3-frozenlist | 1.8.0 | in image |
+| python-greenlet | 3.3.0 | python3-greenlet | 3.4.0 | in image |
+| python-idna | 3.11 | python3-idna | 3.11 | in image |
+| python-inotify-simple | 2.0.1 | python3-inotify-simple | 2.0.1 | in image |
+| python-jinja2 | 3.1.6 | python3-jinja2 | 3.1.6 | in image |
+| python-libnacl | 2.1.0 | python3-libnacl | 2.1.0 | in image |
+| python-markupsafe | 3.0.3 | python3-markupsafe | 3.0.3 | in image |
+| python-multidict | 6.7.0 | python3-multidict | 6.7.1 | in image |
+| python-nextion | 2.0.0 | python3-nextion | 2.0.0 | in image |
+| python-numpy | 2.4.0 | python3-numpy | 2.4.3 | in image |
+| python-packaging | 25.0 | python3-packaging | 26.0 | in image |
+| python-pillow | 12.0.0 | python3-pillow | 12.2.0 | in image |
+| python-propcache | 0.4.1 | python3-propcache | 0.4.1 | in image |
+| python-pybind | 3.0.1 | python3-pybind11 | - | n/a - build-time only (no target files in Buildroot either) |
+| python-pycares | 5.0.1 | python3-pycares | 5.0.1 | in image (added) |
+| python-pycparser | 2.23 | python3-pycparser | 3.0 | in image |
+| python-serial | 3.5 | python3-pyserial | 3.5 | in image |
+| python-serial-asyncio-fast | 0.14 | python3-pyserial-asyncio-fast | 0.14 | in image |
+| python-streaming-form-data | 2.1.0 | python3-streaming-form-data | 2.1.0 | in image |
+| python-tornado | 6.5.5 | python3-tornado | 6.5.7 | in image |
+| python-typing-extensions | 4.15.0 | python3-typing-extensions | 4.15.0 | in image |
+| python-watchdog | 6.0.0 | python3-watchdog | 6.0.0 | in image |
+| python-wrapt | 2.0.1 | python3-wrapt | 2.1.2 | in image |
+| python-yarl | 1.22.0 | python3-yarl | 1.23.0 | in image |
+| python3 | 3.14.5 | python3 | 3.14.10 | in image |
+| readline | 8.3 | readline | 8.3 | in image |
+| rt-tests | 2.8 | rt-tests | 2.10 | in image |
+| skeleton-init-common | - | base-files | 3.0.14 | in image - base-files + kiln-image links |
+| skeleton-init-sysv | - | buildroot-initscripts | 1.0 | in image - buildroot-initscripts-skel (rcS, rcK, fstab) |
+| sqlite | 3.51.3 | sqlite3 | 3.51.3 | in image |
+| stm32flash | 0.7 | stm32flash | 0.7 | in image |
+| sudo | 1.9.17p2 | sudo | 1.9.17p2 | in image |
+| tzdata | 2026b | tzdata | 2026f | in image |
+| urandom-scripts | - | buildroot-initscripts | 1.0 | in image - buildroot-initscripts (S01seedrng) |
+| ustreamer | 6.52 | ustreamer | 6.52 | in image |
+| util-linux | 2.41.4 | util-linux | 2.41.6 | in image |
+| util-linux-libs | 2.41.4 | util-linux | 2.41.6 | in image |
+| wireless-regdb | 2026.05.30 | wireless-regdb | 2026.09.03 | in image |
+| wpa_supplicant | 2.11 | wpa-supplicant | 2.11 | in image |
+
+### Build times (Tower, 12 threads, nice 19 / ionice idle; measured)
+
+| Run | Wall | Tasks run |
+|---|---|---|
+| clean cold build, **offline**, empty sstate + TMPDIR + DL_DIR (kas/cold.yml; sstate summary 0% match) | **2812 s** | 6867 of 8141 (the recovery reuses the sstate the same build made) |
+| empty TMPDIR and DL_DIR, sstate kept, offline (kas/offline.yml) | **186 s** | 286 of 8122 |
+| no change | **55 s** | 0 |
+| one changed Kiln script (comment line in S99neptune-boot-ok) | **247 s** | 25 (55 s of it the reparse a new Kiln commit forces; system do_rootfs 61 s, recovery do_rootfs 32 s) |
+| one changed Python package (pyserial, kas/trial-pychange.yml) | **251 s** | 65 |
+
+### Offline proof (owner item 4)
+
+**Passes.** The clean cold build above ran on the internal docker network
+`kiln-yocto-offline` (no route out; only the hash server) with `BB_NO_NETWORK = "1"`, an
+empty DL_DIR and every source from the storage-pool mirror
+(<source mirror>, 256 files, 3.6 GB, read-only in builds), and
+built the complete Neptune image and recovery. Nothing reached the network: no
+NetworkAccess errors, and the network has no route. kas found every repo already at its
+pinned commit (the Kiln tree from the local bare mirror over file://).
+
+What it took (each found by a failing run):
+- The populate run reads local sources through file:// premirrors, which leave symlinks
+  into the scratch downloads: scripts/fill-mirror.sh copies the real files.
+- Git sources read through a `git:///scratch/downloads/git2/...` premirror got tarballs
+  named after that path (git2_scratch.downloads.git2.*), which an offline fetch never looks
+  for (python3-pybind11-native failed first): fill-mirror.sh makes the tarballs under the
+  upstream names from the clones (11: moonraker, display_connector, ustreamer, pybind11,
+  Pillow, mmc-utils, rt-tests, patchelf, lz4, numactl, squashfs-tools).
+- kas writes local_conf_header sections in key order; neptune4max.yml's key sorted after the
+  overlays' `90-*`, so the recovery's TMPDIR override never took effect (the offline fetch
+  skipped the recovery's sources because their stamps were in the normal recovery TMPDIR).
+  Key now `20-neptune4max`.
+- A fetch-all (`--runall=fetch`) with sstate present skips the fetch of anything sstate
+  covers (sphinx/docs native tools, mmc-utils, pv...), so only a build with empty sstate
+  proves the mirror is complete: that is the cold build above.
+- A new package needs the populate + fill step before the next offline build (netbase,
+  2026-12-15: fetched from upstream once by the populate run).
+
+Mirror workflow: `scripts/tower-build.sh build kas/populate-mirror.yml -- --runall=fetch
+kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery`, then
+`scripts/fill-mirror.sh`. Offline: `KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh
+build kas/offline.yml` (or kas/cold.yml).
+
+### Update files
+
+Kiln's Neptune release steps (tools/release.sh: SHA256SUMS check, vendor-free check,
+update.squashfs; with INSTALL=1 the .xz and the install kit) are wrapped in
+scripts/n4m-release-files.sh. Run on the cold build's output (INSTALL=1): SHA256SUMS checks
+pass, vendor-free CLEAN (system 6068 files, kit 5), and it makes
+kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs (68,145,152 B),
+-install.img.xz (146,206,688 B) and -install-kit.zip (68,749 B: README, kiln-emmc, the two
+mainboard firmware files). These are the Neptune's update files (no .swu on the Neptune;
+make_swu.sh is the AD5X's).
+
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Image passes the builder's QEMU check (boots, Klipper host up, Moonraker answers) | **pass for boot 1** (21/21 checks of scripts/qemu-n4m-test.sh, a subset of Kiln's qemu-image-test.sh: no U-Boot, A/B, recovery, Wi-Fi/NM, nginx, display checks) |
-| 2 | System squashfs within 10% of Buildroot's 55.7 MB | **not comparable yet**: OE 50,286,592 B without NetworkManager, nginx, Fluidd, Mainsail, git, display_connector, ustreamer, MCU firmware, carried recovery; Buildroot measured 56,737,792 B (2026-12-13) and 66,809,856 B (2026-12-14 17:07) |
-| 3 | Cold build; no-change rebuild < 5 min; one changed Kiln script < 5 min | no-change **20 s**, one script **99 s** (pass); no clean cold Neptune build measured (goal 1 cold: 3259 + 1854 s for qemuarm64) |
-| 4 | Second machine with Tower sstate + hashserv: < 20 min, >= 90% setscene | not started |
-| 5 | SPDX SBOM and license manifest | **pass**: image .spdx.json (deploy/spdx 245M) + license.manifest, package.manifest, image_license.manifest, by default |
-| 6 | X2600 smoke test (pass / blockers) | **pass** (C/glibc/BusyBox; Rust not tried) |
+| 1 | Image passes the builder's QEMU check (boots, Klipper host up, Moonraker answers) | **pass**: Kiln's full qemu-image-test.sh 117/118 (the one failure, display_connector restart without a screen, fails the same on Buildroot), boot script 19/19, vendor-free clean |
+| 2 | System squashfs within 10% of Buildroot's | **pass**: +3.4% at the same zstd level (68,038,656 vs 65,769,472 B, Buildroot without its stamp files); as built 68,145,152 vs 66,809,856 B |
+| 3 | Cold build; no-change rebuild < 5 min; one changed Kiln script < 5 min | **pass**: cold (empty sstate, offline) 2812 s; no change 55 s; one Kiln script 247 s; one Python package 251 s |
+| 4 | Second machine with Tower sstate + hashserv: < 20 min, >= 90% setscene | not run (read-only hashserv on :8687 up; sstate HTTP server not set up; no second machine used) |
+| 5 | SPDX SBOM and license manifest | **pass**: image .spdx.json + license manifests by default; U-Boot's rkbin blobs as Proprietary (LICENSE_FLAGS rockchip-rkbin) in image_license.manifest; the rootfs SBOM does not list U-Boot (an eMMC-level SBOM would be its own step) |
+| 6 | X2600 smoke test (pass / blockers) | **pass** (C/glibc/BusyBox); AD5X image: part B |
 | 7 | Hours logged | session 2026-12-14 17:40 to 2026-12-15 01:25 (about 7.75 h wall clock, builds included) |
 
 ## Not done / remaining
 
-Goal 3 stopped at this milestone (image boots in QEMU, Klipper + Moonraker up). Left:
-- Packages of neptune4max_defconfig not in the image yet: NetworkManager (+dbus, nmcli),
-  nginx + Fluidd + Mainsail (Kiln packages), git/libcurl, display-connector (+python3-nextion,
-  watchdog, aiohttp), ustreamer, neptune4max-mcu-firmware (klipper_mcu: S55klipper-mcu loops
-  on "/usr/bin/klipper_mcu: not found"), iw/wpa config checks, numpy is in (via klipper).
-- Rootfs trims Buildroot gets from PYTHON3_PYC_ONLY (OE keeps .py + __pycache__).
-- U-Boot (wrapping board/neptune4max/uboot/build.sh with the rkbin PINS), eMMC image
-  (image/assemble.sh), recovery image, boot.scr, then the full qemu-image-test.sh (A/B switch,
-  fallback, recovery). meta-rockchip not used (nothing needed it so far).
-- .swu with meta-swupdate; criterion 4 (second machine with sstate mirror + hashserv).
-- Clean cold-build time for the Neptune image (this run reused goal 1-2 sstate).
-- X2600: Rust with OE's rustc, kernel 6.6, U-Boot/SPL; AD5X image.
-- device.toml -> MACHINE generator (machine conf written by hand).
+Neptune 4 Max (milestone A) done except: criterion 4 (second machine), the Kiln-side
+display_connector test failure, dropbear/OpenSSL older than Kiln's Buildroot (owner),
+bit-reproducible images, post-build files as recipes (owner: later), device.toml -> MACHINE
+generator. Next: AD5X (part B), then Creator 5 (part C).
