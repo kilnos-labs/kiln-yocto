@@ -1,0 +1,24 @@
+From: djvalic <djvalic@users.noreply.github.com>
+Subject: [PATCH] module_drivers: warnings are not errors
+
+The Ingenic SDK builds its own drivers (module_drivers/) with -Werror.
+Kiln's Yocto build uses GCC 15 (Buildroot: GCC 14), which warns about
+more things; a new warning in vendor code would stop the kernel build.
+-Werror only turns warnings into errors: the object code is the same
+without it, and the warnings stay in the build log.
+
+Upstream-Status: Inappropriate [Kiln OS Yocto build with a newer compiler than the SDK's]
+Signed-off-by: djvalic <djvalic@users.noreply.github.com>
+---
+ module_drivers/Makefile | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/module_drivers/Makefile b/module_drivers/Makefile
+--- a/module_drivers/Makefile
++++ b/module_drivers/Makefile
+@@ -1,5 +1,4 @@
+ # 用于编译调试错误.
+-subdir-ccflags-y += -Werror
+ 
+ # Device Tree
+ obj-$(CONFIG_BUILTIN_DTB)       := dts/
