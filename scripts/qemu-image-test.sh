@@ -34,5 +34,11 @@ if [ "${SKIP_PRE:-}" != 1 ]; then
 	bash /scratch/work/kiln-os/tools/test_neptune_bootscript.sh "$OUT/bootloader/test/u-boot-qemu.bin" "$(command -v mkimage)" || rc=1
 fi
 echo "=== qemu-image-test.sh"
-bash /scratch/work/kiln-os/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT" || rc=1
+# Kiln's test runs every check even after a boot failed, each waiting up to
+# its own limit (SSH/boot waits 300 s): with nothing booting that took 7474 s
+# (2026-12-15). A good run takes 809-862 s here: stop it at 1800 s
+timeout -k 30 ${N4M_TEST_TIMEOUT:-1800} bash /scratch/work/kiln-os/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT"
+t=$?
+[ $t = 124 ] || [ $t = 137 ] && echo "=== qemu-image-test.sh stopped by the ${N4M_TEST_TIMEOUT:-1800} s timeout"
+[ $t = 0 ] || rc=1
 exit $rc
