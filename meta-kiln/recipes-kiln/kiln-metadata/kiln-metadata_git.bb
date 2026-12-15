@@ -21,7 +21,7 @@ SRCREV = "770281b0af77aba1b6866e9a8abd4ae666295638"
 
 require ${BPN}-crates.inc
 
-inherit kiln-cargo
+inherit kiln_cargo
 
 # build.rs compiles csrc/kiln_shim.c against the sysroot's zlib.h and
 # jpeglib.h and links libz and libjpeg (the ones Pillow uses). OE's jpeg is

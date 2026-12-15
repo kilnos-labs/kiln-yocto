@@ -30,7 +30,7 @@ SRCREV = "1c9d33cb63af917b16eb76992dc77882608c294b"
 
 require ${BPN}-crates.inc
 
-inherit kiln-cargo
+inherit kiln_cargo
 
 # The Cargo workspace (rust/Cargo.toml, rust/Cargo.lock, rust/targets/)
 KILN_CARGO_WORKSPACE = "${S}/rust"
