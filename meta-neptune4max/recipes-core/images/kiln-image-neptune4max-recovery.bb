@@ -10,7 +10,24 @@ IMAGE_INSTALL = " \
 	os-release netbase base-files base-passwd busybox busybox-udhcpc busybox-syslog buildroot-initscripts \
 	buildroot-initscripts-mdev buildroot-initscripts-dropbear buildroot-initscripts-skel \
 	dropbear mdnsd e2fsprogs e2fsprogs-mke2fs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-tune2fs \
-	dosfstools zstd util-linux mmc-utils pv neptune4max-recovery \
+	dosfstools zstd ${KILN_RECOVERY_UTIL_LINUX} mmc-utils pv neptune4max-recovery \
+"
+# The util-linux programs of Buildroot's recovery (BR2_PACKAGE_UTIL_LINUX_BINARIES:
+# its util-linux files, program by program; the libraries come as dependencies)
+KILN_RECOVERY_UTIL_LINUX = " \
+	util-linux-blkdiscard util-linux-blkid util-linux-blkpr util-linux-blkzone \
+	util-linux-blockdev util-linux-chcpu util-linux-ctrlaltdel util-linux-dmesg \
+	util-linux-fdisk util-linux-findfs util-linux-findmnt util-linux-fsfreeze util-linux-fstrim \
+	util-linux-lsblk util-linux-mkfs util-linux-mkswap util-linux-pipesz util-linux-sfdisk \
+	util-linux-swaplabel util-linux-swapoff util-linux-swapon util-linux-bits util-linux-choom \
+	util-linux-col util-linux-colcrt util-linux-colrm util-linux-column util-linux-enosys \
+	util-linux-exch util-linux-fadvise util-linux-fincore util-linux-flock util-linux-getopt \
+	util-linux-hexdump util-linux-isosize util-linux-look util-linux-lsclocks util-linux-lscpu \
+	util-linux-lsipc util-linux-lsirq util-linux-lslocks util-linux-lsns util-linux-mcookie \
+	util-linux-namei util-linux-prlimit util-linux-renice util-linux-rev util-linux-script \
+	util-linux-scriptlive util-linux-scriptreplay util-linux-setarch util-linux-setpgid \
+	util-linux-setsid util-linux-uuidgen util-linux-uuidparse util-linux-whereis \
+	util-linux-ldattach util-linux-readprofile util-linux-rtcwake \
 "
 IMAGE_FEATURES = "empty-root-password allow-root-login"
 IMAGE_LINGUAS = ""
@@ -29,6 +46,8 @@ kiln_recovery_rootfs() {
 	install -m 0644 $R${datadir}/neptune4max-recovery/inittab $R/etc/inittab
 	install -m 0644 $R${datadir}/neptune4max-recovery/dropbear.default $R/etc/default/dropbear
 	rm -rf $R${datadir}/neptune4max-recovery
+	# Buildroot's zstd has no pzstd (C++ parallel zstd; OE ships it in zstd)
+	rm -f $R${bindir}/pzstd
 	# Buildroot's system settings
 	echo neptune-recovery > $R/etc/hostname
 	echo "Kiln OS recovery (Neptune 4 Max)" > $R/etc/issue
