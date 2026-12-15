@@ -7,7 +7,12 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 KILN_BUSYBOX_FRAGMENTS ??= "${KILN_SRC}/buildroot/board/common/busybox.fragment"
 do_prepare_config[file-checksums] += "${@' '.join(f + ':True' for f in d.getVar('KILN_BUSYBOX_FRAGMENTS').split())}"
 do_prepare_config:append() {
+	# BusyBox's kconfig keeps the first of two lines for a symbol: drop the
+	# base config's line before appending the fragment's
 	for f in ${KILN_BUSYBOX_FRAGMENTS}; do
+		for sym in $(sed -n 's/^\(CONFIG_[A-Za-z0-9_]*\)=.*/\1/p; s/^# \(CONFIG_[A-Za-z0-9_]*\) is not set$/\1/p' $f); do
+			sed -i -e "/^$sym=/d" -e "/^# $sym is not set\$/d" ${S}/.config
+		done
 		cat $f >> ${S}/.config
 	done
 }
