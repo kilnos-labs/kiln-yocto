@@ -1,0 +1,30 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Kiln OS for the Flashforge AD5X: the system image (LZO squashfs, 100 MiB
+# slot) and the recovery OS it carries (multiconfig ad5x-recovery). The
+# release files (.swu, install and rescue zips) come from
+# scripts/ad5x-release-files.sh on the deploy folders.
+machine: ad5x
+target:
+  - kiln-image-ad5x
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-ad5x:
+
+  # SWUpdate for the recovery OS (wrynose branch)
+  meta-swupdate:
+    url: https://github.com/sbabic/meta-swupdate.git
+    branch: wrynose
+    commit: ec31ac37a0819446419f7d43f4468c2a40caa344
+
+local_conf_header:
+  # kas writes the sections in key order: 10-tower (common), 20-<machine>,
+  # then the overlays' 90-*/91-*
+  20-ad5x: |
+    BBMULTICONFIG = "ad5x-recovery"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-ad5x-recovery"

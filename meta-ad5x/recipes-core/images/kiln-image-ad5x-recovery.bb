@@ -1,0 +1,93 @@
+SUMMARY = "Kiln OS recovery for the Flashforge AD5X (ad5x_recovery_defconfig)"
+DESCRIPTION = "Slot A's root filesystem: LZO squashfs and tar, plus rootfs.id and \
+rootfs.hwrevision, in the deploy folder ad5x-recovery/ as Buildroot's \
+board/flashforge-x2600-recovery/post-image.sh leaves them. Built in multiconfig \
+ad5x-recovery; kiln-image-ad5x carries it."
+LICENSE = "MIT"
+inherit image kiln-skel
+
+# ad5x_recovery_defconfig's packages (platform/x2600 + board/ad5x-recovery),
+# matched against Buildroot's recovery tree: no Python, no seedrng, no
+# zoneinfo, no Kiln 6.6; fw_printenv (libubootenv, SWUpdate's) not used by
+# Kiln's scripts and left out
+IMAGE_INSTALL = " \
+	os-release netbase base-files base-passwd busybox busybox-udhcpc busybox-syslog eudev \
+	buildroot-initscripts buildroot-initscripts-crond buildroot-initscripts-dropbear \
+	buildroot-initscripts-skel \
+	dropbear iw wpa-supplicant wpa-supplicant-cli \
+	e2fsprogs e2fsprogs-e2fsck e2fsprogs-mke2fs e2fsprogs-tune2fs dosfstools squashfs-tools \
+	swupdate swupdate-client swupdate-ipc swupdate-progress swupdate-tools-ipc swupdate-www \
+	kiln-recovery flashforge-x2600-recovery kiln-recovery-ui ${KILN_AD5X_RECOVERY_BOOTLOADER} \
+"
+IMAGE_FEATURES = "read-only-rootfs empty-root-password allow-root-login"
+IMAGE_LINGUAS = ""
+KILN_VERSION ??= "v1.3.0-yocto-trial"
+COMPATIBLE_MACHINE = "ad5x"
+# Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
+# from Buildroot's own image (image recipes don't unpack: by path)
+KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
+do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
+
+KILN_REC = "${KILN_SRC}/buildroot/board"
+do_rootfs[file-checksums] += "${KILN_REC}/common/recovery:True ${KILN_REC}/ad5x-recovery:True \
+	${KILN_REC}/flashforge-x2600-recovery:True ${KILN_REC}/common/rootfs-overlay:True"
+KILN_SKEL_FSTAB = "1"
+ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_recovery_rootfs"
+IMAGE_PREPROCESS_COMMAND += "kiln_passwd"
+kiln_passwd() {
+	if [ -f ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ]; then
+		rm -f ${IMAGE_ROOTFS}/usr/bin/passwd
+		cp ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ${IMAGE_ROOTFS}/usr/bin/passwd
+	fi
+}
+do_rootfs[depends] += "python3-native:do_populate_sysroot openssl-native:do_populate_sysroot"
+kiln_recovery_rootfs() {
+	R=${IMAGE_ROOTFS}
+	# Buildroot's system settings and skeleton
+	echo ad5x-recovery > $R/etc/hostname
+	echo "Kiln OS recovery" > $R/etc/issue
+	install -m 0644 ${KILN_AD5X_INITTAB} $R/etc/inittab
+	mkdir -p $R/etc/cron/crontabs $R${datadir}/udhcpc/default.script.d
+	rm -rf $R/etc/dropbear && ln -s /var/run/dropbear $R/etc/dropbear
+	[ -e $R/etc/resolv.conf ] || ln -sf ../run/resolv.conf $R/etc/resolv.conf
+	[ -e $R/etc/mtab ] || ln -sf ../proc/self/mounts $R/etc/mtab
+	ln -sf bin/busybox $R/linuxrc
+	rm -rf $R/etc/rc?.d $R/etc/localtime $R/etc/timezone
+	# No urandom-scripts in the recovery (BR2_PACKAGE_URANDOM_SCRIPTS off)
+	rm -f $R/etc/init.d/S01seedrng
+	# BR2_ROOTFS_OVERLAY, then BR2_ROOTFS_POST_BUILD_SCRIPT, unchanged
+	for o in ${KILN_REC}/common/recovery/rootfs-overlay ${KILN_REC}/ad5x-recovery/rootfs-overlay; do
+		cp -R --no-preserve=ownership $o/. $R/
+	done
+	shim=${WORKDIR}/kiln-br-shim
+	rm -rf $shim && mkdir -p $shim/host/bin $shim/home
+	ln -s ${STAGING_BINDIR_NATIVE}/python3-native/python3 $shim/host/bin/python3
+	printf 'BR2_KILN_PRINTER="%s"\nBR2_PACKAGE_FLASHFORGE_X2600_RECOVERY=y\n' "${KILN_PRINTER}" > $shim/config
+	# HOME: an empty folder, so no key of the build user's can be read (an
+	# unsigned build; signing happens outside the build)
+	env -u AD5X_SWU_SIGNED -u AD5X_SWU_PUBKEY -u AD5X_SWU_KEY \
+		HOME=$shim/home BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
+		HOST_DIR=$shim/host TARGET_DIR=$R AD5X_VERSION=${KILN_VERSION} AD5X_VENDOR_FREE=1 \
+		sh -e ${KILN_REC}/common/recovery/post-build.sh $R
+}
+
+# BR2_ROOTFS_POST_IMAGE_SCRIPT (board/flashforge-x2600-recovery/post-image.sh)
+# unchanged, on a BINARIES_DIR holding Buildroot's names; the result is the
+# deploy folder ad5x-recovery/ (with the boot loader's dist, for the rescue kit)
+IMAGE_POSTPROCESS_COMMAND += "kiln_recovery_bundle"
+kiln_recovery_bundle() {
+	OUT=${IMGDEPLOYDIR}/ad5x-recovery
+	rm -rf $OUT && mkdir -p $OUT
+	cp ${IMGDEPLOYDIR}/${IMAGE_NAME}.squashfs-lzo $OUT/rootfs.squashfs
+	cp ${IMGDEPLOYDIR}/${IMAGE_NAME}.tar $OUT/rootfs.tar
+	env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BINARIES_DIR=$OUT TARGET_DIR=${IMAGE_ROOTFS} \
+		AD5X_VENDOR_FREE=1 sh -e ${KILN_REC}/flashforge-x2600-recovery/post-image.sh
+	if [ -n "${KILN_AD5X_RECOVERY_BOOTLOADER}" ] && [ -d ${DEPLOY_DIR_IMAGE}/${KILN_AD5X_BOOTLOADER_DEPLOY} ]; then
+		cp -R ${DEPLOY_DIR_IMAGE}/${KILN_AD5X_BOOTLOADER_DEPLOY} $OUT/bootloader
+	fi
+}
+do_image_complete[depends] += "${@'${KILN_AD5X_RECOVERY_BOOTLOADER}:do_deploy' if d.getVar('KILN_AD5X_RECOVERY_BOOTLOADER') else ''}"
+
+# ad5x-release (KILN_VERSION) and the content id: a new Kiln commit, a new recovery
+do_rootfs[vardeps] += "KILN_COMMIT KILN_DATE_EPOCH KILN_VERSION"
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "${KILN_DATE_EPOCH}"

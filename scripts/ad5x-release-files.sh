@@ -1,0 +1,98 @@
+#!/bin/bash
+# The AD5X's release files from the Yocto build, by Kiln's own tools and the
+# same steps and checks as tools/release.sh --public (its "Artifacts" part),
+# under the same names:
+#   kiln-os-VERSION-update.swu    the update (make_swu.sh -K --both)
+#   kiln-os-VERSION-update.zip    the same as a zip
+#   kiln-os-VERSION-install.zip   the install stick (make_install_stick.sh)
+#   kiln-os-VERSION-rescue.zip    the eMMC rescue kit (make_rescue_kit.sh)
+# Unsigned, vendor-free (check_vendor_free.sh on both images and the kit).
+# Signing (make_swu.sh --sign) stays on the laptop, outside this script.
+# Runs inside the kas container (scripts/tower-build.sh shell ...), after
+# bitbake kiln-image-ad5x (which builds mc:ad5x-recovery first).
+#   ad5x-release-files.sh [DIST]
+# Env: VERSION (default: the image's /etc/kiln-version), KILN (Kiln tree,
+# default /scratch/work/kiln-os), T / TR (the main and recovery TMPDIRs).
+set -euo pipefail
+T=${T:-/scratch/tmp/kiln}
+TR=${TR:-/scratch/tmp/kiln-ad5x-recovery}
+KILN=${KILN:-/scratch/work/kiln-os}
+DIST=${1:-/scratch/work/ad5x-release}
+die() { echo "ad5x-release-files: $*" >&2; exit 1; }
+
+# The build's own tools first: unsquashfs with LZO, python3 with Pillow
+NS=$T/sysroots/x86_64
+[ -x "$NS/usr/bin/python3-native/python3" ] && [ -x "$NS/usr/sbin/unsquashfs" ] ||
+	die "no native sysroot in $NS (bitbake build-sysroots, or unsquashfs/python3 not built)"
+MAIN=$T/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo
+RECD=$TR/deploy/images/ad5x/ad5x-recovery
+REC=$RECD/rootfs.squashfs
+BLDIST=$RECD/bootloader
+[ -f "$MAIN" ] && [ -f "$REC" ] || die "missing $MAIN or $REC (build kiln-image-ad5x first)"
+
+# A scratch view of the Kiln tree (links to every file): Kiln's tools find
+# their own repository from $0 and are run unchanged. Nothing in KILN changes
+W=$(mktemp -d "${TMPDIR:-/tmp}/ad5x-release.XXXXXX")
+trap 'rm -rf "$W"' EXIT
+cp -as "$(realpath "$KILN")" "$W/kiln"
+R=$W/kiln
+mkdir -p "$W/bin" "$R/buildroot/output/host/bin"
+ln -s "$NS/usr/sbin/unsquashfs" "$NS/usr/sbin/mksquashfs" "$W/bin/"
+ln -s "$NS/usr/sbin/unsquashfs" "$R/buildroot/output/host/bin/unsquashfs"
+# python3 for Kiln's tools: the native one (Pillow); make_install_screens.py
+# draws with Noto Sans from the build's kiln-fonts-noto-native, not from this
+# machine's /usr/share/fonts (make_logo.FONTS)
+FONTS=$NS/usr/share/fonts/kiln-noto
+[ -f "$FONTS/NotoSans-Regular.ttf" ] || die "no $FONTS (kiln-fonts-noto-native not in the native sysroot)"
+cat > "$W/bin/python3" <<EOF
+#!/bin/sh
+case "\${1:-}" in
+*/make_install_screens.py)
+	exec "$NS/usr/bin/python3-native/python3" -c '
+import runpy, sys
+sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
+import make_logo
+make_logo.FONTS = "$FONTS"
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")' "\$@" ;;
+esac
+exec "$NS/usr/bin/python3-native/python3" "\$@"
+EOF
+chmod 0755 "$W/bin/python3"
+export PATH=$W/bin:$PATH
+for t in cpio zip unzip openssl sha256sum tar; do
+	command -v $t > /dev/null || die "$t not installed in this container"
+done
+
+# release.sh's checks: versions, the slot, the recovery the main OS carries,
+# vendor-free images, the boot loader's USB files
+VERSION=${VERSION:-$(unsquashfs -cat "$MAIN" etc/kiln-version | sed -n 's/^VERSION=//p')}
+[ -n "$VERSION" ] || die "no VERSION in the image's /etc/kiln-version"
+NAME=kiln-os-$VERSION
+for f in "$MAIN" "$REC"; do
+	[ "$(stat -c %s "$f")" -le 104857600 ] || die "$f is larger than the 100 MiB slot"
+done
+inmain=$(unsquashfs -cat "$MAIN" usr/share/ad5x/recovery/rootfs.sha256 2>/dev/null || true)
+[ "$inmain" = "$(sha256sum < "$REC" | cut -d' ' -f1)" ] ||
+	die "the main image doesn't carry $REC (rebuild kiln-image-ad5x after the recovery)"
+(cd "$R" && tools/check_vendor_free.sh "$MAIN") || die "main image contains Flashforge files"
+(cd "$R" && tools/check_vendor_free.sh "$REC") || die "recovery image contains Flashforge files"
+for f in spl-usb2.bin u-boot.bin; do
+	[ -f "$BLDIST/$f" ] || die "$BLDIST/$f missing (ad5x-bootloader's deploy); the rescue kit needs it"
+done
+
+# The artifacts, as release.sh --public makes them
+rm -rf "$DIST" && mkdir -p "$DIST"
+DIST=$(realpath "$DIST")
+cd "$R"
+tools/make_swu.sh -r "$MAIN" -K -V "$VERSION" --both -o "$DIST/$NAME-update.swu" > /dev/null
+[ -f "$DIST/$NAME-update.zip" ] || die "make_swu.sh wrote no zip"
+tools/make_install_stick.sh -r "$REC" -m "$DIST/$NAME-update.zip" -V "$VERSION" \
+	-o "$DIST/install" --zip "$DIST/$NAME-install.zip" \
+	> "$DIST/install-stick.log" 2>&1 || die "make_install_stick.sh failed, see $DIST/install-stick.log"
+rm -rf "$DIST/install"
+tools/make_rescue_kit.sh -b "$BLDIST" -V "$VERSION" -o "$DIST/$NAME-rescue.zip" > /dev/null ||
+	die "make_rescue_kit.sh failed"
+tools/check_vendor_free.sh -q "$DIST/$NAME-rescue.zip" || die "the rescue kit contains Flashforge files"
+(cd "$DIST" && sha256sum "$NAME"-* > SHA256SUMS)
+ls -l "$DIST"
