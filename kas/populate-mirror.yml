@@ -11,7 +11,8 @@ header:
 # source as a tarball. Upstream only for what isn't there.
 #   scripts/tower-build.sh build kas/populate-mirror.yml -- --runall=fetch \
 #       kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
-# then the files (not git2/, *.done, *.lock) go to the storage pool mirror.
+# then scripts/fill-mirror.sh copies the files (links resolved; not git2/,
+# *.done, *.lock) to the storage pool mirror.
 local_conf_header:
   90-populate: |
     DL_DIR = "/scratch/dl-populate"
