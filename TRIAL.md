@@ -144,6 +144,51 @@ Image changes from these: messagebus uid/gid 999:999 -> 101:102 (and chrony fixe
 Not done (owner decisions pending): SOURCE_DATE_EPOCH build date, rkbin licence, shared
 hashserv, git-fetched Kiln tree + mirror tarballs + BB_NO_NETWORK, post-build files as recipes.
 
+## Owner decisions applied (2026-12-15)
+
+1. **Reproducible date** (Kiln 0aa75ff0): KILN_COMMIT and KILN_DATE_EPOCH are read from the
+   Kiln checkout when the configuration is parsed (meta-kiln lib/kiln `git()`, addpylib).
+   KILN_DATE_EPOCH (the commit's date) goes to Kiln's post-build.sh (kiln-version DATE),
+   REPRODUCIBLE_TIMESTAMP_ROOTFS (file times in the rootfs, before: OE's 2018-03-09) and
+   assemble.sh (SOURCE_DATE_EPOCH). The recovery post-build gets it too; its git describe /
+   commit date now work, since the Kiln tree is a real checkout. do_rootfs depends on
+   KILN_COMMIT and KILN_DATE_EPOCH. The git shim is gone. SOURCE_DATE_EPOCH_FALLBACK stays
+   fixed: as a global variable it would rebuild every recipe at each Kiln commit.
+2. **rkbin licence**: u-boot-kiln-neptune4max LICENSE = "GPL-2.0-or-later & Proprietary",
+   LICENSE_FLAGS = "rockchip-rkbin", accepted only in kas/neptune4max.yml. The pinned rkbin
+   commits (533f07f3, 9ec911a3) have no licence file (README only describes naming); rkbin's
+   LICENSE (added 2023, b4558da) is fetched at its latest revision cfa41e40, sha256
+   1b3cfbd2..., md5 e1d83c54..., used for LIC_FILES_CHKSUM and NO_GENERIC_LICENSE[Proprietary].
+   The image's do_image_complete depends on u-boot's and the MCU firmware's do_deploy, so
+   image_license.manifest lists them.
+3. **Shared hash server**: containers on the Tower, from the pinned kas image, bitbake
+   6e260eb copied to <build root>/hashserv-bitbake, database
+   <build root>/hashserv/hashserv.db (the earlier "auto" database, kept):
+   - `kiln-yocto-hashserv`: read-write, `--bind :8686`, only on the docker networks
+     `kiln-yocto` (builds, with internet) and `kiln-yocto-offline` (internal, no route out).
+     Builds: `BB_HASHSERVE = "kiln-yocto-hashserv:8686"`.
+   - `kiln-yocto-hashserv-ro`: `--read-only --anon-perms @read`, host port 8687 (LAN).
+     Checked: stats answer on both; a write (gc-mark) on 8687 is refused (connection closed).
+   Nothing is forwarded or published outside the LAN.
+
+   Another machine on the LAN (read-only), in its local.conf:
+   ```
+   BB_SIGNATURE_HANDLER = "OEEquivHash"
+   BB_HASHSERVE = "auto"                      # its own local server for its own hashes
+   BB_HASHSERVE_UPSTREAM = "<tower>:8687"     # the Tower's read-only port
+   SSTATE_MIRRORS = "file://.* http://<tower>:<port>/sstate/PATH;downloadfilename=PATH"
+   ```
+   The sstate needs an HTTP server on the Tower serving <build root>/sstate
+   read-only (for example a small nginx container with that folder mounted :ro on a LAN
+   port). Not running yet: no other machine uses it so far (criterion 4).
+4. **Offline-capable builds**: the Kiln tree is kas repo `kiln-os`
+   (file:///scratch/kiln-mirror/kiln-os.git, pinned commit, KILN_SRC=/scratch/work/kiln-os)
+   instead of the /kiln mount. tower-build.sh brings a missing commit into the bare mirror
+   as a git bundle (KILN_REF and the version tags it reaches), fetched on the Tower: no push,
+   no Gitea, no credentials in builds. `BB_GENERATE_MIRROR_TARBALLS = "1"`, `INHERIT +=
+   "own-mirrors"`, `SOURCE_MIRROR_URL = "file:///mirror/"` with
+   <source mirror> mounted read-only at /mirror. Proof run: below.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
