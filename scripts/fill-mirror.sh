@@ -5,7 +5,8 @@
 #       kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
 #   scripts/fill-mirror.sh
 # The file:// premirror leaves symlinks into /scratch/downloads (the container path of
-# /mnt/scratch/kiln-yocto/downloads); they are resolved to real files here, so the mirror
+# /mnt/scratch/kiln-yocto/downloads) or /mirror (this mirror, own-mirrors: already
+# there); the first are resolved to real files here, so the mirror
 # does not depend on the scratch downloads. Left out: git2/ clones (BB_GENERATE_MIRROR_TARBALLS
 # wrote git2_*.tar.gz for each), *.done, *.lock. The uninative tarball goes to the top level
 # (mirror lookups use the file name).
@@ -18,7 +19,12 @@ cd "$SC/dl-populate"
 bad=0
 for f in $(find . -maxdepth 1 \( -type f -o -type l \) ! -name "*.done" ! -name "*.lock" -printf "%f\n"); do
 	if [ -L "$f" ]; then
-		t=$(readlink "$f"); src="$SC/${t#/scratch/}"
+		t=$(readlink "$f")
+		case "$t" in
+		/mirror/*) [ -f "$M/${t#/mirror/}" ] && continue
+			echo "MISSING $f (link into the mirror)"; bad=$((bad + 1)); continue ;;
+		esac
+		src="$SC/${t#/scratch/}"
 	else
 		src="$f"
 	fi
@@ -30,7 +36,8 @@ for f in $(find . -maxdepth 1 \( -type f -o -type l \) ! -name "*.done" ! -name 
 done
 for l in uninative/*/*; do
 	case "$l" in *.done) continue ;; esac
-	t=$(readlink -f "$l" 2>/dev/null || true)
+	[ -e "$M/$(basename "$l")" ] && continue
+	t=$l
 	[ -L "$l" ] && t="$SC/$(readlink "$l" | sed "s|^/scratch/||")"
 	cp "$t" "$M/$(basename "$l")"
 done
