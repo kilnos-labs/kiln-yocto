@@ -14,7 +14,7 @@ IMAGE_INSTALL = " \
 	e2fsprogs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-mke2fs e2fsprogs-tune2fs \
 	dosfstools util-linux util-linux-sfdisk util-linux-partx squashfs-tools \
 	ca-certificates tzdata chrony chronyc git curl nginx ustreamer rt-tests numactl stm32flash \
-	python3-modules python3-numpy python3-can klipper moonraker \
+	python3-modules python3-numpy python3-can python3-aiodns python3-brotli klipper moonraker \
 	fluidd mainsail display-connector \
 	linux-firmware-bcm43430 linux-firmware-cypress-license \
 "

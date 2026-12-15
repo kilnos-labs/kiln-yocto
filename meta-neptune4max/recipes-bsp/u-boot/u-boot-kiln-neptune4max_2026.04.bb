@@ -125,6 +125,5 @@ do_install[noexec] = "1"
 do_deploy() {
 	rm -rf ${DEPLOYDIR}/bootloader
 	cp -R ${B}/bootloader ${DEPLOYDIR}/bootloader
-	install -m 0755 ${B}/build-emmc/tools/mkimage ${DEPLOYDIR}/bootloader/mkimage-host
 }
 addtask deploy after do_compile before do_build
