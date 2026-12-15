@@ -26,6 +26,8 @@ KILN_SKEL_FSTAB = "1"
 KILN_SKEL_INIT = "1"
 kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
+	install -m 0644 $R${datadir}/neptune4max-recovery/inittab $R/etc/inittab
+	rm -rf $R${datadir}/neptune4max-recovery
 	# Buildroot's system settings
 	echo neptune-recovery > $R/etc/hostname
 	echo "Kiln OS recovery (Neptune 4 Max)" > $R/etc/issue

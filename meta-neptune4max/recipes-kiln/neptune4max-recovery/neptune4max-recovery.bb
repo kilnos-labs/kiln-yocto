@@ -11,6 +11,10 @@ do_install() {
 		${D}/etc/init.d/S* ${D}/usr/share/udhcpc/neptune.script \
 		${D}/usr/lib/neptune/network ${D}/usr/lib/neptune/console-getty \
 		${D}/usr/lib/neptune/banner
+	# The recovery's inittab replaces busybox-inittab's when the image is
+	# made (kiln_recovery_rootfs), as an overlay would
+	install -d ${D}${datadir}/neptune4max-recovery
+	mv ${D}/etc/inittab ${D}${datadir}/neptune4max-recovery/inittab
 }
 FILES:${PN} = "/"
 RDEPENDS:${PN} = "busybox"
