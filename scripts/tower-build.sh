@@ -2,7 +2,8 @@
 # Run a kas command for this repo on the Tower, in the pinned kas container.
 #   scripts/tower-build.sh build kas/qemuarm64.yml
 #   scripts/tower-build.sh shell kas/x.yml -c "bitbake -e ..."
-# Waits while the release builder (kiln-builder) runs autobuild. Data on
+# Waits while the release builder (kiln-builder) or the test builder
+# (kiln-testbuild) runs autobuild (zombies not counted). Data on
 # /mnt/scratch/kiln-yocto (tmp, sstate, downloads, hashserv, work, src).
 # Appends start/end, wall time and disk use to /mnt/scratch/kiln-yocto/runs.log.
 set -euo pipefail
@@ -15,11 +16,27 @@ NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
 KILN_COMMIT=${KILN_COMMIT:-41dcfdac1ef815b94ea23a27451ba37b0482efe1}
 
-while :; do
-	busy=$(ssh unraid 'docker exec kiln-builder sh -c "ps -eo args | grep -c \"[a]utobuild\" || true"')
-	[ "$busy" = 0 ] && break
-	echo "release builder busy ($busy), waiting 5 min"; sleep 300
-done
+# Wait while the release builder (kiln-builder) or the test builder
+# (kiln-testbuild, when its container is up) runs autobuild. Zombie
+# processes don't count (ps stat Z: an autobuild that ended but wasn't
+# reaped). Checked before the copy and again right before the container
+# starts, so a builder run that began in between is waited for too
+builders_idle() {
+	ssh unraid 'n=0; for c in kiln-builder kiln-testbuild; do
+		docker ps -q -f name="^$c\$" | grep -q . || continue
+		k=$(docker exec "$c" sh -c "ps -eo stat=,args= | grep -v \"^Z\" | grep -c \"[a]utobuild\" || true")
+		[ "${k:-0}" = 0 ] || { echo "$c: $k" >&2; n=$((n + k)); }
+	done; echo $n'
+}
+wait_idle() {
+	local busy
+	while :; do
+		busy=$(builders_idle)
+		[ "$busy" = 0 ] && return 0
+		echo "Kiln builder busy ($busy autobuild processes), waiting 5 min"; sleep 300
+	done
+}
+wait_idle
 
 rsync -a --delete --exclude 'scratch*/' "$HERE/" "unraid:$ROOT/src/"
 if ! ssh unraid test -d "$ROOT/kiln-src/$KILN_COMMIT"; then
@@ -27,6 +44,7 @@ if ! ssh unraid test -d "$ROOT/kiln-src/$KILN_COMMIT"; then
 		ssh unraid "mkdir -p $ROOT/kiln-src/$KILN_COMMIT.tmp && tar -x -C $ROOT/kiln-src/$KILN_COMMIT.tmp && mv $ROOT/kiln-src/$KILN_COMMIT.tmp $ROOT/kiln-src/$KILN_COMMIT"
 fi
 
+wait_idle
 ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$@")" <<'EOF'
 set -uo pipefail
 NAME=$1 IMG=$2 ROOT=$3 KC=$4; shift 4
