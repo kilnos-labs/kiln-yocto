@@ -9,6 +9,8 @@ KILN_PRINTER ??= ""
 KILN_OVERLAYS ??= "${KILN_SRC}/buildroot/board/common/rootfs-overlay ${KILN_SRC}/buildroot/board/${KILN_PRINTER}/rootfs-overlay"
 KILN_POST_BUILD ??= "${KILN_SRC}/buildroot/board/common/post-build.sh ${KILN_SRC}/buildroot/board/${KILN_PRINTER}/post-build.sh"
 KILN_VERSION ??= "v1.3.0-yocto-trial"
+# Extra VAR=value words for the post-build scripts' environment
+KILN_POST_BUILD_ENV ??= ""
 
 IMAGE_FEATURES += "read-only-rootfs empty-root-password"
 IMAGE_LINGUAS = ""
@@ -57,7 +59,7 @@ kiln_post_build() {
 		bbnote "kiln: running $s"
 		env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
 			HOST_DIR=$shim/host BUILD_DIR=$shim/build TARGET_DIR=${IMAGE_ROOTFS} \
-			AD5X_VERSION=${KILN_VERSION} \
+			AD5X_VERSION=${KILN_VERSION} ${KILN_POST_BUILD_ENV} \
 			sh -e "$s" ${IMAGE_ROOTFS}
 	done
 }

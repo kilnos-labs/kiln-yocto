@@ -3,6 +3,12 @@ header:
   includes:
     - kas/common.yml
 
-# Goal 3: Kiln OS main image for the Neptune 4 Max
+# Goal 3: Kiln OS for the Neptune 4 Max: main image, recovery (multiconfig
+# recovery), boot loader, MCU firmware, eMMC image (kiln-neptune4max-emmc)
 machine: neptune4max
-target: kiln-image-neptune4max
+target: kiln-neptune4max-emmc
+
+local_conf_header:
+  neptune4max: |
+    BBMULTICONFIG = "recovery"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-recovery"

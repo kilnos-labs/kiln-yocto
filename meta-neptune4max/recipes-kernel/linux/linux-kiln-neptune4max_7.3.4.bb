@@ -18,7 +18,10 @@ KILN_BOARD = "${KILN_SRC}/buildroot/board/neptune4max"
 # Buildroot's order: custom config, then the fragments (defconfig line:
 # tuning, wifi, kernel-7.3)
 KILN_KCONFIG = "${KILN_BOARD}/linux/neptune.config"
-KILN_KFRAGMENTS = "${KILN_BOARD}/linux/tuning.config ${KILN_BOARD}/linux/wifi.config ${KILN_BOARD}/linux/kernel-7.3.config"
+# The recovery (multiconfig recovery) leaves wifi.config out, as
+# neptune4max_recovery_defconfig
+KILN_KFRAGMENT_NAMES ??= "tuning wifi kernel-7.3"
+KILN_KFRAGMENTS = "${@' '.join('${KILN_BOARD}/linux/%s.config' % n for n in d.getVar('KILN_KFRAGMENT_NAMES').split())}"
 do_configure[file-checksums] += "${KILN_KCONFIG}:True ${KILN_BOARD}/linux/tuning.config:True ${KILN_BOARD}/linux/wifi.config:True ${KILN_BOARD}/linux/kernel-7.3.config:True ${KILN_BOARD}/linux/check-config.sh:True"
 do_configure[file-checksums] += "${KILN_BOARD}/dts/rockchip/n4plus-n4max-v1.1-2.0.dts:True ${KILN_BOARD}/dts/rockchip/rk3328-neptune.dtsi:True"
 DEPENDS += "linux-firmware wireless-regdb"
@@ -35,7 +38,12 @@ do_configure:append() {
 	# (copied into the source tree: a relative path keeps TMPDIR out of
 	# /boot/config)
 	rm -rf ${S}/kiln-firmware && cp -RL ${RECIPE_SYSROOT}${nonarch_base_libdir}/firmware ${S}/kiln-firmware
-	sed -i 's|^CONFIG_EXTRA_FIRMWARE_DIR=.*|CONFIG_EXTRA_FIRMWARE_DIR="kiln-firmware"|' ${B}/.config
-	oe_runmake -C ${S} O=${B} olddefconfig
-	${KILN_BOARD}/linux/check-config.sh ${B}/.config
+	if grep -q '^CONFIG_EXTRA_FIRMWARE_DIR=' ${B}/.config; then
+		sed -i 's|^CONFIG_EXTRA_FIRMWARE_DIR=.*|CONFIG_EXTRA_FIRMWARE_DIR="kiln-firmware"|' ${B}/.config
+		oe_runmake -C ${S} O=${B} olddefconfig
+	fi
+	# neptune4max-system's check (the main image's kernel only)
+	if [ "${KILN_VARIANT}" != recovery ]; then
+		${KILN_BOARD}/linux/check-config.sh ${B}/.config
+	fi
 }
