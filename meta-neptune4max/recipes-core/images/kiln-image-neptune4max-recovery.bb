@@ -4,10 +4,10 @@ uInitrd) with the recovery's kernel and device tree, bundled as Buildroot's \
 board/neptune4max-recovery/post-image.sh does (neptune-recovery/). Built in \
 multiconfig recovery."
 LICENSE = "MIT"
-inherit image
+inherit image kiln-skel
 
 IMAGE_INSTALL = " \
-	busybox busybox-udhcpc buildroot-initscripts buildroot-initscripts-rc \
+	busybox busybox-udhcpc buildroot-initscripts \
 	buildroot-initscripts-mdev buildroot-initscripts-dropbear buildroot-initscripts-skel \
 	dropbear mdnsd e2fsprogs e2fsprogs-mke2fs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-tune2fs \
 	dosfstools zstd util-linux mmc-utils pv neptune4max-recovery \
@@ -21,13 +21,12 @@ KILN_VERSION ??= "v1.3.0-yocto-trial"
 COMPATIBLE_MACHINE = "neptune4max"
 
 do_rootfs[file-checksums] += "${KILN_SRC}/buildroot/board/neptune4max-recovery:True"
-ROOTFS_POSTPROCESS_COMMAND += "kiln_recovery_rootfs"
+ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_recovery_rootfs"
+KILN_SKEL_FSTAB = "1"
+KILN_SKEL_INIT = "1"
 kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
-	# Buildroot's skeleton and system settings
-	install -m 0644 $R${datadir}/buildroot-initscripts/fstab $R/etc/fstab
-	install -m 0755 $R${datadir}/buildroot-initscripts/cpio-init $R/init
-	rm -rf $R${datadir}/buildroot-initscripts
+	# Buildroot's system settings
 	echo neptune-recovery > $R/etc/hostname
 	echo "Kiln OS recovery (Neptune 4 Max)" > $R/etc/issue
 	mkdir -p $R/etc/network

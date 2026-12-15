@@ -6,7 +6,7 @@ inherit kiln-image
 IMAGE_INSTALL = " \
 	kernel-image kernel-devicetree \
 	busybox busybox-udhcpc eudev kmod \
-	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-rc \
+	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-skel \
 	buildroot-initscripts-dbus buildroot-initscripts-networkmanager \
 	kiln-users kiln-system neptune4max-system neptune4max-mcu-firmware \
 	dropbear sudo iproute2 iw wpa-supplicant wpa-supplicant-cli wireless-regdb-static \

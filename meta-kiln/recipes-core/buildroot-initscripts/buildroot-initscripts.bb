@@ -28,13 +28,12 @@ RDEPENDS:${PN}-chrony = "chrony"
 RDEPENDS:${PN} = "busybox"
 
 # dbus's and NetworkManager's scripts (Buildroot's package/dbus, package/network-manager)
-PACKAGES =+ "${PN}-dbus ${PN}-networkmanager ${PN}-rc ${PN}-skel ${PN}-mdev ${PN}-dropbear"
+PACKAGES =+ "${PN}-dbus ${PN}-networkmanager ${PN}-skel ${PN}-mdev ${PN}-dropbear"
 do_install:append() {
 	install -m 0755 ${S}/S30dbus-daemon ${D}${sysconfdir}/init.d/S30dbus-daemon
 	install -m 0755 ${S}/S45NetworkManager ${D}${sysconfdir}/init.d/S45NetworkManager
-	install -m 0755 ${S}/rcS ${D}${sysconfdir}/init.d/rcS
-	install -m 0755 ${S}/rcK ${D}${sysconfdir}/init.d/rcK
 	install -D -m 0644 ${S}/fstab ${D}${datadir}/buildroot-initscripts/fstab
+	install -m 0755 ${S}/rcS ${S}/rcK ${D}${datadir}/buildroot-initscripts/
 	install -D -m 0755 ${S}/cpio-init ${D}${datadir}/buildroot-initscripts/cpio-init
 	install -m 0755 ${S}/S10mdev ${S}/S50crond ${S}/S50dropbear ${D}${sysconfdir}/init.d/
 	install -m 0644 ${S}/mdev.conf ${D}${sysconfdir}/mdev.conf
@@ -43,12 +42,11 @@ FILES:${PN}-dbus = "${sysconfdir}/init.d/S30dbus-daemon"
 RDEPENDS:${PN}-dbus = "dbus"
 FILES:${PN}-networkmanager = "${sysconfdir}/init.d/S45NetworkManager"
 RDEPENDS:${PN}-networkmanager = "networkmanager"
-# Buildroot's rcS/rcK (package/initscripts; the main image's overlay
-# replaces rcS); the skeleton's fstab and fs/cpio/init (the recovery puts
-# them in place); BusyBox's mdev and crond scripts and mdev.conf, and
+# Buildroot's rcS/rcK (package/initscripts), the skeleton's fstab and
+# fs/cpio/init in ${datadir}/buildroot-initscripts: the images put them in
+# place over BusyBox's (kiln_skel; the main image's overlay then replaces rcS); BusyBox's mdev and crond scripts and mdev.conf, and
 # dropbear's S50dropbear (the recovery's; the main image's comes from Kiln's
 # overlay)
-FILES:${PN}-rc = "${sysconfdir}/init.d/rcS ${sysconfdir}/init.d/rcK"
 FILES:${PN}-skel = "${datadir}/buildroot-initscripts"
 FILES:${PN}-mdev = "${sysconfdir}/init.d/S10mdev ${sysconfdir}/init.d/S50crond ${sysconfdir}/mdev.conf"
 FILES:${PN}-dropbear = "${sysconfdir}/init.d/S50dropbear"

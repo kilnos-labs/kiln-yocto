@@ -41,6 +41,7 @@ do_compile() {
 	kiln_mcu_build host-mcu host-mcu.config CROSS_PREFIX=${TARGET_PREFIX} CC="${CC} ${DEBUG_PREFIX_MAP} ${TARGET_LDFLAGS}"
 	grep -qx 'CONFIG_FLASH_APPLICATION_ADDRESS=0x8008000' ${B}/out-stm32f401/config
 	grep -qx 'CONFIG_STM32_DFU_ROM_ADDRESS=0x1fff0000' ${B}/out-stm32f401/config
+	make -C ${S}/lib/rp2040_flash clean
 	make -C ${S}/lib/rp2040_flash CC="${CC} ${DEBUG_PREFIX_MAP}" LDFLAGS="${TARGET_LDFLAGS}" \
 		LIBS="$(pkg-config libusb-1.0 --libs)" \
 		INCLUDE_DIRS="-I../pico-sdk/ $(pkg-config libusb-1.0 --cflags)"
