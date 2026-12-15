@@ -29,11 +29,5 @@ UBOOT_LOADADDRESS = "0x80f00000"
 # kernel-base's RRECOMMENDS.
 RRECOMMENDS:kernel-base = ""
 
-# The rootfs first runs on the printer's stock Linux 5.10.186: S00ad5x-kernel
-# (BusyBox, insmod, the init scripts) starts there and only then chainloads
-# the 6.6 kernel. Wrynose's glibc is built for OLDEST_KERNEL 5.15 and would
-# stop every program on 5.10 ("FATAL: kernel too old"). Buildroot's
-# toolchain uses 5.10 headers for the same reason. Better in x2600.inc (it
-# holds for every X2600 printer and keeps glibc's signature equal for all
-# xburst2 machines); here until the owner of x2600.inc moves it.
-OLDEST_KERNEL = "5.10"
+# OLDEST_KERNEL = "5.10" (the rootfs starts on the stock 5.10 kernel): in
+# x2600.inc, for the whole platform.
