@@ -8,9 +8,12 @@ SRC_URI = "file://buildroot/package/flashforge-x2600/ \
            file://tools/ad5x_unit_cfg.py file://tools/flash_iap.py file://tools/mainboard_isp.py \
            file://buildroot/board/common/kiln_device.py \
            file://buildroot/board/${KILN_PRINTER}/device.toml \
-           file://klipper/common/features.toml"
-# kiln_device.py finds the feature registry from its own place in the Kiln
-# tree (parents[3]/klipper/common/features.toml): the same layout under S
+           file://klipper/common/features.toml \
+           file://buildroot/platform/x2600/"
+# kiln_device.py checks the device.toml against the Kiln tree around it,
+# found from its own place (the same layout under S): the feature registry
+# klipper/common/features.toml and the [soc] platform's folder
+# buildroot/platform/<platform>/ (x2600) next to board/. It reads nothing else
 P_ = "${S}/buildroot/package/flashforge-x2600"
 T_ = "${S}/tools"
 do_configure[noexec] = "1"

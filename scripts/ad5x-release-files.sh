@@ -42,7 +42,7 @@ ln -s "$NS/usr/sbin/unsquashfs" "$R/buildroot/output/host/bin/unsquashfs"
 # python3 for Kiln's tools: the native one (Pillow); make_install_screens.py
 # draws with Noto Sans from the build's kiln-fonts-noto-native, not from this
 # machine's /usr/share/fonts (make_logo.FONTS)
-FONTS=$NS/usr/share/fonts/kiln-noto
+FONTS=$NS/usr/share/kiln-fonts-noto
 [ -f "$FONTS/NotoSans-Regular.ttf" ] || die "no $FONTS (kiln-fonts-noto-native not in the native sysroot)"
 cat > "$W/bin/python3" <<EOF
 #!/bin/sh

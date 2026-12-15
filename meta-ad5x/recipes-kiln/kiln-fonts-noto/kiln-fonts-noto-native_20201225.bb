@@ -14,8 +14,10 @@ S = "${UNPACKDIR}"
 inherit native
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
+# Not under ${datadir}/fonts: staging.bbclass leaves that folder out of the
+# sysroot (SYSROOT_DIRS_IGNORE)
 do_install() {
-	d=${D}${datadir}/fonts/kiln-noto
+	d=${D}${datadir}/kiln-fonts-noto
 	install -d $d
 	install -m 0644 ${S}/core/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf $d/
 	install -m 0644 ${S}/core/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf $d/

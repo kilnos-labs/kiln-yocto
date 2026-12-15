@@ -18,10 +18,53 @@ SRCREV = "0f519ff667a03b61fdcbc33fd2c3f1ffde407b01"
 SRC_URI = "gitsm://github.com/prestonbrown/helixscreen.git;protocol=https;nobranch=1"
 S = "${UNPACKDIR}/${BP}"
 
-# Kiln's patches: buildroot/patches/shared/helixscreen, then the printer's
-# (buildroot/patches/ad5x/helixscreen), as BR2_GLOBAL_PATCH_DIR orders them
-KILN_PATCH_PKG = "helixscreen"
-inherit kiln-patches python3native pkgconfig
+inherit python3native pkgconfig
+
+# Kiln's patches as Buildroot applies them, not through OE's patch step:
+# OE (quilt or patch) keeps its copies and series in ${S}/patches, which is
+# HelixScreen's own folder of submodule patches; mk/patches.mk then finds
+# Kiln's files there with no apply block and refuses to build. Buildroot:
+# 1. HELIXSCREEN_GIT_INIT (post-extract): lib/lvgl, lib/libhv, lib/lua,
+#    lib/libnl and the top folder made fresh git trees (upstream's own
+#    patches go in with `git -C <submodule> apply` at build time)
+# 2. its patch step: BR2_GLOBAL_PATCH_DIR's folders in order (patches/shared,
+#    then patches/<printer>), each folder's *.patch sorted, by
+#    support/scripts/apply-patches.sh (patch -g0 -p1 -E -t -N
+#    --no-backup-if-mismatch; any .rej fails)
+KILN_HELIX_PATCH_DIRS = "shared ${KILN_PRINTER}"
+def kiln_helix_patches(d):
+    import glob, os
+    src = d.getVar('KILN_SRC') or ''
+    out = []
+    for sub in (d.getVar('KILN_HELIX_PATCH_DIRS') or '').split():
+        out += sorted(glob.glob(os.path.join(src, 'buildroot/patches', sub, 'helixscreen', '*.patch')))
+    return ' '.join(out)
+KILN_HELIX_PATCHES = "${@kiln_helix_patches(d)}"
+
+do_kiln_helix_git_init() {
+	cd ${S}
+	rm -rf .git
+	find . -name .git -type f -delete
+	for d in lib/lvgl lib/libhv lib/lua lib/libnl .; do
+		(cd ${S}/$d && git init -q && git add -A . &&
+		 git -c user.name=buildroot -c user.email=buildroot@localhost \
+			commit -q --no-verify -m import) || bbfatal "git init in $d failed"
+	done
+}
+addtask kiln_helix_git_init after do_unpack before do_patch
+
+do_kiln_helix_patch() {
+	for p in ${KILN_HELIX_PATCHES}; do
+		bbnote "Applying $p"
+		patch -g0 -p1 -E --no-backup-if-mismatch -d ${S} -t -N < $p ||
+			bbfatal "patch $p failed"
+	done
+	if [ -n "$(find ${S} -name '*.rej' -print -quit)" ]; then
+		bbfatal "Kiln's HelixScreen patches left .rej files"
+	fi
+}
+do_kiln_helix_patch[file-checksums] = "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
+addtask kiln_helix_patch after do_patch before do_configure
 
 # helixscreen.mk's HELIXSCREEN_DEPENDENCIES (host-pkgconf: pkgconfig.bbclass)
 DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-native \
