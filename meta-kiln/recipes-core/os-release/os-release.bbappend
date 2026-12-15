@@ -6,6 +6,7 @@
 # VERSION/VERSION_ID are Buildroot's release there; here the distro version.
 OS_RELEASE_FIELDS:kiln = "NAME VERSION ID VERSION_ID PRETTY_NAME"
 ID:kiln = "buildroot"
+VERSION:kiln = "${DISTRO_VERSION}"
 PRETTY_NAME:kiln = "${DISTRO_NAME}"
 
 do_install:append:kiln() {
