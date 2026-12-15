@@ -13,6 +13,8 @@ KILN_VERSION ??= "v1.3.0-yocto-trial"
 KILN_POST_BUILD_ENV ??= ""
 # kiln-version's COMMIT (git in KILN_SRC): a new Kiln commit makes a new image
 do_rootfs[vardeps] += "KILN_COMMIT KILN_DATE_EPOCH"
+# Rootfs file times: the Kiln commit date (kiln.conf)
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "${KILN_DATE_EPOCH}"
 
 IMAGE_FEATURES += "read-only-rootfs empty-root-password"
 IMAGE_LINGUAS = ""

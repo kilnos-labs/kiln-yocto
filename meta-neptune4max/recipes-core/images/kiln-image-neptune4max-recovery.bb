@@ -68,3 +68,4 @@ kiln_recovery_bundle() {
 
 # neptune-release (git describe, commit date in KILN_SRC): a new Kiln commit, a new recovery
 do_rootfs[vardeps] += "KILN_COMMIT KILN_DATE_EPOCH"
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "${KILN_DATE_EPOCH}"
