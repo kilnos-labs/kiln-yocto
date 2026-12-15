@@ -22,6 +22,16 @@ kiln_var_layout() {
 		fi
 		rm -rf $v/$d && ln -s ../tmp $v/$d
 	done
+	# Buildroot's dbus package (/var/lib/dbus -> /tmp/dbus: machine-id is
+	# made at each boot) and skeleton (/var/lib/misc -> ../../tmp)
+	if [ -d $v/lib/dbus ] && [ ! -L $v/lib/dbus ]; then
+		rmdir $v/lib/dbus 2>/dev/null || bbwarn "kiln: /var/lib/dbus not empty, kept"
+		[ -e $v/lib/dbus ] || ln -s /tmp/dbus $v/lib/dbus
+	fi
+	if [ -d $v/lib/misc ] && [ ! -L $v/lib/misc ]; then
+		rmdir $v/lib/misc 2>/dev/null || bbwarn "kiln: /var/lib/misc not empty, kept"
+		[ -e $v/lib/misc ] || ln -s ../../tmp $v/lib/misc
+	fi
 	ln -sfn ../run/lock $v/lock
 	ln -sfn ../run $v/run
 	for d in backups local volatile; do
