@@ -120,15 +120,29 @@ EXTRA_OEMAKE = " \
 	PYTHON=python3 \
 "
 
-# libnl's configure, made here with OE's autotools: the Makefile's own
-# autogen.sh call puts the build machine's /usr/bin first in PATH (mk/deps.mk
-# libnl-build) and only runs when lib/libnl has no configure yet
-do_configure() {
-	(cd ${S}/lib/libnl && ./autogen.sh)
-	[ -x ${S}/lib/libnl/configure ] || bbfatal "libnl: autogen.sh made no configure"
-}
+# Each compile starts from a fresh copy of the patched source in B: the
+# Makefile builds in its tree (build/mips with the objects and the
+# .patches-applied stamps, upstream's patches applied into the submodules'
+# git trees, libnl's configure and objects) and relinks nothing when only
+# flags change. Buildroot gets the same from a fresh extract per build.
+# S stays as do_patch left it (Kiln's patches, the git trees), never built in
+B = "${WORKDIR}/build-tree"
+# S built in by rounds before this layout: unpacked again, into a clean S
+# (KILN_HELIX_LAYOUT is in do_unpack's signature; bump it when S's handling
+# changes again)
+KILN_HELIX_LAYOUT = "s-pristine-b-copy"
+do_unpack[vardeps] += "KILN_HELIX_LAYOUT"
+do_unpack[cleandirs] += "${S}"
+do_configure[noexec] = "1"
+do_compile[cleandirs] = "${B}"
 
 do_compile() {
+	cp -a ${S}/. ${B}/
+	# libnl's configure with OE's autotools: the Makefile's own autogen.sh
+	# call puts the build machine's /usr/bin first in PATH (mk/deps.mk
+	# libnl-build) and only runs when lib/libnl has no configure yet
+	(cd ${B}/lib/libnl && ./autogen.sh)
+	[ -x ${B}/lib/libnl/configure ] || bbfatal "libnl: autogen.sh made no configure"
 	# The Makefile calls $(CROSS_COMPILE)gcc itself, as Buildroot's
 	# toolchain wrapper allows: these wrappers carry OE's sysroot and tune
 	# (OE's CC does, the bare ${TARGET_PREFIX}gcc doesn't)
@@ -144,7 +158,7 @@ do_compile() {
 	(
 		unset CC CXX CPP CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
 		export PATH=$w:$PATH
-		oe_runmake -C ${S}
+		oe_runmake -C ${B}
 	)
 }
 
@@ -158,18 +172,18 @@ HELIX_UNIT_IMAGES:creator5 = "none"
 
 # HELIXSCREEN_INSTALL_TARGET_CMDS, step by step (comments there)
 do_install() {
-	install -D -m 0755 ${S}/build/mips/bin/helix-screen ${H}/bin/helix-screen
-	cp -R --no-preserve=ownership ${S}/ui_xml ${S}/config ${H}/
+	install -D -m 0755 ${B}/build/mips/bin/helix-screen ${H}/bin/helix-screen
+	cp -R --no-preserve=ownership ${B}/ui_xml ${B}/config ${H}/
 	find ${H}/ui_xml \( -name '*.c' -o -name '*.h' \) -delete
 	rm -f ${H}/ui_xml/glyphs_panel.xml
-	(cd ${S} && python3 scripts/minify_xml_tree.py ${H}/ui_xml)
+	(cd ${B} && python3 scripts/minify_xml_tree.py ${H}/ui_xml)
 	for f in '*.service' '*.path' '*.pkla' '*.rules' '*.init' '*k2*' '*qidi*' ensure-polkit-rule.sh \
 			refresh-service-units.sh settings.json settings-test.json 'helixconfig*.json'; do
 		rm -f ${H}/config/$f
 	done
 	install -d ${H}/assets
-	cp -R --no-preserve=ownership ${S}/assets/config ${S}/assets/fonts ${S}/assets/images \
-		${S}/assets/sounds ${S}/assets/zoneinfo ${S}/assets/filaments.json ${H}/assets/
+	cp -R --no-preserve=ownership ${B}/assets/config ${B}/assets/fonts ${B}/assets/images \
+		${B}/assets/sounds ${B}/assets/zoneinfo ${B}/assets/filaments.json ${H}/assets/
 	find ${H}/assets/fonts \( -name '*.c' -o -name '*.ttf' -o -name '*.otf' -o -name '.clang-format' \) -delete
 	find ${H}/assets -name '*.icns' -delete
 	rm -f "${H}/assets/images/orcaslicer test cube.PNG"

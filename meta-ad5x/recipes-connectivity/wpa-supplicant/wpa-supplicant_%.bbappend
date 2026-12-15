@@ -11,3 +11,10 @@ do_configure:append() {
 		cp ${UNPACKDIR}/${KILN_WPA_CONFIG} wpa_supplicant/.config
 	fi
 }
+# Built without D-Bus: no D-Bus policy or activation files either (OE's
+# do_install puts them in whatever the .config)
+do_install:append() {
+	if [ -n "${KILN_WPA_CONFIG}" ]; then
+		rm -rf ${D}${sysconfdir}/dbus-1 ${D}${datadir}/dbus-1
+	fi
+}
