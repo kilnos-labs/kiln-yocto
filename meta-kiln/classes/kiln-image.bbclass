@@ -33,6 +33,10 @@ kiln_overlay() {
 		[ -d "$o" ] || continue
 		cp -R --no-preserve=ownership "$o/." ${IMAGE_ROOTFS}/
 	done
+	# Buildroot's dropbear on a read-only root: host keys in /var/run/dropbear
+	# (S50dropbear expects this link; dropbear -R makes the keys)
+	rm -rf ${IMAGE_ROOTFS}/etc/dropbear
+	ln -s /var/run/dropbear ${IMAGE_ROOTFS}/etc/dropbear
 	# The image has no sysvinit runlevels: Kiln's rcS starts /etc/init.d/S*
 	rm -rf ${IMAGE_ROOTFS}/etc/rc?.d
 }
