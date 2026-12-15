@@ -48,6 +48,8 @@ kiln_recovery_rootfs() {
 	rm -rf $R${datadir}/neptune4max-recovery
 	# Buildroot's zstd has no pzstd (C++ parallel zstd; OE ships it in zstd)
 	rm -f $R${bindir}/pzstd
+	# Buildroot's skeleton/busybox folders: crond's crontabs, udhcpc's hook folder
+	mkdir -p $R/etc/cron/crontabs $R${datadir}/udhcpc/default.script.d
 	# Buildroot's system settings
 	echo neptune-recovery > $R/etc/hostname
 	echo "Kiln OS recovery (Neptune 4 Max)" > $R/etc/issue
