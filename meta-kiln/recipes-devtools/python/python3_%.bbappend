@@ -3,3 +3,8 @@ PACKAGECONFIG:remove:kiln = "editline gdbm"
 # Buildroot's python3 is configured with --disable-test-modules (no _test*,
 # xxlimited, _ctypes_test extension modules)
 EXTRA_OECONF:append:kiln = " --disable-test-modules"
+# Buildroot's python3 has no _lzma or _zstd (no BR2_PACKAGE_PYTHON3_XZ/ZSTD;
+# the image drops their lib-dynload files too, KILN_PYTHON3_DROP): without
+# xz and zstd in DEPENDS they are not built, so python3-core and
+# python3-compression no longer pull in liblzma and libzstd
+DEPENDS:remove:kiln = "xz zstd"
