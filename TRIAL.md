@@ -37,10 +37,29 @@ the build machine (the Tower): <build root>.
 
 | Run | What | Wall time | Result |
 |---|---|---|---|
+| 2026-12-14 17:45 | parse only (2954 recipes, cold) | 45 s | ok |
+| 2026-12-14 17:46 | goal 1 qemuarm64 core-image-minimal, cold (empty sstate/downloads) | 3259 s | failed at task ~4000/4355: gawk-ptest QA (locales) |
+| 2026-12-14 18:41 | goal 1 rerun after the fix (4015 of 4355 tasks reused) | 1854 s | **ok**: Image + rootfs.ext4.zst |
 
 ## Disk use (scratch folders)
 
+On disk (zfs, compressed) / apparent, after each run (runs.log):
+
+| After | tmp | sstate | downloads | hashserv | work (layers) |
+|---|---|---|---|---|---|
+| goal 1 failed run | 14G / 23G | 1.3G / 1.2G | 5.8G / 5.9G | 2.3M | 428M |
+| goal 1 done (rm_work) | 7.0G / 12G | 3.5G / 3.4G | 5.8G / 5.9G | 2.5M | 428M |
+
 ## Problems and fixes
+
+1. kas container: needs `--user root` with USER_ID/GROUP_ID (entrypoint remaps `builder`);
+   `nice`/`ionice` as the docker entrypoint wrapped around /container-entrypoint.
+2. Arguments through ssh: quoted with `printf %q` around the whole remote command.
+3. kas without `.git` resolves paths from the kas file's folder: the rsync keeps `.git`.
+4. Wrynose renames: DISTRO_FEATURES_BACKFILL_CONSIDERED -> DISTRO_FEATURES_OPTED_OUT;
+   defaultsetup.conf already includes no-static-libs/security_flags/uninative.
+5. GLIBC_GENERATE_LOCALES = "en_US.UTF-8" broke gawk-ptest (needs en_US.ISO-8859-1):
+   dropped; IMAGE_LINGUAS = "" keeps locales out of images anyway.
 
 ## Success criteria (study section 7)
 
