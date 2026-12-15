@@ -11,6 +11,10 @@ KILN_POST_BUILD ??= "${KILN_SRC}/buildroot/board/common/post-build.sh ${KILN_SRC
 KILN_VERSION ??= "v1.3.0-yocto-trial"
 # Extra VAR=value words for the post-build scripts' environment
 KILN_POST_BUILD_ENV ??= ""
+# Extra lines of the BR2_CONFIG shim the post-build scripts grep (one
+# BR2_X=y word each; the AD5X: BR2_PACKAGE_FLASHFORGE_X2600=y, which makes
+# board/common/post-build.sh run bundle-stock.sh)
+KILN_BR2_CONFIG ??= ""
 # kiln-version's COMMIT (git in KILN_SRC): a new Kiln commit makes a new image
 do_rootfs[vardeps] += "KILN_COMMIT KILN_DATE_EPOCH"
 # Rootfs file times: the Kiln commit date (kiln.conf)
@@ -67,6 +71,7 @@ kiln_post_build() {
 	rm -rf $shim && mkdir -p $shim/host/bin $shim/build/linux-firmware-oe
 	ln -s ${STAGING_BINDIR_NATIVE}/python3-native/python3 $shim/host/bin/python3
 	printf 'BR2_KILN_PRINTER="%s"\n' "${KILN_PRINTER}" > $shim/config
+	for l in ${KILN_BR2_CONFIG}; do echo "$l" >> $shim/config; done
 	lic=$(find ${IMAGE_ROOTFS}${nonarch_base_libdir}/firmware -name LICENCE.cypress | head -n1)
 	[ -n "$lic" ] && cp $lic $shim/build/linux-firmware-oe/LICENCE.cypress
 	for s in ${KILN_POST_BUILD}; do
@@ -119,4 +124,11 @@ python do_kiln_check_slot() {
         bb.fatal("kiln: system image %d bytes, a slot holds %s" % (n, limit))
     bb.note("kiln: system image %d bytes of %s (slot)" % (n, limit))
 }
-addtask kiln_check_slot after do_image_squashfs_zst before do_image_complete
+# After the image task of KILN_SLOT_FSTYPE (do_image_squashfs_zst,
+# do_image_squashfs_lzo, ...)
+addtask kiln_check_slot before do_image_complete
+python () {
+    fstype = d.getVar('KILN_SLOT_FSTYPE')
+    if d.getVar('KILN_SLOT_MAX_BYTES') and fstype:
+        d.appendVarFlag('do_kiln_check_slot', 'deps', ['do_image_' + fstype.replace('-', '_')])
+}

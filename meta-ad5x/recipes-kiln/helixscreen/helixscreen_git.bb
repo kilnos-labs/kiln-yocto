@@ -1,0 +1,129 @@
+SUMMARY = "HelixScreen touch screen UI with Kiln OS's patches (package/helixscreen)"
+DESCRIPTION = "Upstream's unified MIPS target built as Kiln's helixscreen.mk builds it: \
+dynamic against the image's glibc, Kiln's ISA flags, the packaging build (no mocks, no \
+remote control, no diagnostic uploads), DRM with fbdev beside it, no libinput; \
+installed under /usr/lib/helixscreen with helixscreen.mk's trims."
+HOMEPAGE = "https://github.com/prestonbrown/helixscreen"
+# As helixscreen.mk (HELIXSCREEN_LICENSE). The vendored libraries linked into
+# helix-screen (LVGL, libhv, spdlog/fmt, libnl, wpa_supplicant's client, Lua,
+# ...) are not listed there either: an open item for both builds
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
+
+# HELIXSCREEN_VERSION / HELIXSCREEN_COMMIT (the tag's commit), with the
+# submodules the superproject pins
+HELIXSCREEN_VERSION = "v1.2.0-alpha.5"
+PV = "1.2.0~alpha.5"
+SRCREV = "0f519ff667a03b61fdcbc33fd2c3f1ffde407b01"
+SRC_URI = "gitsm://github.com/prestonbrown/helixscreen.git;protocol=https;nobranch=1"
+S = "${UNPACKDIR}/${BP}"
+
+# Kiln's patches: buildroot/patches/shared/helixscreen, then the printer's
+# (buildroot/patches/ad5x/helixscreen), as BR2_GLOBAL_PATCH_DIR orders them
+KILN_PATCH_PKG = "helixscreen"
+inherit kiln-patches python3native pkgconfig
+
+# helixscreen.mk's HELIXSCREEN_DEPENDENCIES (host-pkgconf: pkgconfig.bbclass)
+DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-native \
+	libtool-native bison-native flex-native"
+
+HELIX_PRINTER_DEFINE = "${@'HELIX_KILN_' + (d.getVar('KILN_PRINTER') or '').upper()}"
+# HELIXSCREEN_CFLAGS, plus OE's prefix maps (no build paths in the binary's
+# debug info and __FILE__ strings)
+HELIX_CFLAGS = "-march=mips32r5 -mnan=2008 -mfp64 \
+	-D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 \
+	-Os -flto=auto -ffunction-sections -fdata-sections \
+	-fno-omit-frame-pointer -funwind-tables -fmerge-all-constants -fno-ident \
+	-Wno-error=conversion -Wno-error=sign-conversion \
+	-DHELIX_RELEASE_BUILD -DHELIX_PLATFORM_MIPS -DHELIX_KILN -D${HELIX_PRINTER_DEFINE} \
+	-I${STAGING_INCDIR}/libdrm -DHELIX_NO_LIBINPUT ${DEBUG_PREFIX_MAP}"
+HELIX_LDFLAGS = "-Wl,--gc-sections -Wl,-O2 -Wl,--as-needed -flto=auto"
+
+# HELIXSCREEN_MAKE_OPTS
+EXTRA_OEMAKE = " \
+	PLATFORM_TARGET=mips \
+	CROSS_COMPILE=${TARGET_PREFIX} \
+	TARGET_TRIPLE=${TARGET_SYS} \
+	TARGET_ARCH=mips32r5 \
+	'TARGET_CFLAGS=${HELIX_CFLAGS}' \
+	'TARGET_LDFLAGS=${HELIX_LDFLAGS}' \
+	STRIP_BINARY=no \
+	HELIX_PACKAGING=1 \
+	ENABLE_DIAGNOSTIC_UPLOADS=no \
+	ENABLE_REMOTE_CONTROL=no \
+	ENABLE_MOCKS=no \
+	ENABLE_SDL=no ENABLE_GLES_3D=no ENABLE_OPENGLES=no \
+	DISPLAY_BACKEND=drm SNAPMAKER_SKIP_LIBINPUT=yes \
+	HELIX_GIT_HASH=${@d.getVar('SRCREV')[:8]} \
+	SPDLOG_SYSTEM_HEADER_PATHS= \
+	SKIP_OPTIONAL_DEPS=1 \
+	NO_COLOR=1 \
+	PYTHON=python3 \
+"
+
+do_configure[noexec] = "1"
+
+do_compile() {
+	# The Makefile calls $(CROSS_COMPILE)gcc itself, as Buildroot's
+	# toolchain wrapper allows: these wrappers carry OE's sysroot and tune
+	# (OE's CC does, the bare ${TARGET_PREFIX}gcc doesn't)
+	w=${WORKDIR}/helix-cross
+	rm -rf $w && mkdir -p $w
+	for t in gcc g++ cpp; do
+		real=$(command -v ${TARGET_PREFIX}$t)
+		printf '#!/bin/sh\nexec %s %s "$@"\n' "$real" "${HOST_CC_ARCH}${TOOLCHAIN_OPTIONS}" > $w/${TARGET_PREFIX}$t
+		chmod 0755 $w/${TARGET_PREFIX}$t
+	done
+	# Buildroot runs it with TARGET_MAKE_ENV only: no CC/CFLAGS from the
+	# environment (the Makefile and its submodule builds set their own)
+	(
+		unset CC CXX CPP CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
+		export PATH=$w:$PATH
+		oe_runmake -C ${S}
+	)
+}
+
+H = "${D}/usr/lib/helixscreen"
+# HELIXSCREEN_PRINTER_IMAGES / HELIXSCREEN_UNIT_IMAGES (the Creator 5: its
+# own pictures, no filament unit)
+HELIX_PRINTER_IMAGES = "flashforge-adventurer-5x*"
+HELIX_UNIT_IMAGES = "ad5x_ifs"
+HELIX_PRINTER_IMAGES:creator5 = "flashforge-creator-5*"
+HELIX_UNIT_IMAGES:creator5 = "none"
+
+# HELIXSCREEN_INSTALL_TARGET_CMDS, step by step (comments there)
+do_install() {
+	install -D -m 0755 ${S}/build/mips/bin/helix-screen ${H}/bin/helix-screen
+	cp -R --no-preserve=ownership ${S}/ui_xml ${S}/config ${H}/
+	find ${H}/ui_xml \( -name '*.c' -o -name '*.h' \) -delete
+	rm -f ${H}/ui_xml/glyphs_panel.xml
+	(cd ${S} && python3 scripts/minify_xml_tree.py ${H}/ui_xml)
+	for f in '*.service' '*.path' '*.pkla' '*.rules' '*.init' '*k2*' '*qidi*' ensure-polkit-rule.sh \
+			refresh-service-units.sh settings.json settings-test.json 'helixconfig*.json'; do
+		rm -f ${H}/config/$f
+	done
+	install -d ${H}/assets
+	cp -R --no-preserve=ownership ${S}/assets/config ${S}/assets/fonts ${S}/assets/images \
+		${S}/assets/sounds ${S}/assets/zoneinfo ${S}/assets/filaments.json ${H}/assets/
+	find ${H}/assets/fonts \( -name '*.c' -o -name '*.ttf' -o -name '*.otf' -o -name '.clang-format' \) -delete
+	find ${H}/assets -name '*.icns' -delete
+	rm -f "${H}/assets/images/orcaslicer test cube.PNG"
+	find ${H}/assets/images/printers -maxdepth 1 -name '*.png' \
+		! -name '${HELIX_PRINTER_IMAGES}' ! -name 'generic-corexy*' -delete
+	find ${H}/assets/images/units -mindepth 1 -maxdepth 1 \
+		! -name '${HELIX_UNIT_IMAGES}' -exec rm -rf {} +
+	rm -rf ${H}/assets/fonts/cjk
+	find ${H}/ui_xml/translations -name '*.xml' ! -name en.xml ! -name ru.xml -delete
+	find ${H}/assets/images/flags -name 'flag_*' ! -name 'flag_en.*' ! -name 'flag_ru.*' -delete
+	rm -f ${H}/assets/images/helixscreen-logo-3d-*.png
+	install -d ${D}/usr/bin
+	ln -sf ../lib/helixscreen/bin/helix-screen ${D}/usr/bin/helix-screen
+	printf '{"project_name": "helixscreen", "project_owner": "prestonbrown", "version": "%s", "asset_name": "helixscreen-mips.zip"}\n' \
+		'${HELIXSCREEN_VERSION}' > ${H}/release_info.json
+	chmod -R u=rwX,go=rX ${H}
+	chmod 0755 ${H}/bin/helix-screen
+}
+FILES:${PN} = "/usr/lib/helixscreen /usr/bin/helix-screen"
+# Built for one printer (HELIX_KILN_<printer>, its pictures)
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+COMPATIBLE_MACHINE = "x2600"

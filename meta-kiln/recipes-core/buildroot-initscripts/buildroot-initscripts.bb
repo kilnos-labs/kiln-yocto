@@ -48,6 +48,10 @@ RDEPENDS:${PN}-networkmanager = "networkmanager"
 # dropbear's S50dropbear (the recovery's; the main image's comes from Kiln's
 # overlay)
 FILES:${PN}-skel = "${datadir}/buildroot-initscripts"
-FILES:${PN}-mdev = "${sysconfdir}/init.d/S10mdev ${sysconfdir}/init.d/S50crond ${sysconfdir}/mdev.conf"
+FILES:${PN}-mdev = "${sysconfdir}/init.d/S10mdev ${sysconfdir}/mdev.conf"
+# BusyBox's S50crond on its own: the AD5X recovery has crond but eudev, not mdev
+PACKAGES =+ "${PN}-crond"
+FILES:${PN}-crond = "${sysconfdir}/init.d/S50crond"
+RDEPENDS:${PN}-mdev = "${PN}-crond"
 FILES:${PN}-dropbear = "${sysconfdir}/init.d/S50dropbear"
 RDEPENDS:${PN}-dropbear = "dropbear"
