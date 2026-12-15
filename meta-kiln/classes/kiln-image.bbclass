@@ -16,17 +16,23 @@ do_rootfs[depends] += "python3-native:do_populate_sysroot"
 do_rootfs[file-checksums] += "${@' '.join(p + ':True' for p in (d.getVar('KILN_OVERLAYS') + ' ' + d.getVar('KILN_POST_BUILD')).split())} ${KILN_SRC}/buildroot/board/common:True ${KILN_SRC}/buildroot/board/${KILN_PRINTER}:True ${KILN_SRC}/buildroot/package/kiln-system/lib/rootpw.sh:True"
 
 ROOTFS_POSTPROCESS_COMMAND += "kiln_overlay kiln_post_build"
+# After OE removed the build-time-only packages of a read-only root (shadow's
+# prerm resets /usr/bin/passwd through update-alternatives)
+IMAGE_PREPROCESS_COMMAND += "kiln_passwd"
+
+kiln_passwd() {
+	# passwd runs ad5x-passwd (kiln-system): over BusyBox's link
+	if [ -f ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ]; then
+		rm -f ${IMAGE_ROOTFS}/usr/bin/passwd
+		cp ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ${IMAGE_ROOTFS}/usr/bin/passwd
+	fi
+}
 
 kiln_overlay() {
 	for o in ${KILN_OVERLAYS}; do
 		[ -d "$o" ] || continue
 		cp -R --no-preserve=ownership "$o/." ${IMAGE_ROOTFS}/
 	done
-	# passwd runs ad5x-passwd (kiln-system): over BusyBox's link
-	if [ -f ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ]; then
-		rm -f ${IMAGE_ROOTFS}/usr/bin/passwd
-		cp ${IMAGE_ROOTFS}/usr/lib/kiln/passwd ${IMAGE_ROOTFS}/usr/bin/passwd
-	fi
 	# The image has no sysvinit runlevels: Kiln's rcS starts /etc/init.d/S*
 	rm -rf ${IMAGE_ROOTFS}/etc/rc?.d
 }
