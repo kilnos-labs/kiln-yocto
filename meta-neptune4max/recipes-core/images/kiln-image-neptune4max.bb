@@ -5,7 +5,7 @@ inherit kiln-image
 # neptune4max_defconfig's packages (TRIAL.md, parity table)
 IMAGE_INSTALL = " \
 	kernel-image kernel-devicetree \
-	busybox busybox-udhcpc eudev kmod \
+	busybox busybox-udhcpc busybox-syslog eudev kmod \
 	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-skel \
 	buildroot-initscripts-dbus buildroot-initscripts-networkmanager \
 	os-release netbase kiln-users kiln-system neptune4max-system neptune4max-mcu-firmware \

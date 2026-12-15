@@ -16,3 +16,15 @@ do_prepare_config:append:kiln() {
 		cat $f >> ${S}/.config
 	done
 }
+
+# syslogd/klogd: OE puts their links in busybox-syslog with its own init
+# script and configs. Kiln's images start them with Buildroot's S01syslogd/
+# S02klogd (buildroot-initscripts) and no /etc/syslog.conf, as Buildroot's
+# busybox: busybox-syslog keeps only the links
+INITSCRIPT_PACKAGES:remove:kiln = "${PN}-syslog"
+CONFFILES:${PN}-syslog:kiln = ""
+do_install:append:kiln() {
+	rm -f ${D}${sysconfdir}/init.d/syslog ${D}${sysconfdir}/syslog-startup.conf \
+		${D}${sysconfdir}/syslog.conf ${D}${sysconfdir}/default/busybox-syslog
+	rmdir ${D}${sysconfdir}/default 2>/dev/null || true
+}
