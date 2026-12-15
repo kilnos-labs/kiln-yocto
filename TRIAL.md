@@ -114,6 +114,36 @@ qemu-user. scripts/x2600-check.sh output:
 5. GLIBC_GENERATE_LOCALES = "en_US.UTF-8" broke gawk-ptest (needs en_US.ISO-8859-1):
    dropped; IMAGE_LINGUAS = "" keeps locales out of images anyway.
 
+## Review cleanups (yocto-expert review, 2026-12-15)
+
+Applied between builds, one commit per item:
+1. Layer scoping: every meta-kiln bbappend (busybox, python3, pillow, pyserial, curl, iproute2,
+   nginx, networkmanager, chrony, rt-tests, ca-certificates, pv) acts only under `:kiln`
+   (`inherit_defer` for pyserial's kiln-patches; chrony's privdrop flag checks DISTRO);
+   linux-firmware's sysroot append only under `:neptune4max`. meta-kiln-x2600 and
+   meta-kiln-rk3328 LAYERDEPENDS = core only (they use nothing from meta-kiln).
+2. kas: 12 threads / -j 12 kept, `BB_LOADFACTOR_MAX = "1.0"` (16 CPUs; no /proc/pressure).
+3. `BUILDHISTORY_COMMIT = "1"`.
+4. `do_kiln_check_slot` (kiln-image.bbclass): compressed squashfs-zst against
+   KILN_SLOT_MAX_BYTES, after do_image_squashfs_zst: 536870912 (Neptune p3/p4, assemble.sh),
+   104857600 for X2600 machines (x2600.inc).
+5. KLIPPER_COMMIT/KLIPPER_DESCRIBE in meta-kiln conf/distro/include/kiln-pins.inc;
+   PACKAGE_CLASSES in kiln.conf; RM_WORK_EXCLUDE for the Kiln recipes debugged most;
+   klipper's `INSANE_SKIP ldflags` dropped (c_helper.so links with ${LDFLAGS}; the next
+   build's QA decides); kiln-neptune4max-emmc do_deploy without nostamp (its inputs are
+   task deps, mcdepends and file-checksums on image/ and boot.cmd); static IDs
+   (useradd-staticids, USERADD_ERROR_DYNAMIC=error): klipper 1000:1000, chrony 100:101,
+   messagebus 101:102 (Buildroot's dbus user), www 998:998 (no Buildroot counterpart);
+   xburst2 tune features conflict with fpu-soft.
+6. tower-build.sh: idle check counts non-zombie autobuild processes in kiln-builder and,
+   when its container is up, kiln-testbuild; checked before the copy and again right
+   before the container starts.
+
+Image changes from these: messagebus uid/gid 999:999 -> 101:102 (and chrony fixed at
+100:101). Nothing else should change the image; the next build's buildhistory shows it.
+Not done (owner decisions pending): SOURCE_DATE_EPOCH build date, rkbin licence, shared
+hashserv, git-fetched Kiln tree + mirror tarballs + BB_NO_NETWORK, post-build files as recipes.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
