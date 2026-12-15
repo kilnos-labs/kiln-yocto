@@ -12,7 +12,7 @@ W=/scratch/work/x2600-check
 rm -rf "$W"; mkdir -p "$W/root"; cd "$W" || exit 1
 TAR=$(ls -t "$D"/core-image-minimal-x2600-smoke*.rootfs.tar.zst | head -n1)
 echo "rootfs: $TAR"; echo "qemu-mipsel: $QM"
-zstd -dc "$TAR" | tar -x -C root
+zstd -dcf "$TAR" | tar -x -C root
 for f in bin/busybox.nosuid bin/busybox lib/libc.so.6 lib/ld-linux-mipsn8.so.1 usr/bin/kiln-hello; do
 	[ -e "root/$f" ] || { echo "== $f: missing"; continue; }
 	echo "== $f"
