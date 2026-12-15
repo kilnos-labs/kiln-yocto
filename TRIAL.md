@@ -40,6 +40,12 @@ the build machine (the Tower): <build root>.
 | 2026-12-14 17:45 | parse only (2954 recipes, cold) | 45 s | ok |
 | 2026-12-14 17:46 | goal 1 qemuarm64 core-image-minimal, cold (empty sstate/downloads) | 3259 s | failed at task ~4000/4355: gawk-ptest QA (locales) |
 | 2026-12-14 19:12 | goal 2 x2600-smoke: kiln-hello, busybox, core-image-minimal (1650 of 3385 tasks reused, mostly -native) | 1646 s | **ok** first try |
+| 2026-12-14 19:42 | goal 3 Neptune: first run (stopped by patch-status QA) | 192 s | failed |
+| 2026-12-14 19:46 | goal 3 Neptune, `-k` (5687 tasks, 3165 reused from goals 1-2): kernel 7.3.4, Python, Klipper, Moonraker... | 1677 s | 3 QA failures (GitHub archives, kernel buildpaths) |
+| 2026-12-14 20:14 to 2026-12-15 01:17 | goal 3 fix rounds (each 88-188 s build + QEMU run) | see Problems | |
+| 2026-12-15 01:17 | goal 3 image, final (5778 tasks) | 100 s | **ok**, QEMU 21/21 |
+| 2026-12-15 01:18 | no-change rebuild | **20 s** (4 tasks run) | ok |
+| 2026-12-15 01:20 | one changed Kiln script (kiln-system S61klipper, one line) | **99 s** (35 tasks run) | ok |
 | 2026-12-14 18:41 | goal 1 rerun after the fix (4015 of 4355 tasks reused) | 1854 s | **ok**: Image + rootfs.ext4.zst |
 
 ## Disk use (scratch folders)
@@ -50,6 +56,7 @@ On disk (zfs, compressed) / apparent, after each run (runs.log):
 |---|---|---|---|---|---|
 | goal 1 failed run | 14G / 23G | 1.3G / 1.2G | 5.8G / 5.9G | 2.3M | 428M |
 | goal 2 done | 9.1G / 15G | 6.1G / 5.9G | 5.8G / 5.9G | 2.9M | 428M |
+| goal 3 done (2026-12-15 01:20) | 14G / 22G | 12G / 11G | 7.6G / 7.6G | 4.0M / 9.0M | 486M (2.9G apparent with QEMU disk) |
 | goal 1 done (rm_work) | 7.0G / 12G | 3.5G / 3.4G | 5.8G / 5.9G | 2.5M | 428M |
 
 ## Goal 2: X2600 compiler smoke test (2026-12-14)
@@ -80,6 +87,30 @@ qemu-user. scripts/x2600-check.sh output:
 3. kas without `.git` resolves paths from the kas file's folder: the rsync keeps `.git`.
 4. Wrynose renames: DISTRO_FEATURES_BACKFILL_CONSIDERED -> DISTRO_FEATURES_OPTED_OUT;
    defaultsetup.conf already includes no-static-libs/security_flags/uninative.
+6. Kiln patches have no Upstream-Status: patch-status QA demoted to a warning (kiln-patches).
+7. GitHub archive tarballs are rejected (src-uri-bad): klipper/moonraker fetched by git at the
+   same commits (Kiln's archive sha256 sums were checked by hand: all match).
+8. Kernel `/boot/config` held TMPDIR via CONFIG_EXTRA_FIRMWARE_DIR: firmware copied into the
+   source tree, relative path; linux-firmware bbappend stages only the AP6212 files.
+9. /boot empty: kernel-image/kernel-devicetree come via packagegroup-core-boot, which a Kiln
+   image doesn't use: added to IMAGE_INSTALL, KERNEL_IMAGETYPE_SYMLINK=1 (/boot/Image link).
+10. Read-only rootfs removes `shadow` after the postprocess; its prerm resets /usr/bin/passwd:
+    the passwd wrapper moved to IMAGE_PREPROCESS_COMMAND.
+11. BusyBox fragments ignored: BusyBox's kconfig keeps the first line of a symbol; the
+    fragment's symbols now replace the base config's lines (TIMEOUT, STAT, TASKSET, IONICE).
+12. SSH refused the key: OE's ROOT_HOME is /home/root; Kiln uses /root (distro ROOT_HOME).
+13. dropbear host keys: /etc/dropbear -> /var/run/dropbear as Buildroot's dropbear package.
+14. klippy died at import (`pty`): OE splits the stdlib; image takes python3-modules (all of it,
+    as Buildroot's python3).
+15. Moonraker died at import (`aiofiles`, imported by streaming-form-data): RDEPENDS added.
+16. Moonraker never answered on 127.0.0.1: lo was down. Buildroot's packages install
+    S-numbered scripts Kiln relies on (S40network `ifup -a`, S01syslogd, S02klogd, S02sysctl,
+    S01seedrng, S11modules, S49chronyd); OE's are named differently. Recipe
+    buildroot-initscripts installs Buildroot 2026.02.3's own copies. Also /etc/resolv.conf ->
+    ../run/resolv.conf and /etc/mtab links as Buildroot's skeleton.
+17. Kiln's two Buildroot post-build scripts (board/common, board/neptune4max) run unchanged
+    in ROOTFS_POSTPROCESS with a small shim (BR2_CONFIG with BR2_KILN_PRINTER, HOST_DIR/bin/python3,
+    BUILD_DIR with LICENCE.cypress): no change to them was needed.
 5. GLIBC_GENERATE_LOCALES = "en_US.UTF-8" broke gawk-ptest (needs en_US.ISO-8859-1):
    dropped; IMAGE_LINGUAS = "" keeps locales out of images anyway.
 
@@ -87,12 +118,26 @@ qemu-user. scripts/x2600-check.sh output:
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Image passes the builder's QEMU check (boots, Klipper host up, Moonraker answers) | open |
-| 2 | System squashfs within 10% of Buildroot's 55.7 MB | open |
-| 3 | Cold build; no-change rebuild < 5 min; one changed Kiln script < 5 min | open |
+| 1 | Image passes the builder's QEMU check (boots, Klipper host up, Moonraker answers) | **pass for boot 1** (21/21 checks of scripts/qemu-n4m-test.sh, a subset of Kiln's qemu-image-test.sh: no U-Boot, A/B, recovery, Wi-Fi/NM, nginx, display checks) |
+| 2 | System squashfs within 10% of Buildroot's 55.7 MB | **not comparable yet**: OE 50,286,592 B without NetworkManager, nginx, Fluidd, Mainsail, git, display_connector, ustreamer, MCU firmware, carried recovery; Buildroot measured 56,737,792 B (2026-12-13) and 66,809,856 B (2026-12-14 17:07) |
+| 3 | Cold build; no-change rebuild < 5 min; one changed Kiln script < 5 min | no-change **20 s**, one script **99 s** (pass); no clean cold Neptune build measured (goal 1 cold: 3259 + 1854 s for qemuarm64) |
 | 4 | Second machine with Tower sstate + hashserv: < 20 min, >= 90% setscene | not started |
-| 5 | SPDX SBOM and license manifest | open |
+| 5 | SPDX SBOM and license manifest | **pass**: image .spdx.json (deploy/spdx 245M) + license.manifest, package.manifest, image_license.manifest, by default |
 | 6 | X2600 smoke test (pass / blockers) | **pass** (C/glibc/BusyBox; Rust not tried) |
-| 7 | Hours logged | open |
+| 7 | Hours logged | session 2026-12-14 17:40 to 2026-12-15 01:25 (about 7.75 h wall clock, builds included) |
 
 ## Not done / remaining
+
+Goal 3 stopped at this milestone (image boots in QEMU, Klipper + Moonraker up). Left:
+- Packages of neptune4max_defconfig not in the image yet: NetworkManager (+dbus, nmcli),
+  nginx + Fluidd + Mainsail (Kiln packages), git/libcurl, display-connector (+python3-nextion,
+  watchdog, aiohttp), ustreamer, neptune4max-mcu-firmware (klipper_mcu: S55klipper-mcu loops
+  on "/usr/bin/klipper_mcu: not found"), iw/wpa config checks, numpy is in (via klipper).
+- Rootfs trims Buildroot gets from PYTHON3_PYC_ONLY (OE keeps .py + __pycache__).
+- U-Boot (wrapping board/neptune4max/uboot/build.sh with the rkbin PINS), eMMC image
+  (image/assemble.sh), recovery image, boot.scr, then the full qemu-image-test.sh (A/B switch,
+  fallback, recovery). meta-rockchip not used (nothing needed it so far).
+- .swu with meta-swupdate; criterion 4 (second machine with sstate mirror + hashserv).
+- Clean cold-build time for the Neptune image (this run reused goal 1-2 sstate).
+- X2600: Rust with OE's rustc, kernel 6.6, U-Boot/SPL; AD5X image.
+- device.toml -> MACHINE generator (machine conf written by hand).
