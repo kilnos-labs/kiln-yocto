@@ -47,6 +47,17 @@ the build machine (the Tower): <build root>.
 | 2026-12-15 01:18 | no-change rebuild | **20 s** (4 tasks run) | ok |
 | 2026-12-15 01:20 | one changed Kiln script (kiln-system S61klipper, one line) | **99 s** (35 tasks run) | ok |
 | 2026-12-14 18:41 | goal 1 rerun after the fix (4015 of 4355 tasks reused) | 1854 s | **ok**: Image + rootfs.ext4.zst |
+| 2026-12-15 | Neptune complete image (U-Boot, eMMC, recovery, 8122 tasks), no-change rebuild | **55 s** (0 tasks rerun) | ok |
+| 2026-12-15 | one changed Kiln script (kas/trial-onechange.yml: one comment line of S99neptune-boot-ok), first try | 258 s (67 tasks: kernel recompiled, 32) | ok; cause below |
+| 2026-12-15 | same, after scoping REPRODUCIBLE_TIMESTAMP_ROOTFS to the image recipes | **247 s** (25 tasks: neptune4max-system 5, image 13, recovery 10, eMMC 1) | ok |
+
+Why 247 s for one comment line: a new Kiln commit changes KILN_SRC's checkout, so bitbake
+reparses all 5956 recipes (55 s; the no-change run reuses the parse cache), then rebuilds both
+root filesystems because KILN_COMMIT/KILN_DATE_EPOCH are in their signatures (system do_rootfs
+61 s, recovery do_rootfs 32 s, eMMC assemble 18 s, image SBOM 15 s, squashfs/cpio 6 s each).
+The first try also recompiled the kernel: kernel.bbclass falls back to
+REPRODUCIBLE_TIMESTAMP_ROOTFS for KBUILD_BUILD_TIMESTAMP, and it was set distro-wide from the
+Kiln commit date. Now it is set only in the image recipes (same image output).
 
 ## Disk use (scratch folders)
 
