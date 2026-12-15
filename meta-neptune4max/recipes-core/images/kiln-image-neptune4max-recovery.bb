@@ -45,7 +45,7 @@ kiln_recovery_rootfs() {
 	rm -rf $shim && mkdir -p $shim
 	printf 'BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="%s"\n' "${KILN_KERNEL_VERSION}" > $shim/config
 	env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
-		TARGET_DIR=$R AD5X_VERSION=${KILN_VERSION} \
+		TARGET_DIR=$R AD5X_VERSION=${KILN_VERSION} KILN_DATE_EPOCH=${KILN_DATE_EPOCH} \
 		sh -e ${KILN_SRC}/buildroot/board/neptune4max-recovery/post-build.sh $R
 }
 
@@ -65,3 +65,6 @@ kiln_recovery_bundle() {
 	mkimage -l $OUT/uInitrd
 	(cd $OUT && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
 }
+
+# neptune-release (git describe, commit date in KILN_SRC): a new Kiln commit, a new recovery
+do_rootfs[vardeps] += "KILN_COMMIT KILN_DATE_EPOCH"

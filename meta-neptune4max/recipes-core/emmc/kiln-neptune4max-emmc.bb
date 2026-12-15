@@ -41,6 +41,7 @@ do_deploy() {
 	# The boot loader
 	cp -R $D_/bootloader $OUT/bootloader
 	env N4M_SYSTEM=$SYS N4M_RECOVERY=$REC N4M_WORK=$WORK N4M_OUT=$OUT \
+		SOURCE_DATE_EPOCH=${KILN_DATE_EPOCH} \
 		bash ${KILN_SRC}/buildroot/board/neptune4max/image/assemble.sh
 	rm -rf ${DEPLOYDIR}/neptune4max-out
 	cp -R $OUT ${DEPLOYDIR}/neptune4max-out
