@@ -491,6 +491,49 @@ mainboard firmware files). These are the Neptune's update files (no .swu on the 
 make_swu.sh is the AD5X's).
 
 
+## Package upgrades to Kiln's Buildroot versions (owner decision, 2026-12-15)
+
+Version recipes in meta-kiln, each based on Wrynose's own recipe, pinned with
+PREFERRED_VERSION in kiln.conf: dropbear 2025.89 -> 2026.91, OpenSSL 3.5.9 -> 3.6.2, nginx
+1.28.3 -> 1.30.2, curl 8.19.0 -> 8.20.0, libusb 1.0.29 -> 1.0.30, libcap 2.77 -> 2.78,
+ncurses 6.6 -> 6.6.20251231 (the parity table's only other older row; Klipper, Moonraker,
+display-connector and the MCU firmware are the same commits). Sources: Buildroot's .hash
+sha256s. Licence md5s checked (nginx LICENSE: copyright years only). Backports whose upstream
+commit is in the new release (checked with git merge-base against the release tag, not by
+reverse-applying) dropped: dropbear 5, curl 11, nginx 6, libcap 1, libusb 1. curl
+CVE-2026-8932/-8927/-9079/-9546-02/-92388-1 rebased onto 8.20.0.
+
+### Build rounds (bitbake -k; one fix batch per round)
+
+| Round | Wall | Failed | Cause | Why not caught in an earlier round |
+|---|---|---|---|---|
+| 1 | 1782 s | 4 tasks, one cause: curl do_patch (target, native, recovery x2), QA "Fuzz detected" | CVE-2026-11586 (lib/ws.c, fuzz 2) and CVE-2026-8925 (docs/INTERNALS.md, fuzz 1) | First round. My apply checks before the build used patch's default fuzz 2; OE fails on any fuzz. The other six packages and every task not behind curl built. Fix: both refreshed, whole series rechecked with -F0 |
+| 2 | 147 s | 4 tasks: curl do_configure, unknown option --without-librtmp | PACKAGECONFIG[rtmpdump] copied from Wrynose's 8.19.0 recipe; 8.20.0 dropped librtmp (OE's own 8.20.0 upgrade removed the line) | configure runs only after do_patch passes; -k can't get past a failed task of the same recipe. It could have been caught before round 1 by comparing with the upstream upgrade recipe; that comparison was done for all seven recipes after this round (no other missed change) |
+| 3 | 135 s | 4 tasks: curl do_compile, implicit declaration of Curl_auth_digest_cleanup in lib/url.c | My library-only CVE-2026-8927 rebase: upstream's url.c includes vauth/vauth.h from an earlier commit not in 8.20.0 | compile runs only after configure passes. Fix: the include added; then target and native curl compiled with make -k in the build container to collect any other errors in one pass: none |
+| 4 | 320 s | none: 8141 tasks | | 3 warnings, not from the upgrades: empty overlay folders (printer_data, root/.ssh) have no checksum |
+| 5 | running | | ncurses PV 6.6+20251231 gave packages "6.6+202512310+da68e51760" (the git fetcher appends 0+rev when PV has a '+'): renamed 6.6.20251231 (Buildroot's CPE form); and the test fixes below | cosmetic; seen in the round-4 manifest |
+
+### Test step after round 4 (12:09 local, 7474 s, rc=1): not a test of the image
+
+- What failed: QEMU never started. qemu-system-aarch64 from `bitbake build-sysroots` could
+  not load libepoxy.so.0: the sysroot components libepoxy-native, mesa-native,
+  mesa-tools-native and virglrenderer-native were empty. The image build doesn't depend on
+  qemu-system-native, so nothing rebuilt them, and build-sysroots stages only what is built.
+  How they were emptied is not proven: round 1's log has failed setscene tasks for native
+  recipes. serial.log stayed empty. Vendor-free check CLEAN (6068 files); boot-script test
+  0/19 checks passed; image test 16 passed / 100 failed (the 16 check things that need no boot
+  or test for absence).
+- Why 2 hours: the wrapper only checked that the tools are on PATH, not that they run. Kiln's
+  qemu-image-test.sh does not stop at the first failed boot. It runs every check, and each
+  waits up to its own limit (SSH and boot-state waits 300 s, in-check loops 90-150 s), so 100
+  checks with nothing booted added up to 7474 s.
+- Fixes (scripts/qemu-image-test.sh, fff10aa and d289c52): QEMU and mkimage must run
+  (`--version`/`-V`), otherwise exit 2 at once. The test step first builds
+  `qemu-system-native qemu-helper-native` (restores the missing components), then
+  build-sysroots. Kiln's test runs under `timeout 1800` (good runs: 809-862 s), prints when
+  the timeout stopped it, and the Kiln test itself is unchanged.
+
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
