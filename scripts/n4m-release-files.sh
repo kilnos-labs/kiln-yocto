@@ -14,7 +14,7 @@ T=/scratch/tmp/kiln
 export PATH=$T/sysroots/x86_64/usr/bin:$T/sysroots/x86_64/usr/sbin:$T/sysroots/x86_64/bin:$PATH
 OUT=${1:-$T/deploy/images/neptune4max/neptune4max-out}
 DIST=${2:-/scratch/work/n4m-release}
-KILN=/kiln
+KILN=/scratch/work/kiln-os
 die() { echo "n4m-release-files: $*" >&2; exit 1; }
 
 N4M_SQ=$OUT/neptune4max-system.squashfs

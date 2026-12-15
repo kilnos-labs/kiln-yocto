@@ -23,10 +23,10 @@ ls -l "$OUT" "$OUT/bootloader/test"
 rc=0
 if [ "${SKIP_PRE:-}" != 1 ]; then
 	echo "=== check_vendor_free.sh --no-stock neptune4max-system.squashfs"
-	bash /kiln/tools/check_vendor_free.sh --no-stock -q "$OUT/neptune4max-system.squashfs" || rc=1
+	bash /scratch/work/kiln-os/tools/check_vendor_free.sh --no-stock -q "$OUT/neptune4max-system.squashfs" || rc=1
 	echo "=== test_neptune_bootscript.sh"
-	bash /kiln/tools/test_neptune_bootscript.sh "$OUT/bootloader/test/u-boot-qemu.bin" "$(command -v mkimage)" || rc=1
+	bash /scratch/work/kiln-os/tools/test_neptune_bootscript.sh "$OUT/bootloader/test/u-boot-qemu.bin" "$(command -v mkimage)" || rc=1
 fi
 echo "=== qemu-image-test.sh"
-bash /kiln/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT" || rc=1
+bash /scratch/work/kiln-os/buildroot/board/neptune4max/test/qemu-image-test.sh "$OUT" || rc=1
 exit $rc

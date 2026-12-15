@@ -11,10 +11,19 @@ KAS_IMAGE=ghcr.io/siemens/kas/kas@sha256:4b210b0be3c887875973c4f4c35470b4ecf3edd
 ROOT=/mnt/scratch/kiln-yocto
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
-# The Kiln OS sources the recipes read (KILN_SRC=/kiln): a git archive of one
-# commit of the Kiln tree, mounted read-only
+# The Kiln OS tree: kas checks it out (repo kiln-os in kas/common.yml, one
+# pinned commit) from a bare mirror on the scratch pool, file:// only (no
+# Gitea, no credentials in builds). A commit the mirror lacks is brought from
+# the local Kiln tree as a git bundle (KILN_REF and the version tags it
+# reaches), fetched into the mirror on the Tower
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
-KILN_COMMIT=${KILN_COMMIT:-41dcfdac1ef815b94ea23a27451ba37b0482efe1}
+KILN_REF=${KILN_REF:-n4m-merged}
+KILN_COMMIT=$(sed -n '/^  kiln-os:/,/^  [a-z]/s/^    commit: *//p' "$(cd "$(dirname "$0")/.." && pwd)/kas/common.yml")
+[ -n "$KILN_COMMIT" ] || { echo "tower-build: no kiln-os commit in kas/common.yml" >&2; exit 1; }
+MIRROR=/mnt/scratch/kiln-yocto/kiln-mirror/kiln-os.git
+# Source mirror (keepers, storage pool): read-only in builds; KILN_MIRROR_MODE=rw
+# for the run that fills it
+SRCMIRROR=/mnt/storage/kiln-yocto/downloads-mirror
 # Docker network: kiln-yocto (the hash server, and the internet for fetches);
 # kiln-yocto-offline is internal (the hash server only, no route out)
 NET=${KILN_YOCTO_NET:-kiln-yocto}
@@ -42,24 +51,32 @@ wait_idle() {
 wait_idle
 
 rsync -a --delete --exclude 'scratch*/' "$HERE/" "unraid:$ROOT/src/"
-if ! ssh unraid test -d "$ROOT/kiln-src/$KILN_COMMIT"; then
-	git -C "$KILN_TREE" archive --format=tar "$KILN_COMMIT" |
-		ssh unraid "mkdir -p $ROOT/kiln-src/$KILN_COMMIT.tmp && tar -x -C $ROOT/kiln-src/$KILN_COMMIT.tmp && mv $ROOT/kiln-src/$KILN_COMMIT.tmp $ROOT/kiln-src/$KILN_COMMIT"
+if ! ssh unraid "git --git-dir=$MIRROR cat-file -e $KILN_COMMIT^{commit}" 2>/dev/null; then
+	git -C "$KILN_TREE" merge-base --is-ancestor "$KILN_COMMIT" "$KILN_REF" ||
+		{ echo "tower-build: $KILN_COMMIT is not on $KILN_REF of $KILN_TREE" >&2; exit 1; }
+	b=$(mktemp -d)/kiln.bundle
+	git -C "$KILN_TREE" bundle create "$b" "$KILN_REF" \
+		$(git -C "$KILN_TREE" tag --merged "$KILN_REF" | sed 's#^#refs/tags/#') 2>/dev/null
+	scp -q "$b" unraid:/mnt/scratch/kiln-yocto/kiln.bundle
+	rm -rf "$(dirname "$b")"
+	ssh unraid "set -e; [ -d $MIRROR ] || git init -q --bare $MIRROR
+		git --git-dir=$MIRROR fetch -q /mnt/scratch/kiln-yocto/kiln.bundle '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+		rm /mnt/scratch/kiln-yocto/kiln.bundle; chown -R 1000:100 $MIRROR
+		git --git-dir=$MIRROR cat-file -e $KILN_COMMIT^{commit}"
 fi
-
-ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q ." ||
+ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q . && mkdir -p $SRCMIRROR" ||
 	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }
 
 wait_idle
-ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$@")" <<'EOF'
+ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$SRCMIRROR:/mirror:${KILN_MIRROR_MODE:-ro}" "$@")" <<'EOF'
 set -uo pipefail
-NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5; shift 5
+NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6; shift 6
 mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
 start=$(date +%s)
 echo "$(date -Is) START kiln=$KC net=$NET $*" >> "$ROOT/runs.log"
 docker run --rm --name "$NAME" --user root --network "$NET" \
-	-e KILN_COMMIT="$KC" -e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
-	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$ROOT/kiln-src/$KC:/kiln:ro" -w /repo \
+	-e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
+	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$SM" -w /repo \
 	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
 rc=$?
 end=$(date +%s)

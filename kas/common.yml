@@ -5,12 +5,17 @@ header:
 # every layer pinned to a commit.
 distro: kiln
 
-# The Kiln commit the exported tree (/kiln, no .git) is, from
-# scripts/tower-build.sh: kiln-version's COMMIT= (board/common/post-build.sh)
-env:
-  KILN_COMMIT: "unknown"
-
 repos:
+  # The Kiln OS tree the recipes read (KILN_SRC): one commit, checked out by
+  # kas from the bare mirror on the scratch pool (file://, no credentials;
+  # scripts/tower-build.sh brings a missing commit into it). Not a layer
+  kiln-os:
+    url: "file:///scratch/kiln-mirror/kiln-os.git"
+    branch: n4m-merged
+    commit: 0aa75ff0dd351f9ae845004b8a9758cdfed0dde6
+    layers:
+      .: disabled
+
   kiln-yocto:
     layers:
       meta-kiln:
@@ -66,5 +71,10 @@ local_conf_header:
     # builds, and the file-list compare with Buildroot
     BUILDHISTORY_COMMIT = "1"
     CONF_VERSION = "2"
-    # Kiln OS sources (scripts/tower-build.sh mounts one commit here)
-    KILN_SRC = "/kiln"
+    # Kiln OS sources: the kas checkout of repo kiln-os
+    KILN_SRC = "/scratch/work/kiln-os"
+    # Offline-capable: every git source also as a tarball in DL_DIR, and the
+    # source mirror (storage pool, mounted at /mirror) tried before upstream
+    BB_GENERATE_MIRROR_TARBALLS = "1"
+    INHERIT += "own-mirrors"
+    SOURCE_MIRROR_URL = "file:///mirror/"
