@@ -9,7 +9,9 @@ machine: neptune4max
 target: kiln-neptune4max-emmc
 
 local_conf_header:
-  neptune4max: |
+  # kas writes the sections in key order: 10-tower (common), 20-<machine>,
+  # then the overlays' 90-*/91-*, so an overlay's TMPDIR/DL_DIR wins
+  20-neptune4max: |
     BBMULTICONFIG = "recovery"
     KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-recovery"
     # Rockchip's rkbin binaries in the Neptune's U-Boot (u-boot-kiln-neptune4max,
