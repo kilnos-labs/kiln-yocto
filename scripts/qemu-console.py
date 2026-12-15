@@ -56,6 +56,6 @@ send("root")
 time.sleep(3)
 for c in cmds:
     buf = b""
-    send(c + "; echo __DONE__")
+    send(c + "; echo __DO''NE__")
     read_until(b"__DONE__\r\n", 120)
     print(buf.decode(errors="replace"))
