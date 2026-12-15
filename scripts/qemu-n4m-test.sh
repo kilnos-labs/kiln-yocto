@@ -68,6 +68,7 @@ QPID=$!
 if [ -n "${CONSOLE_CMDS:-}" ]; then	# debug: log in on the console and run commands
 	sleep 1
 	eval "python3 /repo/scripts/qemu-console.py $W/console.sock serial.log $CONSOLE_CMDS"
+	[ -n "${SSH_DEBUG:-}" ] && "${SSH[@]/-o LogLevel=ERROR/-v}" -v true 2>&1 | tail -25
 	cp serial.log /scratch/work/qemu-n4m-serial.log; exit 0
 fi
 check "kernel started the preinit" wait_log "neptune: " 240
