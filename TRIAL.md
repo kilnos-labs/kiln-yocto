@@ -527,7 +527,7 @@ CVE-2026-8932/-8927/-9079/-9546-02/-92388-1 rebased onto 8.20.0.
 | 2 | 147 s | 4 tasks: curl do_configure, unknown option --without-librtmp | PACKAGECONFIG[rtmpdump] copied from Wrynose's 8.19.0 recipe; 8.20.0 dropped librtmp (OE's own 8.20.0 upgrade removed the line) | configure runs only after do_patch passes; -k can't get past a failed task of the same recipe. It could have been caught before round 1 by comparing with the upstream upgrade recipe; that comparison was done for all seven recipes after this round (no other missed change) |
 | 3 | 135 s | 4 tasks: curl do_compile, implicit declaration of Curl_auth_digest_cleanup in lib/url.c | My library-only CVE-2026-8927 rebase: upstream's url.c includes vauth/vauth.h from an earlier commit not in 8.20.0 | compile runs only after configure passes. Fix: the include added; then target and native curl compiled with make -k in the build container to collect any other errors in one pass: none |
 | 4 | 320 s | none: 8141 tasks | | 3 warnings, not from the upgrades: empty overlay folders (printer_data, root/.ssh) have no checksum |
-| 5 | running | | ncurses PV 6.6+20251231 gave packages "6.6+202512310+da68e51760" (the git fetcher appends 0+rev when PV has a '+'): renamed 6.6.20251231 (Buildroot's CPE form); and the test fixes below | cosmetic; seen in the round-4 manifest |
+| 5 | 1706 s | none: 8141 tasks | ncurses PV 6.6+20251231 gave packages "6.6+202512310+da68e51760" (the git fetcher appends 0+rev when PV has a '+'): renamed 6.6.20251231 (Buildroot's CPE form); and the test fixes below | cosmetic; seen in the round-4 manifest |
 
 ### Test step after round 4 (12:09 local, 7474 s, rc=1): not a test of the image
 
@@ -548,6 +548,22 @@ CVE-2026-8932/-8927/-9079/-9546-02/-92388-1 rebased onto 8.20.0.
   `qemu-system-native qemu-helper-native` (restores the missing components), then
   build-sysroots. Kiln's test runs under `timeout 1800` (good runs: 809-862 s), prints when
   the timeout stopped it, and the Kiln test itself is unchanged.
+
+### Tests after round 5 (Kiln 0aa75ff0, upgraded packages)
+
+- t10 (2196 s with natives + build-sysroots): QEMU natives restored and run. Vendor-free
+  CLEAN (6068), boot script 19/19, image test 99 passed / 7 failed, then stopped by the
+  1800 s timeout in the carried-recovery section. The 7: display_connector (known, fails
+  on Buildroot too), and six that all come from Kiln's neptune-bootstate mount race
+  (Milestone A finding 4, now proven): slot b never confirmed, so "slot b confirmed",
+  "printer stack confirmed the update" and four carried-recovery checks failed. Not from the
+  upgrades: Python's hashlib/ssl load on the image (OpenSSL 3.6.2), and a QEMU run of the
+  same image without the test's polling confirmed slot b in 4 s.
+- t11 (same image, test only, 808 s): vendor-free CLEAN (6068), boot script 19/19,
+  **image test 117 passed / 1 failed** (display_connector only): the same as before the
+  upgrades and as Buildroot.
+- The Kiln fix for the race (78cf80d5: flock around neptune-bootstate's read-modify-write)
+  is the next build's Kiln commit; its test needs no workaround in the test.
 
 
 ## Success criteria (study section 7)
