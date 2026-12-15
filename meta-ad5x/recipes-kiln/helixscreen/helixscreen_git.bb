@@ -25,7 +25,10 @@ inherit kiln-patches python3native pkgconfig
 
 # helixscreen.mk's HELIXSCREEN_DEPENDENCIES (host-pkgconf: pkgconfig.bbclass)
 DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-native \
-	libtool-native bison-native flex-native"
+	libtool-native bison-native flex-native coreutils-native"
+# Host tools the Makefile calls that OE's HOSTTOOLS leaves out: cksum (the
+# patch stamps in mk/patches.mk), from coreutils-native. git (its own
+# submodule patches), nproc, find, sed, tar are HOSTTOOLS
 
 HELIX_PRINTER_DEFINE = "${@'HELIX_KILN_' + (d.getVar('KILN_PRINTER') or '').upper()}"
 # HELIXSCREEN_CFLAGS, plus OE's prefix maps (no build paths in the binary's
@@ -58,10 +61,17 @@ EXTRA_OEMAKE = " \
 	SPDLOG_SYSTEM_HEADER_PATHS= \
 	SKIP_OPTIONAL_DEPS=1 \
 	NO_COLOR=1 \
+	CCACHE= \
 	PYTHON=python3 \
 "
 
-do_configure[noexec] = "1"
+# libnl's configure, made here with OE's autotools: the Makefile's own
+# autogen.sh call puts the build machine's /usr/bin first in PATH (mk/deps.mk
+# libnl-build) and only runs when lib/libnl has no configure yet
+do_configure() {
+	(cd ${S}/lib/libnl && ./autogen.sh)
+	[ -x ${S}/lib/libnl/configure ] || bbfatal "libnl: autogen.sh made no configure"
+}
 
 do_compile() {
 	# The Makefile calls $(CROSS_COMPILE)gcc itself, as Buildroot's

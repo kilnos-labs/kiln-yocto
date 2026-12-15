@@ -125,10 +125,10 @@ python do_kiln_check_slot() {
     bb.note("kiln: system image %d bytes of %s (slot)" % (n, limit))
 }
 # After the image task of KILN_SLOT_FSTYPE (do_image_squashfs_zst,
-# do_image_squashfs_lzo, ...)
-addtask kiln_check_slot before do_image_complete
+# do_image_squashfs_lzo, ...), only when the machine sets a slot size
 python () {
     fstype = d.getVar('KILN_SLOT_FSTYPE')
     if d.getVar('KILN_SLOT_MAX_BYTES') and fstype:
-        d.appendVarFlag('do_kiln_check_slot', 'deps', ['do_image_' + fstype.replace('-', '_')])
+        bb.build.addtask('do_kiln_check_slot', 'do_image_complete',
+                         'do_image_' + fstype.replace('-', '_'), d)
 }
