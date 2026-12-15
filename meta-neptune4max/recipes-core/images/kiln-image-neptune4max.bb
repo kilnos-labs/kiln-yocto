@@ -64,3 +64,8 @@ kiln_recovery_shim() {
 	cp -R ${KILN_RECOVERY_TMPDIR}/deploy/images/${MACHINE}/neptune-recovery \
 		${WORKDIR}/kiln-recovery-shim/images/neptune-recovery
 }
+
+# The boot loader and mainboard firmware that go on the same eMMC image
+# (kiln-neptune4max-emmc): their licences in this image's
+# image_license.manifest (license_image lists deployed dependencies)
+do_image_complete[depends] += "u-boot-kiln-neptune4max:do_deploy neptune4max-mcu-firmware:do_deploy"

@@ -3,8 +3,17 @@ DESCRIPTION = "U-Boot 2026.04 + Armbian's MKS-PI patches + Kiln's patches and \
 neptune.config/neptune.env: the eMMC build (0x00200000), the chainload build \
 (0x00800000) and the QEMU test build; then idbloader.img, uboot.img and trust.img \
 with the pinned rkbin files, checked against the printers' sha256 (PINS)."
-LICENSE = "GPL-2.0-or-later"
-LIC_FILES_CHKSUM = "file://Licenses/README;md5=2ca5f2c35c8cc335f0a19756634782f1"
+# U-Boot: GPL-2.0-or-later. The rkbin files (DDR init, miniloader, BL31 and
+# the two packing tools) are Rockchip binaries: "Proprietary", the licence
+# text of the rkbin repository. The pinned rkbin commits (2017-2019) have no
+# licence file; rkbin added LICENSE in 2023 (b4558da) for the repository's
+# binaries, taken here at its latest revision cfa41e40 (2026-06-10)
+LICENSE = "GPL-2.0-or-later & Proprietary"
+LIC_FILES_CHKSUM = "file://Licenses/README;md5=2ca5f2c35c8cc335f0a19756634782f1 \
+	file://../rkbin/rkbin-cfa41e40-LICENSE;md5=e1d83c54b4e0b5e550769dd04f092f6c"
+NO_GENERIC_LICENSE[Proprietary] = "../rkbin/rkbin-cfa41e40-LICENSE"
+# Accepted only where a build needs it (kas/neptune4max.yml LICENSE_FLAGS_ACCEPTED)
+LICENSE_FLAGS = "rockchip-rkbin"
 # board/neptune4max/PINS
 SRC_URI = "https://sources.buildroot.net/uboot/u-boot-${PV}.tar.bz2;name=uboot \
 	https://raw.githubusercontent.com/rockchip-linux/rkbin/533f07f3878bbc080da69d4db55afbf9dfe0b0c4/bin/rk33/rk3328_ddr_333MHz_v1.16.bin;name=ddr;subdir=rkbin;unpack=0 \
@@ -12,6 +21,7 @@ SRC_URI = "https://sources.buildroot.net/uboot/u-boot-${PV}.tar.bz2;name=uboot \
 	https://raw.githubusercontent.com/rockchip-linux/rkbin/9ec911a392138dd49402bf78fe068be477943a04/bin/rk33/rk322xh_bl31_v1.44.elf;name=bl31;subdir=rkbin;unpack=0 \
 	https://raw.githubusercontent.com/rockchip-linux/rkbin/533f07f3878bbc080da69d4db55afbf9dfe0b0c4/tools/loaderimage;name=loaderimage;subdir=rkbin;unpack=0;downloadfilename=rkbin-533f07f3-loaderimage \
 	https://raw.githubusercontent.com/rockchip-linux/rkbin/533f07f3878bbc080da69d4db55afbf9dfe0b0c4/tools/trust_merger;name=trustmerger;subdir=rkbin;unpack=0;downloadfilename=rkbin-533f07f3-trust_merger \
+	https://raw.githubusercontent.com/rockchip-linux/rkbin/cfa41e402e7f5dcd41d06f0394de50d4357ad16a/LICENSE;name=rkbinlicense;subdir=rkbin;unpack=0;downloadfilename=rkbin-cfa41e40-LICENSE \
 	file://neptune4max/uboot/;subdir=kiln \
 	file://neptune4max/PINS;subdir=kiln"
 SRC_URI[uboot.sha256sum] = "ac7c04b8b7004923b00a4e5d6699c5df4d21233bac9fda690d8cfbc209fff2fd"
@@ -19,6 +29,7 @@ SRC_URI[ddr.sha256sum] = "98719e046cc8f33ca31ce93a569dc3d4ee16498df76f9e1f3d18c2
 SRC_URI[miniloader.sha256sum] = "b0c22fd22726905b64004b350d2e664e3f15aef2c27c1a88f0a6125228e4139d"
 SRC_URI[bl31.sha256sum] = "4d8869f4d6ee9baeb65120b459fa5fca81a2a15d9b12357a85fb3c3180aec622"
 SRC_URI[loaderimage.sha256sum] = "bcb8cb9e1b4d21289b9c00897940926410f2dbaa6a73d696051e801db1679a53"
+SRC_URI[rkbinlicense.sha256sum] = "1b3cfbd212ef0e645b34aa6beee07343ce954a4f512338f12317ab297a9c9829"
 SRC_URI[trustmerger.sha256sum] = "30fdf4aa715b1bedb8d0e0a84c6024366c4f655b934ef514166be7380ad483f1"
 FILESEXTRAPATHS:prepend := "${KILN_SRC}/buildroot/board:"
 S = "${UNPACKDIR}/u-boot-${PV}"

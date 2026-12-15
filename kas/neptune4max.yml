@@ -12,3 +12,6 @@ local_conf_header:
   neptune4max: |
     BBMULTICONFIG = "recovery"
     KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-recovery"
+    # Rockchip's rkbin binaries in the Neptune's U-Boot (u-boot-kiln-neptune4max,
+    # LICENSE "GPL-2.0-or-later & Proprietary"): accepted for this printer only
+    LICENSE_FLAGS_ACCEPTED += "rockchip-rkbin"
