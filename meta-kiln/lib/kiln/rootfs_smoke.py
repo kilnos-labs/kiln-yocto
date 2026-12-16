@@ -92,7 +92,10 @@ def _resolve_cmd(root, word):
 
 
 def _run(qemu, root, args, env=None):
-    cmd = [qemu, "-L", root]
+    # under pseudo (the build's smoke task) qemu itself keeps libpseudo;
+    # the target's programs mustn't get it (an x86-64 library: the target
+    # loader warns on stderr)
+    cmd = [qemu, "-L", root, "-U", "LD_PRELOAD"]
     for k, v in (env or {}).items():
         cmd += ["-E", "%s=%s" % (k, v)]
     try:
