@@ -605,6 +605,7 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 6 | 7d21a99 | 1821 s | 7226 | 0 | clean. After it: build-sysroots ok; ad5x-release-files.sh stops at "zip not installed in this container" (zip is in the native sysroot, not in the kas image); Kiln's binfmt.sh registered qemu-mipsel (owner-approved); ad5x-test.sh stops at "bwrap not installed"; bwrap installed by hand in a throwaway container cannot create namespaces (Kiln's builders run --privileged) |
 | 7 | 3cbd043, df03977, mainline in KILN_AD5X_KERNEL_PACKAGES | 27 s | parse | parse | K: linux-kiln-ad5x-mainline_7.3.4.bb does not parse: NotImplementedError('$((') on `top=$(( ($1 & 0x1fffffff) + $2 ))`. bitbake's shell parser (pysh) has no arithmetic expansion at all; no oe-core class uses it. Fixed in ca85cfe; scripts/shcheck.py now checks every shell function before a round |
 | 7b | the same, mainline recipe masked (kas/mask-mainline.yml, since dropped) | 733 s | 7226 | 0 | clean. Release files made and vendor-free. ad5x-test.sh stops at its binfmt check: binfmt_misc is not mounted inside the container and runc refuses a bind under /proc; Kiln's tools/qemu_stock.sh reads /proc/sys/fs/binfmt_misc/qemu-mipsel itself and runs bwrap with --proc /proc, which Docker's masked /proc refuses with the owner's seccomp/AppArmor opt-out. Stopped there as the owner asked |
+| 8 | ca85cfe, mask dropped; shcheck 0/114 before | 488 s | 7253 | 0 | clean; release files made, check_vendor_free CLEAN (system 5935 files, recovery 241, kit 12) |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
@@ -635,6 +636,28 @@ Biggest common deltas: wpa_supplicant +2,275,820, libsqlite3 +477,012, NetworkMa
 +327,648, libjpeg +276,804, helix-screen -481,988; busybox, ip, dropbear, mke2fs, fsck.ext*,
 mkfs.ext* differ by alternatives (real file under another name). The Rust binaries are the
 round 3 sizes. Recovery: 565 in both, 68 only in Buildroot, 55 only in Yocto.
+
+### Round 8 images, release files and Kiln's tests (measured)
+
+System squashfs with both kernels 95,055,872 B: 9,801,728 B under the 104,857,600 B slot,
+Buildroot 93,974,528 (+1,081,344, +1.2%). Mainline xImage 5,664,384 B (Buildroot 5,551,568:
++112,816). Recovery 8,540,160 B. sqdiff.py system: 6544 in both, 294 only in Buildroot
+(5,371,898 B), 242 only in Yocto (6,555,884 B). Release files: update.swu 95,064,576 B,
+update.zip 95,056,710, install.zip 105,559,375, rescue.zip 307,782.
+
+Tests (owner: in kiln-testbuild, privileged, idle check + its /work/.autobuild.lock held;
+folder <test builder>/yocto-tests/r8, Kiln bc5d2d63 from the local mirror, the
+round 8 outputs copied in; only logs kept). scripts/ad5x-test.sh, 1307 s:
+
+| Step | Yocto r8 | Buildroot rc5 (run 20261214-145921) |
+|---|---|---|
+| image | FAIL: test_image.sh "network: /usr/share/dbus-1/system.d/wpa_supplicant.conf missing" (Yocto puts it in /etc/dbus-1/system.d); test_fb_show, test_boot_logo, test_progress, test_recovery_pins not reached (&& chain) | ok |
+| moonraker | PASS | ok |
+| moonraker-py | FAIL: test_moonraker_dbus 29/29 passed, test_moonraker_readonly skipped (root), test_moonraker_metadata: Kiln's patch 0001 does not apply. The test wants the unpatched tarball (buildroot/dl/moonraker/), falls back to an already-patched build tree; the test setup, not the image. First run also hit quilt's dangling patches/ links in the copied source (my copy; rerun without them) | ok (moonraker-dbus, -readonly, -metadata) |
+| wizard | PASS | ok |
+| mcu | PASS | ok |
+| recovery | PASS | ok |
+| root-password-images | PASS | ok |
 
 ### Round 7b images and release files (measured; mainline kernel masked)
 
