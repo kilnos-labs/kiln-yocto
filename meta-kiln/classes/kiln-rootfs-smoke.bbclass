@@ -24,6 +24,8 @@ KILN_SMOKE_OPTIONAL = "taskset"
 do_kiln_rootfs_smoke[depends] += "qemu-native:do_populate_sysroot"
 do_kiln_rootfs_smoke[prefuncs] += "extend_recipe_sysroot"
 do_kiln_rootfs_smoke[vardeps] += "KILN_SMOKE_OPTIONAL"
+# the check itself is a lib module (not in the signature by itself)
+do_kiln_rootfs_smoke[file-checksums] += "${KILN_META_DIR}/lib/kiln/rootfs_smoke.py:True"
 python do_kiln_rootfs_smoke() {
     import kiln.rootfs_smoke
     root = d.getVar("IMAGE_ROOTFS")
