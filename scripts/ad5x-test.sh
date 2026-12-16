@@ -105,7 +105,9 @@ case " $STEPS " in *" moonraker-py "*) moonraker_tarball || die "can't make Moon
 # make_install_screens.py) and qemu-mipsel (test_progress.sh's image-BusyBox
 # shell; qemu picks the P5600 CPU from the NaN2008 ELF flag)
 NS=$T/sysroots/x86_64/usr/bin
-[ -x "$NS/unsquashfs" ] && mkdir -p "$O/host/bin" && ln -s "$NS/unsquashfs" "$O/host/bin/unsquashfs"
+# (else this machine's, when it has one: a test round's copy without the sysroot)
+US_=$NS/unsquashfs; [ -x "$US_" ] || US_=$(command -v unsquashfs || true)
+[ -n "$US_" ] && mkdir -p "$O/host/bin" && ln -s "$US_" "$O/host/bin/unsquashfs"
 NB=$W/native-bin
 mkdir -p "$NB"
 command -v qemu-mipsel-static > /dev/null || command -v qemu-mipsel > /dev/null ||
