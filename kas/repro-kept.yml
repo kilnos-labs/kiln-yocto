@@ -1,0 +1,12 @@
+header:
+  version: 23
+
+# Reproducibility proof (round 10): empty TMPDIRs at another path than the
+# normal build's, sstate and the hash server kept, the kernels' workdirs kept
+# (for -C compile and cmp). An overlay: kas/<machine>.yml:kas/repro-kept.yml.
+# Outputs kept until the owner says otherwise; then delete /scratch/tmp/repro2*
+local_conf_header:
+  93-repro-kept: |
+    TMPDIR = "/scratch/tmp/repro2"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/repro2-recovery"
+    RM_WORK_EXCLUDE += "linux-kiln-x2600 linux-kiln-ad5x-mainline linux-kiln-neptune4max"
