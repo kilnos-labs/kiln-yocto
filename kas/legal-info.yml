@@ -1,0 +1,24 @@
+header:
+  version: 23
+
+# Licences and source code of a release (kas/ad5x.yml:kas/legal-info.yml,
+# kas/neptune4max.yml:kas/legal-info.yml): OE's archiver keeps every target
+# recipe's original source (tarballs, git trees as tarballs, local files)
+# and its patches with their series, in DEPLOY_DIR/sources (all TMPDIRs,
+# the recovery multiconfigs too); classes/kiln-legal.bbclass adds what
+# Buildroot's legal-info lists (licence, version, source site, the patch
+# check) per recipe. scripts/legal-info.py makes the release's
+# kiln-os-VERSION-licenses.tar.gz (Buildroot's legal-info layout) and
+# sources/src-PN-PV-yocto.tar from them. The images are the same with or
+# without it (TRIAL.md, "Licences and sources").
+local_conf_header:
+  legal-info: |
+    INHERIT += "archiver kiln-legal"
+    ARCHIVER_MODE[src] = "original"
+    # target recipes only (the archiver's default also takes native,
+    # cross and SDK recipes); every licence but closed and proprietary
+    # ones (Buildroot's legal-info keeps every package's source, not only
+    # copyleft ones)
+    COPYLEFT_RECIPE_TYPES = "target"
+    COPYLEFT_LICENSE_INCLUDE = "*"
+    COPYLEFT_LICENSE_EXCLUDE = "CLOSED Proprietary"

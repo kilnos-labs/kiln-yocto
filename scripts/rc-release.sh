@@ -1,0 +1,133 @@
+#!/bin/bash
+# A Kiln OS release, staged from the Yocto build the way Kiln's builder
+# stages one (tools/autobuild.sh stage_release): Kiln's own
+# tools/release.sh VERSION --public --no-build --neptune4max --dry-run
+# [--pre], unchanged, in a clean checkout of the pinned Kiln commit, on
+# a Buildroot-shaped folder of links to the Yocto images; then the
+# licences file and the source archives (scripts/legal-info.py, from OE's
+# archiver: kas/legal-info.yml) and manifest.txt. Nothing is tagged,
+# pushed or uploaded; the stage is published by Kiln's usual publish step.
+# Runs inside the kas container (scripts/tower-build.sh shell ...) after
+#   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
+#   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
+# both with kas/legal-info.yml and the release's kas file, and
+#   bitbake build-sysroots -c build_native_sysroot
+#   rc-release.sh VERSION OUTDIR
+# Env: KILN_COMMIT (40 hex, the pinned commit), GITHUB_REPO (manifest
+# github=), BRANCH (manifest branch=, default master), RUN (manifest
+# run=), LOGS (manifest logs=), BUILD_CONFIG (the builds' "Build
+# Configuration" blocks, yocto-build.txt in the licences file).
+set -euo pipefail
+V=$1
+OUT=$2
+T=/scratch/tmp/kiln
+TR=/scratch/tmp/kiln-ad5x-recovery
+TRN=/scratch/tmp/kiln-recovery
+MIRROR=/scratch/kiln-mirror/kiln-os.git
+HERE=$(dirname "$(realpath "$0")")
+: "${KILN_COMMIT:?}" "${GITHUB_REPO:?}"
+BRANCH=${BRANCH:-master}
+RUN=${RUN:-yocto-$V}
+LOGS=${LOGS:-$OUT.logs}
+die() { echo "rc-release: $*" >&2; exit 1; }
+[[ $KILN_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "KILN_COMMIT must be 40 hex digits"
+
+NS=$T/sysroots/x86_64
+[ -x "$NS/usr/bin/python3-native/python3" ] && [ -x "$NS/usr/bin/unsquashfs" ] ||
+	die "no native sysroot in $NS (bitbake build-sysroots -c build_native_sysroot)"
+MAIN=$T/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo
+RECD=$TR/deploy/images/ad5x/ad5x-recovery
+N4M_OUT=$T/deploy/images/neptune4max/neptune4max-out
+[ -f "$MAIN" ] && [ -f "$RECD/rootfs.squashfs" ] || die "no AD5X images (build kiln-image-ad5x first)"
+[ -f "$N4M_OUT/neptune4max-system.squashfs" ] || die "no $N4M_OUT (build kiln-neptune4max-emmc first)"
+
+W=$(mktemp -d "${TMPDIR:-/tmp}/rc-release.XXXXXX")
+trap 'rm -rf "$W"' EXIT
+mkdir -p "$LOGS"
+# A clean checkout of the pinned commit, with the tags (release.sh's PREV)
+git -c safe.directory='*' clone -q --no-checkout "$MIRROR" "$W/kiln"
+R=$W/kiln
+git -C "$R" -c advice.detachedHead=false checkout -q "$KILN_COMMIT"
+git -C "$R" switch -q -c "$BRANCH"	# release.sh names the branch in messages only
+echo "rc-release: Kiln $(git -C "$R" rev-parse --short=12 HEAD), previous release $(git -C "$R" describe --tags --abbrev=0 --match 'v[0-9]*')"
+
+# Buildroot's output folders, as links to the Yocto images
+mkdir -p "$R/buildroot/output/images" "$R/buildroot/output/host/bin" \
+	"$R/buildroot/output-recovery/images" "$R/buildroot/output-neptune4max-image"
+ln -s "$MAIN" "$R/buildroot/output/images/rootfs.squashfs"
+ln -s "$RECD/rootfs.squashfs" "$R/buildroot/output-recovery/images/rootfs.squashfs"
+ln -s "$RECD/bootloader" "$R/buildroot/output-recovery/images/bootloader"
+ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
+ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
+
+# Tools: as scripts/ad5x-release-files.sh (the native python3 with Pillow,
+# Noto Sans from the build for make_install_screens.py)
+mkdir -p "$W/bin"
+ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$W/bin/"
+FONTS=$NS/usr/share/kiln-fonts-noto
+[ -f "$FONTS/NotoSans-Regular.ttf" ] || die "no $FONTS"
+cat > "$W/bin/python3" <<EOF
+#!/bin/sh
+case "\${1:-}" in
+*/make_install_screens.py)
+	exec "$NS/usr/bin/python3-native/python3" -c '
+import runpy, sys
+sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
+import make_logo
+make_logo.FONTS = "$FONTS"
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")' "\$@" ;;
+esac
+exec "$NS/usr/bin/python3-native/python3" "\$@"
+EOF
+chmod 0755 "$W/bin/python3"
+for t in zip unzip cpio openssl sha256sum tar xz zstd; do
+	command -v $t > /dev/null && continue
+	[ -x "$NS/usr/bin/$t" ] || die "$t: not in this container nor in $NS/usr/bin"
+	ln -s "$NS/usr/bin/$t" "$W/bin/$t"
+done
+export PATH=$W/bin:$PATH
+
+# Kiln's release step, unchanged (stage_release's call)
+PRE=()
+[ "$(cd "$R" && python3 tools/release_version.py pre "$V")" = true ] && PRE=(--pre)
+(cd "$R" && git -c safe.directory='*' status --porcelain --untracked-files=no | head -3)
+(cd "$R" && tools/release.sh "$V" --public --no-build --neptune4max --dry-run "${PRE[@]}") \
+	> "$LOGS/release.log" 2>&1 || { tail -20 "$LOGS/release.log"; die "release.sh failed (log $LOGS/release.log)"; }
+tail -12 "$LOGS/release.log"
+DIST=$R/dist/$V
+NAME=kiln-os-$V
+
+# The licences file and the source archives (publish_sources.sh's part)
+[ -s "${BUILD_CONFIG:-}" ] || die "no BUILD_CONFIG file"
+L_=()
+for l in bitbake openembedded-core meta-openembedded meta-swupdate; do L_+=(--layer "$l=/scratch/work/$l"); done
+L_+=(--layer "kiln-yocto=$(dirname "$HERE")")
+python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
+	--repo "$GITHUB_REPO" --kiln "$R" --config "$BUILD_CONFIG" "${L_[@]}" \
+	main="$T:ad5x:kiln-image-ad5x" \
+	recovery="$TR:ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
+	neptune4max="$T:neptune4max:kiln-image-neptune4max" \
+	> "$LOGS/sources.log" 2>&1 || { tail -40 "$LOGS/sources.log"; die "legal-info.py failed (log $LOGS/sources.log)"; }
+cp "$W/legal/legal-check.txt" "$LOGS/"
+mv "$W/legal/$NAME-licenses.tar.gz" "$DIST/"
+mv "$W/legal/sources" "$DIST/sources"
+( cd "$DIST" && sha256sum "$NAME-licenses.tar.gz" >> SHA256SUMS )
+( cd "$DIST/sources" && find . -maxdepth 1 -name 'src-*' -printf '%f\0' | sort -z |
+	xargs -0 -r sha256sum > SHA256SUMS )
+{
+	echo "version=$V"
+	echo "commit=$KILN_COMMIT"
+	echo "branch=$BRANCH"
+	echo "run=$RUN"
+	echo "staged=$(date -Iseconds)"
+	echo "prerelease=$(cd "$R" && python3 tools/release_version.py pre "$V")"
+	echo "github=$GITHUB_REPO"
+	echo "neptune4max=yes"
+	echo "neptune4max_install=$(. "$R/buildroot/board/neptune4max/release.conf"; [ "${INSTALL_FILES:-no}" = yes ] && echo yes || echo no)"
+	echo "logs=$LOGS"
+} > "$DIST/manifest.txt"
+rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"
+echo "rc-release: staged $V in $OUT"
+(cd "$OUT" && ls -l && cat manifest.txt && sha256sum -c --quiet SHA256SUMS && echo "SHA256SUMS ok" &&
+	(cd sources && sha256sum -c --quiet SHA256SUMS) && echo "sources/SHA256SUMS ok")
