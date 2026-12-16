@@ -760,6 +760,17 @@ By content (sha256), 441 files, all explained:
   pointer tables into the rodata behind it (592 symbols). The kernel was rebuilt at 14:33
   (the upgrades changed its native dependencies). Reproducibility item for step 3.
 
+## AD5X rebuild times (2026-12-16, Tower, 12 threads, nice 19 / ionice idle)
+
+| Case | Container wall | Tasks run | Notes |
+|---|---|---|---|
+| no-change rebuild of kiln-image-ad5x | **56 s** | 0 of 7253 | parse cache: 2 recipes parsed |
+| one changed Kiln script (kas/trial-onechange-ad5x.yml: one comment line of S60ad5x-eboard, throwaway mirror branch) | **241 s** | 39 of 7253 (ad5x-system 16, system image 12, recovery image 8) | all 6034 recipes reparsed (new Kiln commit, ~58 s); system do_rootfs 56.9 s, recovery do_rootfs 39.8 s, image SBOM 11.5 s, rootfs SPDX 6.5 s |
+
+The recovery image is rebuilt for a system-only script: KILN_COMMIT/KILN_DATE_EPOCH are in its
+signature (as on the Neptune). End to end from the laptop (rsync, container start): 123 s and
+306 s.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
