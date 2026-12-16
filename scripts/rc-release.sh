@@ -17,7 +17,8 @@
 # github=), BRANCH (manifest branch=, default master), RUN (manifest
 # run=), LOGS (manifest logs=), BUILD_CONFIG (the builds' "Build
 # Configuration" blocks, yocto-build.txt in the licences file),
-# MANIFEST_LOGS (logs= as the publish host sees it, default LOGS).
+# MANIFEST_LOGS (logs= as the publish host sees it, default LOGS), STOCK
+# (stock firmware for the vendor-free check, below).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -60,6 +61,17 @@ ln -s "$RECD/rootfs.squashfs" "$R/buildroot/output-recovery/images/rootfs.squash
 ln -s "$RECD/bootloader" "$R/buildroot/output-recovery/images/bootloader"
 ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
+# The stock firmware check_vendor_free.sh compares file hashes with, as on
+# Kiln's builder (firmware/, git-ignored there): STOCK holds
+# ff-repo/stock5x and stock-3.1.0/unpacked
+if [ -n "${STOCK:-}" ]; then
+	[ -d "$STOCK/ff-repo/stock5x" ] && [ -d "$STOCK/stock-3.1.0/unpacked" ] || die "STOCK: no $STOCK/ff-repo/stock5x or stock-3.1.0/unpacked"
+	mkdir -p "$R/firmware/ff-repo" "$R/firmware/stock-3.1.0"
+	ln -s "$STOCK/ff-repo/stock5x" "$R/firmware/ff-repo/stock5x"
+	ln -s "$STOCK/stock-3.1.0/unpacked" "$R/firmware/stock-3.1.0/unpacked"
+else
+	echo "rc-release: no STOCK: the vendor-free check compares names and file types only"
+fi
 
 # Tools: as scripts/ad5x-release-files.sh (the native python3 with Pillow,
 # Noto Sans from the build for make_install_screens.py)
