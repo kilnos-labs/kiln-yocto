@@ -1,0 +1,29 @@
+From: djvalic <djvalic@users.noreply.github.com>
+Subject: [PATCH] MIPS: zcompressed: gzip header time from SOURCE_DATE_EPOCH
+
+The SDK's zImage compresses vmlinux.bin with "gzip -v9f", which stores
+the file's name and modification time (the build time) in the gzip
+header: every build of the same tree gives a different zImage. With
+SOURCE_DATE_EPOCH set, the file's time is set to it first; the header
+keeps the file name as before. gzip gives the .gz that old time too:
+it is touched afterwards, so make doesn't see it as out of date.
+Without SOURCE_DATE_EPOCH nothing changes.
+
+Upstream-Status: Inappropriate [Ingenic SDK zboot (arch/mips/boot/zcompressed), not in mainline]
+Signed-off-by: djvalic <djvalic@users.noreply.github.com>
+---
+ arch/mips/boot/zcompressed/Makefile | 2 ++
+ 1 file changed, 2 insertions(+)
+diff --git a/arch/mips/boot/zcompressed/Makefile b/arch/mips/boot/zcompressed/Makefile
+--- a/arch/mips/boot/zcompressed/Makefile
++++ b/arch/mips/boot/zcompressed/Makefile
+@@ -38,7 +38,9 @@
+ $(obj)/vmlinux.bin.gz: vmlinux
+ 	rm -f $(obj)/vmlinux.bin.gz
+ 	$(OBJCOPY) -O binary $(strip-flags) vmlinux $(obj)/vmlinux.bin
++	$(if $(SOURCE_DATE_EPOCH),touch -d @$(SOURCE_DATE_EPOCH) $(obj)/vmlinux.bin)
+ 	gzip -v9f $(obj)/vmlinux.bin
++	$(if $(SOURCE_DATE_EPOCH),touch $(obj)/vmlinux.bin.gz)
+ 
+ $(obj)/head.o: $(obj)/head.S $(obj)/vmlinux.bin.gz vmlinux
+ 	echo $(CC)
