@@ -96,3 +96,11 @@ kiln_boot_image_file() {
 		bbfatal "kiln: /boot/Image is not a regular file"
 	fi
 }
+
+# The shared start scripts' AD5X-only paths, which this image doesn't ship
+# (Kiln's per-printer layout) and calls only behind a check: the AD5X
+# update zip, IFS, memory mode, kernel retry, recovery boot (requests the
+# Neptune never makes), the AD5X U-Boot state (uboot.sh sourced only if
+# present) and the slot flag functions (slot.sh sourced only if present)
+KILN_SMOKE_OPTIONAL:append = " ad5x-boot-recovery ad5x-kernel ad5x-mcu ad5x-mcu-version \
+	ad5x-memory ad5x-update uboot_started uboot_text uboot_val read_flag flag_for start_done"

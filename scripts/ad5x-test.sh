@@ -6,7 +6,14 @@
 #   ad5x-test.sh [LOGDIR]
 # Env: KILN (Kiln tree at the commit the images were built from, default
 # /scratch/work/kiln-os), T / TR (main and recovery TMPDIRs), STEPS (a
-# subset, names as below).
+# subset, names as below), SMOKE (rootfs-smoke.sh, default next to this
+# script; KILN_SMOKE_LIB and BITBAKE_LIB as it says).
+# boot-smoke (not Kiln's; added after the first Yocto boot on the printer,
+# where no user resolved): the main and recovery images' users resolve
+# through their own NSS and their start scripts' programs exist and load,
+# under qemu-user. Kiln's steps run the image's programs directly in the
+# sandbox, never as the start scripts do (start-stop-daemon -c, nginx's
+# user, dropbear's login), so they can't see a lookup that fails.
 # Needs, as Kiln's builder: bwrap, and a binfmt_misc qemu-mipsel entry
 # with flag F (tools/qemu_stock.sh, tools/builder/binfmt.sh); exit 2 when
 # missing. Runs no printer; touches nothing outside LOGDIR and its own
@@ -18,7 +25,7 @@ T=${T:-/scratch/tmp/kiln}
 TR=${TR:-/scratch/tmp/kiln-ad5x-recovery}
 KILN=${KILN:-/scratch/work/kiln-os}
 LOGD=$(realpath -m "${1:-/scratch/work/ad5x-test}")
-STEPS=${STEPS:-image moonraker moonraker-py wizard mcu recovery root-password-images}
+STEPS=${STEPS:-boot-smoke image moonraker moonraker-py wizard mcu recovery root-password-images}
 die() { echo "ad5x-test: $*" >&2; exit "${2:-1}"; }
 
 MAIN=$T/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo
@@ -136,6 +143,9 @@ step() {	# NAME CMD...
 }
 # The image step with the native python3 (Pillow) and qemu-mipsel first in
 # PATH; test_progress.sh's screenshots in LOGDIR, not in HOME
+SMOKE=${SMOKE:-$(dirname "$(realpath "$0")")/rootfs-smoke.sh}
+QM=$(command -v qemu-mipsel-static || command -v qemu-mipsel || echo "$NS/qemu-mipsel")
+step boot-smoke sh -c "'$SMOKE' buildroot/output/target '$QM' && '$SMOKE' buildroot/output-recovery/target '$QM'"
 step image env PATH="$NB:$PATH" SHOTS="$LOGD/progress-shots" sh -c "tools/test_image.sh && tools/test_fb_show.sh && tools/test_boot_logo.sh && tools/test_progress.sh && tools/test_recovery_pins.sh"
 step moonraker tools/test_moonraker.sh
 step moonraker-py sh -c "python3 -I tools/test_moonraker_dbus.py && python3 -I tools/test_moonraker_readonly.py && python3 -I tools/test_moonraker_metadata.py"
