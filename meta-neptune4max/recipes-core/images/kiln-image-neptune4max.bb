@@ -77,3 +77,30 @@ kiln_recovery_shim() {
 # (kiln-neptune4max-emmc): their licences in this image's
 # image_license.manifest (license_image lists deployed dependencies)
 do_image_complete[depends] += "u-boot-kiln-neptune4max:do_deploy neptune4max-mcu-firmware:do_deploy"
+
+# /boot as Buildroot's: the kernel a regular file named Image (and the dtb).
+# U-Boot loads /boot/Image from the slot with sqfsload, which is not proven
+# to follow a squashfs symlink, and KERNEL_IMAGETYPE_SYMLINK makes Image a
+# link to Image-<version>: the link replaced by its file, last
+ROOTFS_POSTPROCESS_COMMAND += "kiln_boot_image_file"
+kiln_boot_image_file() {
+	if [ -L ${IMAGE_ROOTFS}/boot/Image ]; then
+		t=$(readlink ${IMAGE_ROOTFS}/boot/Image)
+		case "$t" in
+		*/*) bbfatal "kiln: /boot/Image links outside /boot ($t)" ;;
+		esac
+		rm ${IMAGE_ROOTFS}/boot/Image
+		mv ${IMAGE_ROOTFS}/boot/$t ${IMAGE_ROOTFS}/boot/Image
+	fi
+	if [ -L ${IMAGE_ROOTFS}/boot/Image ] || [ ! -f ${IMAGE_ROOTFS}/boot/Image ]; then
+		bbfatal "kiln: /boot/Image is not a regular file"
+	fi
+}
+
+# The shared start scripts' AD5X-only paths, which this image doesn't ship
+# (Kiln's per-printer layout) and calls only behind a check: the AD5X
+# update zip, IFS, memory mode, kernel retry, recovery boot (requests the
+# Neptune never makes), the AD5X U-Boot state (uboot.sh sourced only if
+# present) and the slot flag functions (slot.sh sourced only if present)
+KILN_SMOKE_OPTIONAL:append = " ad5x-boot-recovery ad5x-kernel ad5x-mcu ad5x-mcu-version \
+	ad5x-memory ad5x-update uboot_started uboot_text uboot_val read_flag flag_for start_done"

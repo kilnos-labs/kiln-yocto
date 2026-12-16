@@ -888,6 +888,103 @@ KILN_REF from kas/common.yml's branch, as it takes the commit).
   e1dc711e), recovery FAT (134,217,728 B, b4f15595) and eMMC image (.zst 146,933,711 B,
   98639977; decompressed identical too) **identical** to tmp/kiln's. repro TMPDIRs deleted.
 
+## Install pre-flight (2026-12-16, read-only on the printers)
+
+AD5X (main, Kiln 1ba48ea3): update zip work/ad5x-release-1ba48ea3/kiln-os-v1.3.0-yocto-trial-update.zip,
+95,052,614 B, sha256 df271f27...96aa, VERSION v1.3.0-yocto-trial. Users that own /data files
+match Buildroot (root 0:0, klipper 101:103, www-data 33:33); dbus is OE's messagebus (102),
+dialout 20 (Buildroot 18), OE's Debian list extra. LZO, kernel66, watchdog.conf, BusyBox
+init with Kiln's rcS, dropbear links, Python 3.14, glibc 2.43. Carried recovery id
+591fd942a2437d49 differs from the printer build's (0f0b938121894095): slot A is rewritten
+after the first confirmed boot unless /data/ad5x/recovery-update.disable exists. Small
+follow-up: S30dbus-daemon's pid file (/var/run/dbus-daemon.pid) is not OE's (/run/dbus/pid).
+Way back: kiln-builder logs/20261213-145617/update-v1.3.0-rc4-test.20261213-145617.zip
+(sha256 7ffefa5a...c1e1).
+
+Neptune: the update squashfs had /boot/Image as a symlink (KERNEL_IMAGETYPE_SYMLINK);
+Buildroot's is a regular file, and U-Boot's sqfsload is not proven on a link. Branch
+n4m-boot-image-file (97ee299): a last rootfs step replaces the link by its file; rebuilt
+squashfs differs from the old one only in /boot (same kernel bytes). File
+work/n4m-release-bootfile/kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs, 68,194,304 B,
+sha256 a9525698...6f97. The printer's build (rc4+3) carries no recovery; the Yocto image
+does (S99neptune-recovery-update), so p2 is rewritten after the first confirmed boot unless
+/data/ad5x/recovery-update.disable exists. No b1ac25ac update file on the Tower; nearest:
+a local rc4+4 build (3ab59c03, adds Wi-Fi) and the staged v1.3.0-rc4 release.
+
+## Round 12: no user resolved on the AD5X (2026-12-16)
+
+First AD5X install (Yocto system booted on the printer): SSH key refused, ports 80 and
+7125 closed. Cause, from the image under qemu-mipsel: OE's /etc/nsswitch.conf (base-files)
+says `compat` for passwd, group and shadow, and libnss_compat.so.2 is not in the image
+(meta-ad5x's glibc bbappend puts it in the unshipped glibc-compat-libs). BusyBox `id root`,
+`id klipper`, `id www-data` and Python's getpwnam all failed: dropbear refused root, nginx
+stopped at `user www-data`, Klipper and Moonraker at `start-stop-daemon -c klipper`. The Yocto
+recovery had the same fault. The Neptune image ships libnss_compat, so it booted.
+
+Fix (branch nss-files, on n4m-boot-image-file):
+- meta-kiln base-files bbappend: Kiln's nsswitch.conf, the Buildroot images' (all `files`),
+  for every machine.
+- classes/kiln-rootfs-smoke.bbclass (IMAGE_CLASSES, every Kiln image; task after do_image,
+  before do_image_complete; lib/kiln/rootfs_smoke.py in its signature): under qemu-user,
+  every NSS module nsswitch.conf names exists; root and every user the S-scripts and
+  nginx.conf run as (start-stop-daemon -c, chown, su, nginx `user`) resolve by BusyBox `id`
+  through the image's NSS, and every passwd/group entry by pwd/grp where the image has
+  Python; every program the S-scripts run exists (bitbake's own shell parser; a rough scan
+  with warnings only where pysh can't parse a script) and its libraries and interpreter load
+  (the image's ld.so --list). Any problem fails the build. KILN_SMOKE_OPTIONAL lists the
+  shared scripts' AD5X-only commands on the Neptune (called only behind checks).
+- scripts/rootfs-smoke.sh: the same check on an unpacked tree or squashfs;
+  scripts/ad5x-test.sh runs it as its first step, boot-smoke.
+- Recovery bundles (AD5X and Neptune) copy from IMAGE_LINK_NAME: with a task between
+  do_image and do_image_complete, do_image_complete can rerun alone, and IMAGE_NAME's time
+  stamp then names no file (hit once on the AD5X recovery).
+
+Check calibrated on six earlier trees: Buildroot AD5X system, AD5X recovery and Neptune
+PASS; the faulty Yocto AD5X system FAIL (12 problems: compat/db/nis modules missing, root,
+klipper, www-data unknown, every pwd/grp entry), Yocto AD5X recovery FAIL (9, root unknown),
+earlier Yocto Neptune FAIL (5: OE's `db`/`nis` lines only).
+
+Builds (12 threads): AD5X system, recovery and release files rc 0; smoke PASS (system: 42
+S-scripts, 3 users, 129 programs, 66 binaries; recovery: 20, 1, 74, 31). Neptune 292 s,
+rc 0; smoke PASS (system 41, 3, 122, 64; recovery 14, 1, 45, 21). Vendor-free CLEAN (AD5X
+5935 / 241 / 12, Neptune 6068).
+
+| File | Size | sha256 |
+|---|---|---|
+| AD5X system squashfs | 95,051,776 B | c03c766a... |
+| AD5X recovery squashfs | 8,540,160 B | e3107299... |
+| work/ad5x-release-nss/kiln-os-v1.3.0-yocto-trial-update.zip | 95,052,614 B | bd7205c2bfbdf9f3db982ded82b08db200e268d6d81b7906d15b89f40669d130 |
+| work/ad5x-release-nss/kiln-os-v1.3.0-yocto-trial-update.swu | 95,060,480 B | 9df49fc3b61c09ce8c5dad535376c6e5e2d44d7e2e435a5b9a3990b0187faae4 |
+| work/ad5x-release-nss/kiln-os-v1.3.0-yocto-trial-install.zip | 105,555,279 B | 0a64f7de12ef86c2a9b6debc378f0daa4ca8415fe90dfeb2dfb4e3f2ade9c1d8 |
+| work/ad5x-release-nss/kiln-os-v1.3.0-yocto-trial-rescue.zip | 307,782 B | ce824f47011243769c06e35177b32580731bdf822b5ea35c92fff1efbe00a629 |
+| work/n4m-release-nss/kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs | 68,194,304 B | b8d34cbca8839d54cb28e1ef77567e96f2b66d9b64d73d19e57f07749ce27019 |
+
+Pre-flight (AD5X): zip SHA256SUMS OK, zip squashfs == deploy image, carried recovery ==
+deploy recovery (id 8915e92aeceb4def). Both images: passwd/group/shadow `files`, libnss_files
+and libnss_dns only; under qemu `id root` 0:0, `id klipper` 101:103 (tty, dialout),
+`id www-data` 33:33, messagebus 102 (system); Python getpwnam klipper (101, 103). Against
+the previous trial build: system 4 of 6829 entries differ (etc/nsswitch.conf and the
+carried recovery's squashfs, id, sha256), recovery 2 of 639 (etc/nsswitch.conf,
+etc/ad5x-recovery-id). The release zips' hashes change per run with identical squashfs
+(packaging time stamps).
+
+Why Kiln's AD5X test steps passed: none boots the image or runs its start scripts. They
+run the image's programs directly under qemu-user in Kiln's bwrap sandbox
+(tools/qemu_stock.sh) as the sandbox's uid (or uid 0 with -R), never through a name lookup:
+Moonraker is started as a program, not by `start-stop-daemon -c klipper`; no nginx with its
+`user` line; no dropbear login. test_image.sh checks files and contents; passwd/group lines
+were all present. On Buildroot images nsswitch was always `files`, so no test looked at NSS.
+
+The test that would have caught it: ad5x-test.sh's new first step, boot-smoke (rootfs-smoke.sh
+on the main and recovery trees). On the faulty earlier build it fails (system 12 problems,
+recovery 9, exit 1); the build-time task fails the image the same way.
+
+Tests (kiln-testbuild, idle check first, flock -n, reaper.py, timeout 5400 s, Kiln 1ba48ea3
+from the mirror; folder cleaned to logs, 1.5 MB, <test builder>/yocto-tests/r12):
+one run, 1318 s, **all eight steps PASS** (boot-smoke, image, moonraker, moonraker-py,
+wizard, mcu, recovery, root-password-images), no leftover processes. Not exercised: a
+missing-library failure in the ld.so --list part (no faulty image to try it on).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
