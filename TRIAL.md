@@ -888,6 +888,29 @@ KILN_REF from kas/common.yml's branch, as it takes the commit).
   e1dc711e), recovery FAT (134,217,728 B, b4f15595) and eMMC image (.zst 146,933,711 B,
   98639977; decompressed identical too) **identical** to tmp/kiln's. repro TMPDIRs deleted.
 
+## Install pre-flight (2026-12-16, read-only on the printers)
+
+AD5X (main, Kiln 1ba48ea3): update zip work/ad5x-release-1ba48ea3/kiln-os-v1.3.0-yocto-trial-update.zip,
+95,052,614 B, sha256 df271f27...96aa, VERSION v1.3.0-yocto-trial. Users that own /data files
+match Buildroot (root 0:0, klipper 101:103, www-data 33:33); dbus is OE's messagebus (102),
+dialout 20 (Buildroot 18), OE's Debian list extra. LZO, kernel66, watchdog.conf, BusyBox
+init with Kiln's rcS, dropbear links, Python 3.14, glibc 2.43. Carried recovery id
+591fd942a2437d49 differs from the printer build's (0f0b938121894095): slot A is rewritten
+after the first confirmed boot unless /data/ad5x/recovery-update.disable exists. Small
+follow-up: S30dbus-daemon's pid file (/var/run/dbus-daemon.pid) is not OE's (/run/dbus/pid).
+Way back: kiln-builder logs/20261213-145617/update-v1.3.0-rc4-test.20261213-145617.zip
+(sha256 7ffefa5a...c1e1).
+
+Neptune: the update squashfs had /boot/Image as a symlink (KERNEL_IMAGETYPE_SYMLINK);
+Buildroot's is a regular file, and U-Boot's sqfsload is not proven on a link. Branch
+n4m-boot-image-file (97ee299): a last rootfs step replaces the link by its file; rebuilt
+squashfs differs from the old one only in /boot (same kernel bytes). File
+work/n4m-release-bootfile/kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs, 68,194,304 B,
+sha256 a9525698...6f97. The printer's build (rc4+3) carries no recovery; the Yocto image
+does (S99neptune-recovery-update), so p2 is rewritten after the first confirmed boot unless
+/data/ad5x/recovery-update.disable exists. No b1ac25ac update file on the Tower; nearest:
+a local rc4+4 build (3ab59c03, adds Wi-Fi) and the staged v1.3.0-rc4 release.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
