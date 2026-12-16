@@ -8,6 +8,11 @@
 # /scratch/work/kiln-os), T / TR (main and recovery TMPDIRs), STEPS (a
 # subset, names as below), SMOKE (rootfs-smoke.sh, default next to this
 # script; KILN_SMOKE_LIB and BITBAKE_LIB as it says).
+# STEPS may also name single Kiln tests, tool:NAME (tools/NAME: .py by
+# python3, else bash), each its own step and log, with the image step's
+# PATH (native python3, qemu-mipsel). FIRMWARE=DIR: Kiln's git-ignored
+# firmware/ download (stock root, stock updater), linked into the copy
+# for tests that need it (test_install.sh); never into an image.
 # boot-smoke (not Kiln's; added after the first Yocto boot on the printer,
 # where no user resolved): the main and recovery images' users resolve
 # through their own NSS and their start scripts' programs exist and load,
@@ -49,6 +54,7 @@ if [ -d "$KILN/.git" ]; then
 else
 	cp -a "$KILN" "$R" || die "can't copy $KILN"
 fi
+[ -n "${FIRMWARE:-}" ] && { [ -d "$FIRMWARE" ] || die "FIRMWARE: no $FIRMWARE"; rm -rf "$R/firmware"; ln -s "$(realpath "$FIRMWARE")" "$R/firmware"; }
 O=$R/buildroot/output OR=$R/buildroot/output-recovery
 mkdir -p "$O/images" "$OR" "$O/target" "$OR/target"
 ln -s "$MAIN" "$O/images/rootfs.squashfs"
@@ -105,7 +111,7 @@ mkdir -p "$NB"
 command -v qemu-mipsel-static > /dev/null || command -v qemu-mipsel > /dev/null ||
 	{ [ -x "$NS/qemu-mipsel" ] && ln -s "$NS/qemu-mipsel" "$NB/qemu-mipsel"; }
 FONTS=$T/sysroots/x86_64/usr/share/kiln-fonts-noto
-case " $STEPS " in *" image "*)
+case " $STEPS " in *" image "*|*" tool:"*)
 	{ "$NS/python3-native/python3" -c 'from PIL import ImageFont, _imagingft' 2>/dev/null &&
 		[ -f "$FONTS/NotoSans-Regular.ttf" ]; } ||
 		die "no Pillow with FreeType or no Noto fonts in the native sysroot (bitbake build-sysroots -c build_native_sysroot)"
@@ -163,5 +169,11 @@ step root-password-images sh -c 'for t in buildroot/output/target buildroot/outp
 	[ -f "$t/usr/lib/ad5x/rootpw.sh" ] || { echo "$t: no usr/lib/ad5x/rootpw.sh"; exit 1; }
 	tools/test_root_password.sh --busybox "$t" || exit 1
 done'
+for w in $STEPS; do
+	case $w in
+	tool:*.py) step "$w" env PATH="$NB:$PATH" python3 "tools/${w#tool:}" ;;
+	tool:*) step "$w" env PATH="$NB:$PATH" bash "tools/${w#tool:}" ;;
+	esac
+done
 echo "summary: $SUMMARY"
 exit $rc
