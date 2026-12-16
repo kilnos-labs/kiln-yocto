@@ -1171,6 +1171,10 @@ Note on Kiln (Buildroot): content_id.py runs at the end of board/common/post-bui
 a printer's own post-build script (the Neptune's board/neptune4max/post-build.sh) and
 Buildroot's later steps, so there the ID doesn't cover those (its docstring says so).
 
+Printer tests of round 15 (done by the coordinator): all 4 passed. Owner decision after it:
+the first Yocto-built release candidate is v1.3.0-rc5, for the AD5X and the Neptune 4 Max (the
+printers of rc4); the Creator 5 stays out.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
