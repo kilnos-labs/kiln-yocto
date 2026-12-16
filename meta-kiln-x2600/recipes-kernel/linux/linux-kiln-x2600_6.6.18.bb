@@ -137,6 +137,14 @@ KERNEL_OUTPUT_DIR = "arch/mips/boot/compressed"
 # the kernel (TRIAL.md, Neptune: kernel rebuilt at each Kiln commit).
 REPRODUCIBLE_TIMESTAMP_ROOTFS = "1766285606"
 
+# Start ${B} empty on every configure, as autotools/cmake/meson do with
+# do_configure[cleandirs]. kernel.bbclass cleans ${B} only in do_unpack and
+# its kernel_do_configure replaces base_do_configure (no CONFIGURESTAMPFILE
+# clean). Without this a configure rerun for another reason (e.g. a new
+# native tool) left Kbuild files like kernel/config_data.gz from the old
+# tool in place, since Kbuild only remakes them when the command changes.
+do_configure[cleandirs] += "${B}"
+
 do_configure:prepend() {
 	# build.sh "sync board files"
 	install -m 0644 ${KILN_K}/*.dts ${KILN_K}/*.dtsi ${S}/module_drivers/dts/x2600/
