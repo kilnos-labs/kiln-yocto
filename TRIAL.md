@@ -828,6 +828,25 @@ folder can carry stale generated files; repro2's fresh build is the reference. T
 also differs between the TMPDIRs (138,216 B, 2026-12-14, vs 143,777 B, 2026-12-16). -C compile
 in a kept folder reruns make there, so it only proves what make rebuilds.
 
+Fix (merged d587335): do_configure[cleandirs] += "${B}" for all three kernels.
+kernel_do_configure replaces base_do_configure, so kernels never had OE's clean-on-change; this
+also stops a changed defconfig or fragment being ignored in a kept folder. The pigz binaries
+differ but give the same compressed output (kernel helper), so they do not matter.
+
+Re-proof: normal builds in tmp/kiln (AD5X 432 s, 60 of 7260 tasks run; Neptune 421 s, 59 of
+8159 run; both clean, the kernels reconfigured from empty folders), compared with repro2:
+
+| Output | Size | Result |
+|---|---|---|
+| xImage 6.6 | 5,861,440 B | identical |
+| xImage mainline | 5,666,752 B | identical (config_data.gz now 22,297 B, fresh) |
+| Neptune Image | 15,384,584 B | identical |
+| system squashfs | 95,051,776 B | identical |
+| recovery squashfs | 8,540,160 B | identical |
+
+The AD5X system is reproducible byte for byte across TMPDIR paths. repro2 TMPDIRs and
+work/r10-cmp deleted (7.3 GB); work/r10-s1 kept until the step 3 tests pass.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
@@ -844,7 +863,7 @@ in a kept folder reruns make there, so it only proves what make rebuilds.
 
 Neptune 4 Max (milestone A) done except: criterion 4 (second machine), the Kiln-side
 display_connector test failure, dropbear/OpenSSL older than Kiln's Buildroot (owner),
-bit-reproducible images, post-build files as recipes (owner: later), device.toml -> MACHINE
+bit-reproducible Neptune images (AD5X proven in round 10), post-build files as recipes (owner: later), device.toml -> MACHINE
 generator. Next: AD5X (part B), then Creator 5 (part C).
 
 AD5X speed item (coordinator, for later): the 6.6 kernel is also built in the recovery
