@@ -847,6 +847,21 @@ Re-proof: normal builds in tmp/kiln (AD5X 432 s, 60 of 7260 tasks run; Neptune 4
 The AD5X system is reproducible byte for byte across TMPDIR paths. repro2 TMPDIRs and
 work/r10-cmp deleted (7.3 GB); work/r10-s1 kept until the step 3 tests pass.
 
+Step 3, tests on these images. AD5X in kiln-testbuild (idle check and lock as a separate step,
+Kiln bc5d2d63 from the mirror, scripts/reaper.py from the start, timeout 5400 s; folder cleaned
+to logs, 1.5 MB, in <test builder>/yocto-tests/r10): one full run, 1581 s,
+**all seven steps PASS** (image, moonraker, moonraker-py, wizard, mcu, recovery,
+root-password-images), the image step included this time, with no rerun.
+
+Neptune qemu-image-test (natives 0, sysroots 0, 793 s): vendor-free CLEAN (6068), boot script
+19/19, **116 passed / 2 failed**: display_connector (known) and, new, "p1 carries the
+mainboard firmware for a microSD card". The files are on p1; the check greps `mdir -b`
+output for three fixed name orders, and this build's FAT order (elegoo_k1.bin, X_4.bin,
+README.txt) is not one of them. assemble.sh puts the folder on p1 in readdir order (unsorted),
+so the order can change from build to build (the confirmation run passed). Not related to
+the kernel or .pyc changes. Two Kiln-side points: the check should not depend on order, and
+the boot vfat's directory order is not reproducible.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
