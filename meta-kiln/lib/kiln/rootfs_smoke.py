@@ -267,10 +267,17 @@ def _pysh_execs(name, text):
     arithmetic)."""
     try:
         from bb.codeparser import ShellParser
+        from bb.pysh import pyshyacc
     except Exception:       # no bitbake, or one this Python can't load
         return None
     import logging
     t = re.sub(r"\$\(\((?:[^()]|\([^()]*\))*\)\)", "0", text)
+    # parse once quietly first: ShellParser reports a script it can't parse
+    # with bb.error, which fails the whole build
+    try:
+        pyshyacc.parse(t, eof=True, debug=False)
+    except Exception:
+        return None
     try:
         return set(ShellParser(name, logging.getLogger("kiln-smoke")).parse_shell(t))
     except Exception:
