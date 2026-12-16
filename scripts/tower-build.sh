@@ -17,7 +17,7 @@ NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
 # the local Kiln tree as a git bundle (KILN_REF and the version tags it
 # reaches), fetched into the mirror on the Tower
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
-KILN_REF=${KILN_REF:-n4m-merged}
+KILN_REF=${KILN_REF:-$(sed -n '/^  kiln-os:/,/^  [a-z]/s/^    branch: *//p' "$(cd "$(dirname "$0")/.." && pwd)/kas/common.yml")}
 KILN_COMMIT=$(sed -n '/^  kiln-os:/,/^  [a-z]/s/^    commit: *//p' "$(cd "$(dirname "$0")/.." && pwd)/kas/common.yml")
 [ -n "$KILN_COMMIT" ] || { echo "tower-build: no kiln-os commit in kas/common.yml" >&2; exit 1; }
 MIRROR=/mnt/scratch/kiln-yocto/kiln-mirror/kiln-os.git

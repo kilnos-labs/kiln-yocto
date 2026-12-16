@@ -862,6 +862,32 @@ so the order can change from build to build (the confirmation run passed). Not r
 the kernel or .pyc changes. Two Kiln-side points: the check should not depend on order, and
 the boot vfat's directory order is not reproducible.
 
+## Kiln 1ba48ea3: .pyc paths and Neptune FAT order (2026-12-16)
+
+Kiln branch neptune-fat-order 1ba48ea3 (on pyc-build-paths 4a6eed97, on bc5d2d63):
+post-build.sh compiles Klipper/Moonraker .pyc with -s/-p; Neptune boot/recovery FAT files
+listed one by one, folder contents sorted; the firmware test checks the three names. Proved
+on branch trial-kiln-1ba48ea3, then the pin merged into main (tower-build.sh now takes
+KILN_REF from kas/common.yml's branch, as it takes the commit).
+
+- AD5X build 239 s (20 of 7260 tasks run), clean. A trial-only class
+  (pyc-paths-note.bbclass, not on main) logged before kiln_pyc_paths: **0 of 276**
+  Klipper/Moonraker .pyc carry the build path, so kiln_pyc_paths recompiles nothing.
+- AD5X system squashfs against round 10 (f52a7dd2): same size (95,051,776 B), new hash
+  8cd45560. 5693 files on both sides, none added or removed, 0 metadata diffs, **0 of 1340
+  .pyc differ**. Only the stamp files differ: etc/ad5x-release, etc/kiln-version (commit,
+  date), etc/timestamp and etc/version (the Kiln commit time, 20261215220534 ->
+  20261216074324), usr/lib/os-release, and the recovery it carries (rootfs.id,
+  rootfs.sha256, rootfs.squashfs; inside it ad5x-recovery-id, timestamp, version). The
+  recovery squashfs: the same three files, nothing else. The CHANGELOG does not ship.
+- Neptune build 253 s (26 of 8159 run), clean. qemu-image-test (795 s): vendor-free CLEAN
+  (6068), boot script 19/19, **117 passed / 1 failed** (display_connector only); p1
+  firmware in sorted order (README.txt, X_4.bin, elegoo_k1.bin).
+- Fresh Neptune build in empty TMPDIRs (kas/repro.yml, sstate kept; 502 tasks run, then
+  -C deploy on kiln-neptune4max-emmc so assemble.sh ran there): boot FAT (67,108,864 B,
+  e1dc711e), recovery FAT (134,217,728 B, b4f15595) and eMMC image (.zst 146,933,711 B,
+  98639977; decompressed identical too) **identical** to tmp/kiln's. repro TMPDIRs deleted.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
@@ -878,7 +904,7 @@ the boot vfat's directory order is not reproducible.
 
 Neptune 4 Max (milestone A) done except: criterion 4 (second machine), the Kiln-side
 display_connector test failure, dropbear/OpenSSL older than Kiln's Buildroot (owner),
-bit-reproducible Neptune images (AD5X proven in round 10), post-build files as recipes (owner: later), device.toml -> MACHINE
+bit-reproducible Neptune system images (AD5X proven in round 10; Neptune FATs and eMMC image proven with 1ba48ea3), post-build files as recipes (owner: later), device.toml -> MACHINE
 generator. Next: AD5X (part B), then Creator 5 (part C).
 
 AD5X speed item (coordinator, for later): the 6.6 kernel is also built in the recovery
