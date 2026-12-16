@@ -63,10 +63,17 @@ esac
 exec "$NS/usr/bin/python3-native/python3" "\$@"
 EOF
 chmod 0755 "$W/bin/python3"
-export PATH=$W/bin:$PATH
-for t in cpio zip unzip openssl sha256sum tar; do
-	command -v $t > /dev/null || die "$t not installed in this container"
+# Tools Kiln's make_swu.sh, make_install_stick.sh, make_rescue_kit.sh and
+# check_vendor_free.sh run: the kas container (kas 5.5) has all but zip,
+# which the native sysroot has (zip-native). Any other one missing here is
+# taken from the native sysroot the same way. sfdisk/mkfs.vfat are only for
+# make_install_stick.sh --device, which this script doesn't use
+for t in zip unzip cpio openssl sha256sum tar; do
+	command -v $t > /dev/null && continue
+	[ -x "$NS/usr/bin/$t" ] || die "$t: not in this container nor in $NS/usr/bin"
+	ln -s "$NS/usr/bin/$t" "$W/bin/$t"
 done
+export PATH=$W/bin:$PATH
 
 # release.sh's checks: versions, the slot, the recovery the main OS carries,
 # vendor-free images, the boot loader's USB files
