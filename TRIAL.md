@@ -602,6 +602,7 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 3 | d3651bb, 61e6d7f | 587 s | 7222 | 1 | I: helixscreen do_compile: after "Build complete", the compile_commands merge refuses with "2054 of 2054 .ccj fragments under build/mips are unreadable" (mk/rules.mk:113) |
 | 4 | 0ba75e2 | 937 s (fetch 89 s, build rest) | 7226 | 2 | I: helixscreen do_package_qa: "File /usr/lib/helixscreen/bin/helix-screen in package helixscreen doesn't have GNU_HASH (didn't pass LDFLAGS?) [ldflags]" (TARGET_LDFLAGS has HELIX_LDFLAGS only, not the build's LDFLAGS `-Wl,-O1 -Wl,--hash-style=gnu -Wl,--as-needed -Wl,-z,relro,-z,now`); I: recovery do_rootfs: kiln_recovery_rootfs "root-default: no .../rootfs/etc/shadow" (round 3's recovery had dbus-1 and shadow-base; with wpa_supplicant without D-Bus neither is installed and nothing writes /etc/shadow) |
 | 5 | 22b91b9 | 306 s | 7251 | 1 | I: helixscreen do_package_qa: the same GNU_HASH [ldflags] error. Not the new flags failing: round 5's do_compile ran no compile or link step (0 [CXX]/[CC] lines; build/mips/bin/helix-screen still from round 4, 18:07:56). The recipe builds in the source tree (S, no cleandirs) and make does not relink when only TARGET_LDFLAGS changes |
+| 6 | 7d21a99 | 1821 s | 7226 | 0 | clean. After it: build-sysroots ok; ad5x-release-files.sh stops at "zip not installed in this container" (zip is in the native sysroot, not in the kas image); Kiln's binfmt.sh registered qemu-mipsel (owner-approved); ad5x-test.sh stops at "bwrap not installed"; bwrap installed by hand in a throwaway container cannot create namespaces (Kiln's builders run --privileged) |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
@@ -612,6 +613,26 @@ so they have not run yet. Round 4: both failures show only after round 3's fixes
 recovery trims). No image came out in round 4, so no sizes and no tests.
 Round 5: the stale helix-screen could only show once round 4's flag change was in. The
 recovery image came out; the system image, release files and tests wait on helixscreen.
+
+### Round 6 images against the slot and Buildroot (measured)
+
+| Image | Yocto | Buildroot v1.3.0-rc4 | Notes |
+|---|---|---|---|
+| System squashfs (LZO, 128 KiB) | 90,984,448 | 93,974,528 | -2,990,080 (-3.2%); 13,873,152 B under the 104,857,600 B slot |
+| Recovery squashfs (LZO) | 8,540,160 | 8,503,296 | +36,864 (+0.4%); round 5 was 8,757,248 |
+
+System file by file (sqdiff.py): 6541 entries in both (file bytes BR 840,880,619, Yocto
+843,753,475), 297 only in Buildroot (10,253,941 B), 801 only in Yocto (6,981,133 B; 559 of them
+zoneinfo). The biggest Buildroot-only item is a second kernel, /usr/lib/ad5x/kernel-mainline/
+xImage (5,551,568 B) with its release file: the Yocto image has only kernel66/ (xImage
+5,861,440 vs Buildroot's 5,738,560). Without it the Yocto system image is the larger one.
+Other Buildroot-only: legacy.so (ossl-modules), libncurses/libform (Yocto: libtinfo),
+libevent_core/extra, libnl-nf/xfrm/idiag, pycparser's ply and yacctab, pyserial's tools and
+Windows/Java backends; sudo's plugins are under /usr/libexec/sudo there, /usr/lib/sudo here.
+Biggest common deltas: wpa_supplicant +2,275,820, libsqlite3 +477,012, NetworkManager
++327,648, libjpeg +276,804, helix-screen -481,988; busybox, ip, dropbear, mke2fs, fsck.ext*,
+mkfs.ext* differ by alternatives (real file under another name). The Rust binaries are the
+round 3 sizes. Recovery: 565 in both, 68 only in Buildroot, 55 only in Yocto.
 
 ### Round 5 recovery against Buildroot's (measured)
 
