@@ -7,6 +7,7 @@
 #     Python's pwd/grp where the image has Python)
 #   - every program the S-scripts run exists, and its libraries and
 #     interpreter load (the image's dynamic loader --list, as ldd)
+#   - boot confirmation helpers, and /etc/kiln-content-id == the final tree's
 # Any problem fails the build. Added for the AD5X Yocto trial's first
 # boot, where no user resolved (nsswitch "compat" without libnss_compat):
 # dropbear refused root, nginx and Klipper/Moonraker didn't start.
@@ -23,6 +24,10 @@ KILN_SMOKE_OPTIONAL = "taskset"
 
 do_kiln_rootfs_smoke[depends] += "qemu-native:do_populate_sysroot"
 do_kiln_rootfs_smoke[prefuncs] += "extend_recipe_sysroot"
+# Under pseudo, as do_image: the file modes the image gets (and Kiln's
+# content ID hashed: /etc/kiln-content-id), not the build user's copies
+# (pseudo keeps owner read/write on disk: sudo 4111 is 4711 there)
+do_kiln_rootfs_smoke[fakeroot] = "1"
 do_kiln_rootfs_smoke[vardeps] += "KILN_SMOKE_OPTIONAL"
 # the check itself is a lib module (not in the signature by itself)
 do_kiln_rootfs_smoke[file-checksums] += "${KILN_META_DIR}/lib/kiln/rootfs_smoke.py:True"

@@ -20,6 +20,9 @@
 #             program exists, the Neptune's confirm-by-printer-stack
 #             marker agrees, and for printer-stack printer-health is there
 #             and its Python modules load
+#   content   /etc/kiln-content-id (S99ad5x-booted's release key): when a
+#             start script reads it, there; 16 hex digits; the same as a
+#             fresh recompute of the final tree (content_id(), Kiln's rule)
 #
 # Used by classes/kiln-rootfs-smoke.bbclass on every image, and standalone
 # on an unpacked image:  python3 -m kiln.rootfs_smoke ROOTFS QEMU
@@ -438,9 +441,78 @@ def check(root, qemu, optional=()):
             if miss or rc != 0:
                 problems.append("programs: %s misses %s" % (tgt[len(root):], ", ".join(miss) or out.strip()[:200]))
     _boot_confirm(root, qemu, texts, py, problems, notes)
+    _content_id_check(root, texts, problems, notes)
     notes.append("%d start scripts, %d users, %d programs, %d binaries checked"
                  % (len(texts), len(users), len(resolved), len(checked)))
     return problems, notes
+
+
+CONTENT_ID_SKIP = ("./etc/ad5x-release", "./etc/kiln-content-id")
+
+
+def content_id(root):
+    """The main OS's content ID, computed here on its own (Kiln's
+    board/common/content_id.py's rule): sha256 over every file and link,
+    sorted by path ("./" + relative), a file's "PATH MODE SHA256", a link's
+    "PATH l TARGET" (directories, owners, times, devices not), without
+    /etc/ad5x-release and /etc/kiln-content-id; its first 16 hex digits."""
+    import hashlib
+    import stat
+    paths = []
+    for dp, dns, fs in os.walk(root):
+        for n in fs + [x for x in dns if os.path.islink(os.path.join(dp, x))]:
+            paths.append("./" + os.path.relpath(os.path.join(dp, n), root))
+    h = hashlib.sha256()
+    for rel in sorted(paths):
+        if rel in CONTENT_ID_SKIP:
+            continue
+        full = os.path.join(root, rel)
+        st = os.lstat(full)
+        if stat.S_ISLNK(st.st_mode):
+            h.update(("%s l %s\n" % (rel, os.readlink(full))).encode())
+        elif stat.S_ISREG(st.st_mode):
+            f = hashlib.sha256()
+            mode = stat.S_IMODE(st.st_mode)
+            # a tree unpacked as a user (not under pseudo): a file its owner
+            # can't read (sudo 4111) is made readable for the read only
+            unreadable = not os.access(full, os.R_OK)
+            if unreadable:
+                os.chmod(full, mode | stat.S_IRUSR)
+            try:
+                with open(full, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        f.update(chunk)
+            finally:
+                if unreadable:
+                    os.chmod(full, mode)
+            h.update(("%s %o %s\n" % (rel, mode, f.hexdigest())).encode())
+    return h.hexdigest()[:16]
+
+
+def _content_id_check(root, texts, problems, notes):
+    """/etc/kiln-content-id (Kiln's boot-health, ac6a49d7 on): required when
+    a start script reads it (S99ad5x-booted's release key); when there, 16
+    hex digits and the ID of this final tree."""
+    p = os.path.join(root, "etc/kiln-content-id")
+    if not os.path.lexists(p):
+        readers = sorted(s for s, t in texts.items() if "kiln-content-id" in _code_only(t))
+        if readers:
+            problems.append("content ID: %s read /etc/kiln-content-id, which is not in the image"
+                            % " ".join(readers))
+        return
+    if os.path.islink(p) or not os.path.isfile(p):
+        problems.append("content ID: /etc/kiln-content-id is not a file")
+        return
+    have = open(p, errors="replace").read()
+    if not re.match(r"^[0-9a-f]{16}\n?$", have):
+        problems.append("content ID: /etc/kiln-content-id is %r, not 16 hex digits" % have[:40])
+        return
+    want = content_id(root)
+    if have.strip() != want:
+        problems.append("content ID: /etc/kiln-content-id says %s, the final tree is %s "
+                        "(something changed it after the ID was written)" % (have.strip(), want))
+    else:
+        notes.append("content ID %s (matches the final tree)" % want)
 
 
 def _py_imports(text):
