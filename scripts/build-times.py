@@ -87,7 +87,8 @@ def parse_runs(text):
         t = kv.get("tasks", "-")
         tr = None
         if t != "-":
-            a, r_, s = (int(x) for x in t.split("/"))
+            # ATTEMPTED/RUN/SSTATE, and since 2026-12-16 /FAILED
+            a, r_, s = (int(x) for x in t.split("/")[:3])
             tr = (a, r_, s)
         runs.append(dict(date=date, rc=rc, wall=wall, kind=kind, args=args, machine=mach,
                          overlays=over, tasks=tr, busy=kv.get("busy", "unknown"),

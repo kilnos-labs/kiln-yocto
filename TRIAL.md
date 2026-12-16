@@ -1175,6 +1175,66 @@ Printer tests of round 15 (done by the coordinator): all 4 passed. Owner decisio
 the first Yocto-built release candidate is v1.3.0-rc5, for the AD5X and the Neptune 4 Max (the
 printers of rc4); the Creator 5 stays out.
 
+## Round 16: licences and sources from OE's archiver (branch legal-info)
+
+kas/legal-info.yml (archiver, ARCHIVER_MODE[src] original, target recipes, every licence but
+CLOSED/Proprietary) + classes/kiln-legal.bbclass (per recipe: Buildroot's legal-info columns
+and the patch check, kiln-legal.json next to the archive) + scripts/legal-info.py (Buildroot's
+layout: kiln-os-TAG-licenses.tar.gz with README.txt and main/, recovery/, neptune4max/, each
+manifest.csv, licenses/, yocto-build.txt, legal-info.sha256; sources/src-*-yocto.tar plus
+Fluidd/Mainsail tag sources, upstream Klipper at build_mcu.sh's revision for the boards'
+firmware, the build layers). Fails when a GPL/LGPL recipe of an image lacks its source or a
+patch. At Kiln ac6a49d7: update.zip and the Neptune update file byte-identical to round 15
+with the archiver on (images unchanged). First build with it: AD5X 251 -> 329 s (+78 s),
+Neptune 243 -> 292 s (+49 s); archiver task time (CPU, summed) AD5X main 282 s, recovery 60 s,
+Neptune main 143 s, recovery 6 s; sstate keeps it afterwards. legal-info.py 16-22 s.
+deploy/sources 2.74 GB (main TMPDIR) + 0.88 + 1.26 GB (recoveries). One copyleft recipe
+without source: u-boot-kiln-neptune4max (GPL-2.0-or-later & Proprietary, rkbin), not in
+the update file; matters only if the Neptune's install files ship.
+
+## v1.3.0-rc5: the first Yocto-built release candidate (branch rc5)
+
+Kiln 170cf141 (master: boot-health + slot-A writer flock + CHANGELOG "Built with Yocto" +
+check_vendor_free.sh's Buildroot interfaces line). kas/release-rc5.yml: KILN_VERSION
+v1.3.0-rc5 + the archiver. scripts/rc-release.sh: Kiln's tools/release.sh v1.3.0-rc5
+--public --no-build --neptune4max --dry-run --pre, unchanged, in a clean checkout, on a
+Buildroot-shaped folder of links to the Yocto images (stock firmware for the vendor-free
+hash check; buildroot/output/host/bin/unsquashfs gives unpacked files owner read, as root
+would see them), then legal-info.py, SHA256SUMS + licences line, sources/SHA256SUMS,
+manifest.txt (github=kilnos-labs/kiln-os, branch=master, neptune4max_install=no).
+
+Found on the way: DISTRO_VERSION "1.3-yocto-trial" in os-release and /etc/issue.net (now 6.0,
+the Yocto release, as Buildroot put its own there; issue.net removed: not in Buildroot's
+images); the Neptune images carried /etc/e2scrub.conf (stock's bytes; now its own package,
+as on the AD5X); Kiln's vendor-free check flagged Buildroot's lo-only /etc/network/interfaces
+in the recovery the Neptune update file carries since Kiln 1f903c44 (fixed on Kiln's side,
+170cf141). Recovery ID c9f0ae1975b3888b -> c4e995ffc50cb4b4 (os-release, issue.net).
+
+| | |
+|---|---|
+| AD5X main | content ID 9a5a72e6fba96a7f, squashfs 95,064,064 B a051a1f9 |
+| AD5X recovery | ID c4e995ffc50cb4b4, squashfs 8,540,160 B ace2c1fe |
+| Neptune system | content ID 99aa6f2e7f12a7ac, 68,198,400 B ebfa60ac |
+| update.zip | 95,064,894 B 21fb7848ac07bd56da204edc55e76401f3a4210d964a5f3f3b1fcbad7264e6d7 |
+| update.swu | 95,072,768 B 8623d8ecaa7f5c4b676933041e8188c8bc1eca7acb407297b4b9f1cfc8d22f59 |
+| install.zip | 105,567,519 B 3b597061801b3de3d447814f2e3d260072e1552f3b66025cb94cee71f0d229c7 |
+| rescue.zip | 307,491 B 464471fb23c16355ad921eb15ee7b942e6966dfbf5d315e4ca5ae13789587b24 |
+| neptune4max-update.squashfs | 68,198,400 B ebfa60acba3bf5b77d057cb08c4cdb7c4673a73866aeca3a14a3a04ddd1c0aca |
+| licenses.tar.gz | 1,968,853 B 66a4dc6e5dd77df42989e7447051f86c52abcf1cbfa4aa39c5314fd3eca01888 |
+| sources/ | 135 archives, 2,236,925,333 B (with src-kiln-yocto-d692d6b62d10-yocto.tar.gz, 230,430 B) |
+| vendor-free | main 5930 files, recovery 237, install stick 6171: CLEAN with the stock hashes |
+| licences | PASS: every GPL/LGPL recipe of main (91), recovery (33), neptune4max (105) with source and patches |
+| AD5X tests | 8/8 PASS, 1569 s |
+| Kiln tool tests | 8/8 PASS, 1443 s: mcu 103/0, recovery 101/0, install 41/0 x2 + 90/0 + 55/0, kernel_fallback 565/0 (flock cases), printer_health 45/0, memrecord 13/0, boot_logo, fb_show |
+| Neptune qemu-image-test | 117/1 (the known display_connector check), 864 s |
+| staged files | carry the built and tested images (rootfs in update.zip, recovery in install.zip) |
+| stage | <build root>/staged/v1.3.0-rc5, copied to kiln-builder's staged/v1.3.0-rc5, sha256sum -c OK there; publish_staged's checks (simulated) PASS |
+
+kiln-yocto: GPL-3.0 (owner, LICENSE = Kiln OS's text), README; its source archive (git
+archive, .gitattributes export-ignore) leaves out this file, BUILD-TIMES.md, the survey
+notes, the build machine's helpers and the trial kas variants. Scan before archiving: no
+private addresses, keys, tokens, private emails or vendor files.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
