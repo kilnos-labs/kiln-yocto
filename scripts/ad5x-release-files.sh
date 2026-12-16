@@ -92,18 +92,30 @@ for f in spl-usb2.bin u-boot.bin; do
 	[ -f "$BLDIST/$f" ] || die "$BLDIST/$f missing (ad5x-bootloader's deploy); the rescue kit needs it"
 done
 
+# Reproducible archives: Kiln's tools stamp the zips and the .swu with the
+# time of the run (and a folder's read order); release-normalize.py puts
+# the Kiln commit's time and a sorted order in their place, nothing else
+# (the squashfs images are already bit-identical). The update zip before
+# make_install_stick.sh copies it into the install zip
+EPOCH=${SOURCE_DATE_EPOCH:-$(git -c safe.directory='*' -C "$KILN" log -1 --format=%ct 2>/dev/null)}
+[ -n "$EPOCH" ] || die "no SOURCE_DATE_EPOCH and no git commit time in $KILN"
+NORM="$NS/usr/bin/python3-native/python3 -I $(dirname "$(realpath "$0")")/release-normalize.py $EPOCH"
+
 # The artifacts, as release.sh --public makes them
 rm -rf "$DIST" && mkdir -p "$DIST"
 DIST=$(realpath "$DIST")
 cd "$R"
 tools/make_swu.sh -r "$MAIN" -K -V "$VERSION" --both -o "$DIST/$NAME-update.swu" > /dev/null
 [ -f "$DIST/$NAME-update.zip" ] || die "make_swu.sh wrote no zip"
+$NORM "$DIST/$NAME-update.swu" "$DIST/$NAME-update.zip" || die "release-normalize.py failed"
 tools/make_install_stick.sh -r "$REC" -m "$DIST/$NAME-update.zip" -V "$VERSION" \
 	-o "$DIST/install" --zip "$DIST/$NAME-install.zip" \
 	> "$DIST/install-stick.log" 2>&1 || die "make_install_stick.sh failed, see $DIST/install-stick.log"
 rm -rf "$DIST/install"
+$NORM "$DIST/$NAME-install.zip" || die "release-normalize.py failed"
 tools/make_rescue_kit.sh -b "$BLDIST" -V "$VERSION" -o "$DIST/$NAME-rescue.zip" > /dev/null ||
 	die "make_rescue_kit.sh failed"
+$NORM "$DIST/$NAME-rescue.zip" || die "release-normalize.py failed"
 tools/check_vendor_free.sh -q "$DIST/$NAME-rescue.zip" || die "the rescue kit contains Flashforge files"
 (cd "$DIST" && sha256sum "$NAME"-* > SHA256SUMS)
 ls -l "$DIST"

@@ -985,6 +985,29 @@ one run, 1318 s, **all eight steps PASS** (boot-smoke, image, moonraker, moonrak
 wizard, mcu, recovery, root-password-images), no leftover processes. Not exercised: a
 missing-library failure in the ld.so --list part (no faulty image to try it on).
 
+## Reproducible release archives (2026-12-16)
+
+Two release runs from the same images differed only in metadata: zip entry order (folder
+read order), dates and Info-ZIP extra fields (time, uid/gid); the .swu cpio's inode numbers and
+mtimes. Contents were identical except where a zip holds another zip (the install zip holds
+the update zip) and its SHA256SUMS. scripts/release-normalize.py rewrites each archive right
+after Kiln's tool writes it (Kiln's tools unchanged): zips sorted by name, every date the Kiln
+commit's time (SOURCE_DATE_EPOCH if set), no extra fields, same bytes and modes, deflate at
+level 9; the .swu keeps its order (sw-description first), mtimes the same time, inodes 1, 2,
+3... It checks every entry's CRC, size and mode before replacing a zip. ad5x-release-files.sh
+normalizes the update zip and .swu before make_install_stick.sh copies the zip, then the
+install and rescue zips; n4m-release-files.sh the Neptune install kit (INSTALL=1).
+
+Check, scripts/release-repro-check.sh (release files twice, 2 s apart, byte compare;
+release-diff.py lists any difference): **PASS**, install.zip 534ab4bc..., rescue.zip
+443700da..., update.swu 3975d16e..., update.zip 19fb45e7..., SHA256SUMS 57ed88c6...; the
+update zip's own SHA256SUMS checks, its squashfs == the deploy image, unzip -t clean, .swu
+order sw-description, ad5x-slot-b.sh, rootfs.squashfs. ad5x-test.sh's recovery step now
+normalizes its .swu as the release does: kiln-testbuild r12b, recovery step PASS, 166
+passed / 0 failed, 318 s (folder cleaned to logs). The printer files in
+work/ad5x-release-nss and work/n4m-release-nss were not rebuilt (kept for a retry; their
+zips are from before the normalizer).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |

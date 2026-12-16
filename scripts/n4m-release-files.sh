@@ -47,6 +47,10 @@ zstd -dc "$N4M_EMMC" | nice -n 19 xz -T12 -6 > "$DIST/$NAME-neptune4max-install.
 	die "the .xz doesn't unpack to the same image"
 bash $KILN/tools/make_neptune4max_kit.sh -m "$N4M_MCU" -V "$VERSION" \
 	-o "$DIST/$NAME-neptune4max-install-kit.zip" > /dev/null || die "make_neptune4max_kit.sh failed"
+# reproducible: the Kiln commit's time, sorted entries (release-normalize.py)
+EPOCH=${SOURCE_DATE_EPOCH:-$(git -c safe.directory='*' -C "$KILN" log -1 --format=%ct)}
+python3 -I "$(dirname "$(realpath "$0")")/release-normalize.py" "$EPOCH" \
+	"$DIST/$NAME-neptune4max-install-kit.zip" || die "release-normalize.py failed"
 bash $KILN/tools/check_vendor_free.sh --no-stock -q "$DIST/$NAME-neptune4max-install-kit.zip" ||
 	die "vendor files in the install kit"
 ls -l "$DIST"

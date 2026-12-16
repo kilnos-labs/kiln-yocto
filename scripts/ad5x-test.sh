@@ -154,7 +154,11 @@ step mcu sh -c "tools/test_mcu.sh && bash tools/test_ifs_flash.sh && python3 too
 # autobuild's swu_job, then the recovery OS installing that update
 mkdir -p "$W/swu"
 VER=$(tar -xOf "$MAINTAR" ./etc/kiln-version 2>/dev/null | sed -n 's/^VERSION=//p')
-step recovery sh -c "tools/make_swu.sh -r buildroot/output/images/rootfs.squashfs -K -V '${VER:-dev}' --both -o '$W/swu/test.swu' && tools/test_recovery.sh '$W/swu/test.swu'"
+# the .swu normalized as the release's (release-normalize.py: fixed cpio
+# mtimes and inode numbers), so the recovery installs what ships
+NORM=${NORM:-$(dirname "$(realpath "$0")")/release-normalize.py}
+EPOCH=$(git -c safe.directory='*' -C "$KILN" log -1 --format=%ct 2>/dev/null || echo 1700000000)
+step recovery sh -c "tools/make_swu.sh -r buildroot/output/images/rootfs.squashfs -K -V '${VER:-dev}' --both -o '$W/swu/test.swu' && python3 -I '$NORM' $EPOCH '$W/swu/test.swu' && tools/test_recovery.sh '$W/swu/test.swu'"
 step root-password-images sh -c 'for t in buildroot/output/target buildroot/output-recovery/target; do
 	[ -f "$t/usr/lib/ad5x/rootpw.sh" ] || { echo "$t: no usr/lib/ad5x/rootpw.sh"; exit 1; }
 	tools/test_root_password.sh --busybox "$t" || exit 1
