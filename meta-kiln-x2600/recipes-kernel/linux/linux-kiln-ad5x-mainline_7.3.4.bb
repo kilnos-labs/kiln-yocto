@@ -93,6 +93,14 @@ KERNEL_IMAGETYPE = "vmlinuz.bin"
 # pinned so a Kiln-derived value set elsewhere can't rebuild this kernel
 REPRODUCIBLE_TIMESTAMP_ROOTFS = "1520598896"
 
+# Start ${B} empty on every configure, as autotools/cmake/meson do with
+# do_configure[cleandirs]. kernel.bbclass cleans ${B} only in do_unpack and
+# its kernel_do_configure replaces base_do_configure (no CONFIGURESTAMPFILE
+# clean). Without this a configure rerun for another reason (e.g. a new
+# native tool) left Kbuild files like kernel/config_data.gz from the old
+# tool in place, since Kbuild only remakes them when the command changes.
+do_configure[cleandirs] += "${B}"
+
 do_configure:prepend() {
 	# CONFIG_EXTRA_FIRMWARE's files in the source tree (srctree-relative
 	# EXTRA_FIRMWARE_DIR: no build path in /proc/config.gz, IKCONFIG is on)

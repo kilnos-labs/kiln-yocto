@@ -31,6 +31,14 @@ DEPENDS += "linux-firmware wireless-regdb"
 # the host's GNU gzip: other compressed bytes (IKCONFIG's kernel_config_data)
 DEPENDS += "gzip-native"
 
+# Start ${B} empty on every configure, as autotools/cmake/meson do with
+# do_configure[cleandirs]. kernel.bbclass cleans ${B} only in do_unpack and
+# its kernel_do_configure replaces base_do_configure (no CONFIGURESTAMPFILE
+# clean). Without this a configure rerun for another reason (e.g. a new
+# native tool) left Kbuild files like kernel/config_data.gz from the old
+# tool in place, since Kbuild only remakes them when the command changes.
+do_configure[cleandirs] += "${B}"
+
 do_configure:prepend() {
 	# The board's device tree (BR2_LINUX_KERNEL_CUSTOM_DTS_DIR)
 	cp ${KILN_BOARD}/dts/rockchip/*.dts* ${S}/arch/arm64/boot/dts/rockchip/
