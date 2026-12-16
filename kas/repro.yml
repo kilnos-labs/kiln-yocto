@@ -1,0 +1,11 @@
+header:
+  version: 23
+
+# Reproducibility check: the same build into empty TMPDIRs, sstate and the
+# hash server kept (outputs from sstate where the hashes match, the rest
+# built again). An overlay: kas/<machine>.yml:kas/repro.yml. Delete
+# /scratch/tmp/repro* afterwards
+local_conf_header:
+  92-repro: |
+    TMPDIR = "/scratch/tmp/repro"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/repro-recovery"
