@@ -144,15 +144,32 @@ mkdir -p "$LOGD"
 SUMMARY=$LOGD/summary.txt
 : > "$SUMMARY"
 rc=0
+# Progress for the build-status feed: PROGRESS (default progress.json next
+# to LOGDIR, in the round's folder), written whole (tmp + rename, 0644)
+# at each step's start and end; round: the round's folder name
+PROGRESS=${PROGRESS:-$(dirname "$LOGD")/progress.json}
+ROUND=${ROUND:-$(basename "$(dirname "$LOGD")")}
+steps_total=0; for w_ in $STEPS; do steps_total=$((steps_total + 1)); done
+steps_done=0 steps_failed=0
+progress() {	# CURRENT
+	local t=$PROGRESS.tmp.$$
+	printf '{"round": "%s", "steps_total": %d, "steps_done": %d, "current": "%s", "failed": %d, "updated": "%s"}\n' \
+		"$ROUND" "$steps_total" "$steps_done" "$1" "$steps_failed" "$(date -Is)" > "$t" 2>/dev/null &&
+		chmod 0644 "$t" && mv -f "$t" "$PROGRESS" || rm -f "$t"
+}
+progress ""
 step() {	# NAME CMD...
 	local n=$1; shift
 	case " $STEPS " in *" $n "*) ;; *) return 0 ;; esac
+	progress "$n"
 	if (cd "$R" && "$@") > "$LOGD/$n.log" 2>&1; then
 		echo "PASS $n" | tee -a "$SUMMARY"
 	else
 		echo "FAIL $n (log: $LOGD/$n.log)" | tee -a "$SUMMARY"
-		rc=1
+		rc=1 steps_failed=$((steps_failed + 1))
 	fi
+	steps_done=$((steps_done + 1))
+	progress ""
 }
 # The image step with the native python3 (Pillow) and qemu-mipsel first in
 # PATH; test_progress.sh's screenshots in LOGDIR, not in HOME
@@ -187,5 +204,6 @@ for w in $STEPS; do
 	tool:*) step "$w" env PATH="$NB:$PATH" bash "tools/${w#tool:}" ;;
 	esac
 done
+progress "end"
 echo "summary: $SUMMARY"
 exit $rc
