@@ -59,7 +59,21 @@ mkdir -p "$R/buildroot/output/images" "$R/buildroot/output/host/bin" \
 ln -s "$MAIN" "$R/buildroot/output/images/rootfs.squashfs"
 ln -s "$RECD/rootfs.squashfs" "$R/buildroot/output-recovery/images/rootfs.squashfs"
 ln -s "$RECD/bootloader" "$R/buildroot/output-recovery/images/bootloader"
-ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
+# buildroot/output/host/bin/unsquashfs: check_vendor_free.sh hashes every
+# file it unpacks with it, and release.sh reads one file (-cat). Kiln's
+# builder runs as root; here, as a user, a file without owner read
+# (usr/bin/sudo, 4111) stops the hashing, so the unpacked tree (-d DIR)
+# gets owner read. Nothing that makes a release file unpacks through
+# this path (make_swu.sh takes unsquashfs from PATH, below)
+cat > "$R/buildroot/output/host/bin/unsquashfs" <<WRAP
+#!/bin/sh
+d= prev=
+for a in "\$@"; do [ "\$prev" = -d ] && d=\$a; prev=\$a; done
+"$NS/usr/bin/unsquashfs" "\$@" || exit \$?
+[ -z "\$d" ] || [ "\$(id -u)" = 0 ] || chmod -R u+rX "\$d"
+WRAP
+chmod 0755 "$R/buildroot/output/host/bin/unsquashfs"
+ln -s "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
 # The stock firmware check_vendor_free.sh compares file hashes with, as on
 # Kiln's builder (firmware/, git-ignored there): STOCK holds

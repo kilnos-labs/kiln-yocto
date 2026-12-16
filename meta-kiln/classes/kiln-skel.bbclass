@@ -47,9 +47,11 @@ IMAGE_PREPROCESS_COMMAND += "kiln_var_layout"
 # rootfs_reproducible: the rootfs time, here the Kiln commit's date) are
 # not in Buildroot's images and nothing in Kiln reads them; kept, they
 # changed the recovery ID (and the content ID) with every Kiln commit, so
-# a recovery with the same files counted as a new one. Before the ID steps
+# a recovery with the same files counted as a new one. base-files'
+# /etc/issue.net (a telnet banner with the distro version) isn't in
+# Buildroot's images either and nothing serves it. Before the ID steps
 # (kiln_recovery_id, kiln_content_id: :append, after every +=)
 kiln_no_oe_stamps() {
-	rm -f ${IMAGE_ROOTFS}/etc/timestamp ${IMAGE_ROOTFS}/etc/version
+	rm -f ${IMAGE_ROOTFS}/etc/timestamp ${IMAGE_ROOTFS}/etc/version ${IMAGE_ROOTFS}/etc/issue.net
 }
 IMAGE_PREPROCESS_COMMAND += "kiln_no_oe_stamps"
