@@ -1,0 +1,8 @@
+# Temporary (AD5X round 7): the mainline 7.3.4 recipe does not parse yet; this
+# builds everything else so the round's other failures show. Delete when fixed
+header:
+  version: 14
+local_conf_header:
+  mask-mainline: |
+    BBMASK += "meta-kiln-x2600/recipes-kernel/linux/linux-kiln-ad5x-mainline_"
+    KILN_AD5X_KERNEL_PACKAGES = "ad5x-kernel66"
