@@ -1008,6 +1008,45 @@ passed / 0 failed, 318 s (folder cleaned to logs). The printer files in
 work/ad5x-release-nss and work/n4m-release-nss were not rebuilt (kept for a retry; their
 zips are from before the normalizer).
 
+## Round 13: Kiln boot-health 2db0b616 (2026-12-16)
+
+Branch trial-boot-health (not main): Kiln pinned to boot-health 2db0b616 (S99ad5x-booted's
+floor check, printer-health); flashforge-x2600 writes /etc/kiln/health.conf (CONFIRM from the
+device.toml, printer-stack), kiln-system installs /usr/libexec/kiln/printer-health. The
+Neptune recipe is not updated for boot-health (its printer-health moved into kiln-system).
+
+GOOD: build 305 s, rc 0, smoke PASS (system and recovery), vendor-free CLEAN x3; system
+9fcb511c, recovery 273b019a; S99ad5x-booted and printer-health byte-identical to Kiln's;
+printer-health's imports load under qemu. work/ad5x-release-boot-health/
+kiln-os-v1.3.0-yocto-trial-update.zip 95,064,694 B, sha256
+3c65952902a46fcf03f346eafe165d328e4a8192d089f9a9a736da83339d057a. Tests (r13, 1590 s): all
+eight steps PASS (test_mcu 103/0 with the early and mcu-state cases, test_recovery 166/0,
+fb_show and boot_logo all passed).
+
+Extra Kiln tests (r13x, ad5x-test.sh tool: steps): test_printer_health.py 35/0,
+test_kernel_fallback.sh 529/0, test_watchdog.sh 114/0, test_mcu.sh 103/0, test_boot_logo.sh
+and test_fb_show.sh all passed. test_klipper_host.sh not runnable on the Tower: its bwrap
+--tmp-overlay can't mount in the test container (nested overlayfs, "Invalid argument"), and
+Kiln's tests.list marks it laptop-only. test_install.sh (stock firmware copied read-only from
+kiln-builder, removed after): make_install_stick.sh refused the images: Kiln's vendor-free
+check with the stock reference finds /etc/e2scrub.conf (e2fsprogs) byte-identical to stock's,
+in the system and the recovery. Not in Buildroot's images; fixed on main (f348dff, its own
+uninstalled package); the GOOD and BROKEN files still carry it. The release script's check
+had no stock reference, so it reported CLEAN.
+
+BROKEN-TEST (branch TEST-ONLY-broken-nss, kas/TEST-ONLY-broken-nss.yml, own TMPDIRs, never
+released): VERSION v1.3.0-yocto-BROKEN-TEST, nsswitch compat for passwd/group/shadow without
+libnss_compat, kiln-rootfs-smoke skipped for the system image only (loud warning); the
+carried recovery is the normal one (smoke PASS). Build 386 s (330 of 7263 tasks run) plus
+96 s for zip-native and the release files (a fresh TMPDIR's sysroot has no zip-native).
+rootfs-smoke on it: FAIL, 7 problems, exit 1 (root, klipper, www-data unknown). work/
+ad5x-release-BROKEN-TEST/kiln-os-v1.3.0-yocto-BROKEN-TEST-update.zip 95,064,700 B, sha256
+6f4586aaa819cc6fddcb38600390f2353210eafa97dc6df45447f964958f4323.
+
+Review notes on boot-health: the floor reads port 22 once, without a wait (a dropbear not yet
+listening at S99 would count as a failed start and reboot to slot A; a short retry would
+remove the risk); a failed floor in "early" doesn't reboot (by design).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
