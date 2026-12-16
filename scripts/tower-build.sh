@@ -74,7 +74,12 @@ NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6; shift 6
 mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
 start=$(date +%s)
 echo "$(date -Is) START kiln=$KC net=$NET $*" >> "$ROOT/runs.log"
-docker run --rm --name "$NAME" --user root --network "$NET" \
+# The test container only (owner, 2026-12-15): Kiln's qemu-user tests run in
+# bwrap sandboxes, which need user namespaces; Docker's default seccomp and
+# AppArmor profiles refuse them. This opt-out, never --privileged
+SEC=()
+[ "$NAME" = kiln-yocto-qemu ] && SEC=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined)
+docker run --rm --name "$NAME" --user root --network "$NET" "${SEC[@]}" \
 	-e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$SM" -w /repo \
 	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
