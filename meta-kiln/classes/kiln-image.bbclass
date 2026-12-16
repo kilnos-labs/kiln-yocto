@@ -25,7 +25,7 @@ IMAGE_LINGUAS = ""
 do_rootfs[depends] += "python3-native:do_populate_sysroot"
 do_rootfs[file-checksums] += "${@' '.join(p + ':True' for p in (d.getVar('KILN_OVERLAYS') + ' ' + d.getVar('KILN_POST_BUILD')).split())} ${KILN_SRC}/buildroot/board/common:True ${KILN_SRC}/buildroot/board/${KILN_PRINTER}:True ${KILN_SRC}/buildroot/package/kiln-system/lib/rootpw.sh:True"
 
-ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_overlay kiln_pyc_only kiln_post_build"
+ROOTFS_POSTPROCESS_COMMAND += "kiln_skel kiln_overlay kiln_pyc_only kiln_post_build kiln_pyc_paths"
 
 # Buildroot's BR2_PACKAGE_PYTHON3_PYC_ONLY (a target-finalize hook, before
 # the post-build scripts): under /usr/lib/python3.x each module is its .pyc
@@ -81,6 +81,26 @@ kiln_post_build() {
 			HOST_DIR=$shim/host BUILD_DIR=$shim/build TARGET_DIR=${IMAGE_ROOTFS} \
 			AD5X_VERSION=${KILN_VERSION} KILN_DATE_EPOCH=${KILN_DATE_EPOCH} ${KILN_POST_BUILD_ENV} \
 			sh -e "$s" ${IMAGE_ROOTFS}
+	done
+}
+
+# Kiln's board/common/post-build.sh compiles Klipper and Moonraker with
+# compileall and no -s/-p, so every code object's co_filename is the build
+# path (${IMAGE_ROOTFS}/usr/lib/...; on Buildroot /work/repo/buildroot/
+# output/target/...): a host path in the image, and the .pyc change with
+# TMPDIR (the 276 .pyc of the reproducibility check, Klipper 201, Moonraker
+# 75: the only files with a build path in the image). Compiled again here
+# with the path the files have on the printer; same options otherwise.
+# A no-op once Kiln's post-build passes -s/-p itself
+kiln_pyc_paths() {
+	for d in usr/lib/klipper usr/lib/moonraker; do
+		[ -d ${IMAGE_ROOTFS}/$d ] || continue
+		grep -rlaqF "${IMAGE_ROOTFS}/$d" ${IMAGE_ROOTFS}/$d --include='*.pyc' || continue
+		${STAGING_BINDIR_NATIVE}/python3-native/python3 -m compileall -q -f -j 0 \
+			--invalidation-mode unchecked-hash -s ${IMAGE_ROOTFS} -p / \
+			${IMAGE_ROOTFS}/$d > /dev/null
+		! grep -rlaqF "${IMAGE_ROOTFS}" ${IMAGE_ROOTFS}/$d --include='*.pyc' ||
+			bbfatal "kiln: build path still in $d's .pyc"
 	done
 }
 

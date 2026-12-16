@@ -87,6 +87,21 @@ kiln_recovery_rootfs() {
 		sh -e ${KILN_REC}/common/recovery/post-build.sh $R
 }
 
+# The content ID again, over the tree as it goes into the image. Kiln's
+# post-build computes it in ROOTFS_POSTPROCESS_COMMAND, where Buildroot's
+# tree is final; in OE the rootfs changes after that: rootfs_reproducible
+# rewrites /etc/version (made last among the postprocess commands),
+# ROOTFS_RO_UNNEEDED packages are removed, the package manager's data (with
+# per-build install times) is deleted, ldconfig runs, then kiln_passwd. Same
+# method and file: Kiln's content-id.sh, unchanged, as the last preprocess
+# command (after it only reproducible_final_image_task, which sets mtimes;
+# the ID reads none). post-image.sh copies it to rootfs.id afterwards
+IMAGE_PREPROCESS_COMMAND:append = " kiln_recovery_id"
+kiln_recovery_id() {
+	. ${KILN_REC}/common/recovery/content-id.sh
+	recovery_content_id ${IMAGE_ROOTFS}
+}
+
 # BR2_ROOTFS_POST_IMAGE_SCRIPT (board/flashforge-x2600-recovery/post-image.sh)
 # unchanged, on a BINARIES_DIR holding Buildroot's names; the result is the
 # deploy folder ad5x-recovery/ (with the boot loader's dist, for the rescue kit)
