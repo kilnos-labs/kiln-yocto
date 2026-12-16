@@ -1067,6 +1067,53 @@ Follow-up (owner: "fix all"), before the next round on a newer boot-health commi
   each fault made by hand fails (json module removed, printer-health not executable,
   CONFIRM=sometimes, the unfixed recipe's old path, no marker, no printer-health).
 
+## Round 14: Kiln boot-health ab83a564 (2026-12-16)
+
+Kiln ab83a564 (on 2db0b616): failed checks recorded on /data (userspace-failed, so extended
+memory isn't blamed for them), the health log /data/ad5x/health/log, the floor's port-22 retry
+(up to 10 s), FAIL_CMD in health.conf; the recovery's rc_uboot_fresh changes, so the recovery
+ID changes. Branch trial-boot-health (pin, Neptune recipe from the follow-up above, main's
+e2scrub fix); TEST-ONLY-broken-nss merged from it. One Tower job at a time, Tower idle for all.
+
+| Job | Wall | Tasks (attempted/run/sstate) | Result |
+|---|---|---|---|
+| AD5X GOOD + release files | 346 s | 7263/129/274 | smoke PASS x2, vendor-free CLEAN x3 (recovery 240 files: e2scrub.conf gone) |
+| AD5X BROKEN-TEST + release files | 339 s | 7312/24/827 | system smoke skipped (TEST ONLY); rootfs-smoke on it FAIL, 7 problems |
+| Neptune + update squashfs | 273 s | 8162/67/299 | smoke PASS x2, vendor-free CLEAN |
+| Neptune qemu-image-test | 874 s (test 807 s) | | 117 passed, 1 failed (display_connector without a screen, as Buildroot) |
+| AD5X tests (kiln-testbuild r14) | 1486 s + 4 s | | 8/8 PASS (boot-smoke rerun: first launch without KILN_SMOKE_LIB) |
+| Kiln tool tests (r14) | 1364 s | | 7/8 PASS; test_install.sh rerun 752 s PASS |
+
+Outputs:
+- GOOD: system b701e653 (95,064,064 B), recovery 810682ae (8,540,160 B), **recovery ID
+  7d21837136cdb83a** (was 31bbd36d65875ab0). S99ad5x-booted, printer-health and the recovery's
+  recovery.sh byte-identical to Kiln ab83a564. work/ad5x-release-bh14/
+  kiln-os-v1.3.0-yocto-trial-update.zip 95,064,694 B, sha256
+  49f388c22c2b3d4986ef1ae980141640c346cc4761c00ab98294c4448e76da5c.
+- BROKEN-TEST: system 96f52d03, carried recovery 1a151ee9 (normal nsswitch, smoke PASS, the
+  same recovery ID 7d21837136cdb83a). VERSION v1.3.0-yocto-BROKEN-TEST, nsswitch compat without
+  libnss_compat, root/klipper/www-data unknown; S99ad5x-booted and printer-health == ab83a564.
+  work/ad5x-release-BROKEN-TEST-bh14/kiln-os-v1.3.0-yocto-BROKEN-TEST-update.zip 95,064,700 B,
+  sha256 20e64f3c48cd571f7506ed25bb42e7d5d6b2f9c969b0fb59dd2ed1c1f129bb19.
+- Neptune: printer-health only at /usr/libexec/kiln (== Kiln), /etc/kiln/health.conf
+  CONFIRM=printer-stack, confirm-by-printer-stack present. work/n4m-release-bh14/
+  kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs 68,198,400 B, sha256
+  0bd3fec0cd1788b6900a590d6aaedcf36cccac169b8a59e21ee66ab51ba468fb. qemu-image-test's
+  boot-health checks now run (it looks for /usr/libexec/kiln/printer-health): "printer stack
+  confirmed the update (S98printer-health)", "printer-health rebooted, next boot: back to
+  slot b", "not counted as a failed boot" all PASS.
+
+Kiln tool tests (ad5x-test.sh tool: steps, Kiln ab83a564): test_mcu.sh 103/0,
+test_boot_logo.sh and test_fb_show.sh all passed, test_recovery.sh 101/0 (the recovery step's
+own run of it is in the 8/8), test_recovery_memrecord.sh 13/0, test_kernel_fallback.sh 550/0,
+test_printer_health.py 37/0, test_install.sh all passed (part A 41/0 x2, part B 90/0, part C
+no zMod 55/0; make_install_stick refuses an image with stock drivers). test_install now gets
+past the vendor-free check (e2scrub fix); its first run stopped at line 601 for want of a host
+mksquashfs in the test copy: ad5x-test.sh links mksquashfs as well as unsquashfs now (main),
+and defaults KILN_SMOKE_LIB/BITBAKE_LIB to the round's smoke-lib/ and bitbake-lib/.
+test_klipper_host.sh not run (laptop-only, see round 13). r14 folder cleaned to its logs; the
+stock firmware copy deleted.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |

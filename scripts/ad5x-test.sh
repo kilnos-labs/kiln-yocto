@@ -7,7 +7,8 @@
 # Env: KILN (Kiln tree at the commit the images were built from, default
 # /scratch/work/kiln-os), T / TR (main and recovery TMPDIRs), STEPS (a
 # subset, names as below), SMOKE (rootfs-smoke.sh, default next to this
-# script; KILN_SMOKE_LIB and BITBAKE_LIB as it says).
+# script; KILN_SMOKE_LIB and BITBAKE_LIB as it says, default smoke-lib/
+# and bitbake-lib/ next to this script when they are there).
 # STEPS may also name single Kiln tests, tool:NAME (tools/NAME: .py by
 # python3, else bash), each its own step and log, with the image step's
 # PATH (native python3, qemu-mipsel). FIRMWARE=DIR: Kiln's git-ignored
@@ -99,15 +100,19 @@ moonraker_tarball() {
 }
 case " $STEPS " in *" moonraker-py "*) moonraker_tarball || die "can't make Moonraker's original tarball" ;; esac
 # The build's native tools where the kas container has none (Kiln's builder
-# has them installed): unsquashfs with LZO (make_swu.sh); for the image
+# has them installed): unsquashfs and mksquashfs with LZO (make_swu.sh,
+# test_install.sh); for the image
 # step's laptop-side checks python3 with Pillow and Noto Sans
 # (test_fb_show.sh, test_boot_logo.sh and test_progress.sh run Pillow and
 # make_install_screens.py) and qemu-mipsel (test_progress.sh's image-BusyBox
 # shell; qemu picks the P5600 CPU from the NaN2008 ELF flag)
 NS=$T/sysroots/x86_64/usr/bin
 # (else this machine's, when it has one: a test round's copy without the sysroot)
-US_=$NS/unsquashfs; [ -x "$US_" ] || US_=$(command -v unsquashfs || true)
-[ -n "$US_" ] && mkdir -p "$O/host/bin" && ln -s "$US_" "$O/host/bin/unsquashfs"
+# unsquashfs, and mksquashfs (test_install.sh builds a private image with LZO)
+for t_ in unsquashfs mksquashfs; do
+	US_=$NS/$t_; [ -x "$US_" ] || US_=$(command -v $t_ || true)
+	[ -n "$US_" ] && mkdir -p "$O/host/bin" && ln -s "$US_" "$O/host/bin/$t_"
+done
 NB=$W/native-bin
 mkdir -p "$NB"
 command -v qemu-mipsel-static > /dev/null || command -v qemu-mipsel > /dev/null ||
@@ -152,6 +157,11 @@ step() {	# NAME CMD...
 # The image step with the native python3 (Pillow) and qemu-mipsel first in
 # PATH; test_progress.sh's screenshots in LOGDIR, not in HOME
 SMOKE=${SMOKE:-$(dirname "$(realpath "$0")")/rootfs-smoke.sh}
+# A test round's copy keeps the check's module and bitbake's lib next to
+# this script (smoke-lib/, bitbake-lib/): used when not set
+here_=$(dirname "$(realpath "$0")")
+[ -n "${KILN_SMOKE_LIB:-}" ] || [ ! -d "$here_/smoke-lib/kiln" ] || export KILN_SMOKE_LIB=$here_/smoke-lib
+[ -n "${BITBAKE_LIB:-}" ] || [ ! -d "$here_/bitbake-lib" ] || export BITBAKE_LIB=$here_/bitbake-lib
 QM=$(command -v qemu-mipsel-static || command -v qemu-mipsel || echo "$NS/qemu-mipsel")
 step boot-smoke sh -c "'$SMOKE' buildroot/output/target '$QM' && '$SMOKE' buildroot/output-recovery/target '$QM'"
 step image env PATH="$NB:$PATH" SHOTS="$LOGD/progress-shots" sh -c "tools/test_image.sh && tools/test_fb_show.sh && tools/test_boot_logo.sh && tools/test_progress.sh && tools/test_recovery_pins.sh"
