@@ -8,7 +8,7 @@
 #   kiln-os-VERSION-rescue.zip    the eMMC rescue kit (make_rescue_kit.sh)
 # Unsigned, vendor-free (check_vendor_free.sh on both images and the kit).
 # Signing (make_swu.sh --sign) stays on the laptop, outside this script.
-# Runs inside the kas container (scripts/tower-build.sh shell ...), after
+# Runs inside the kas container (kas shell kas/MACHINE.yml -c ...), after
 # bitbake kiln-image-ad5x (which builds mc:ad5x-recovery first).
 #   ad5x-release-files.sh [DIST]
 # Env: VERSION (default: the image's /etc/kiln-version), KILN (Kiln tree,

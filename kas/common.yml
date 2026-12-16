@@ -8,7 +8,7 @@ distro: kiln
 repos:
   # The Kiln OS tree the recipes read (KILN_SRC): one commit, checked out by
   # kas from the bare mirror on the scratch pool (file://, no credentials;
-  # scripts/tower-build.sh brings a missing commit into it). Not a layer
+  # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
     branch: boot-health
@@ -49,9 +49,9 @@ repos:
 
 local_conf_header:
   10-tower: |
-    # Tower (16 threads, shared with the release builder): a cap of 12, and
-    # no new task while the load average is above 1.0 per CPU (16): the
-    # Tower has no /proc/pressure, so BB_PRESSURE_MAX_* can't be used
+    # The build machine (16 threads, shared with other builds): a cap of 12,
+    # and no new task while the load average is above 1.0 per CPU (16): it
+    # has no /proc/pressure, so BB_PRESSURE_MAX_* can't be used
     BB_NUMBER_THREADS = "12"
     PARALLEL_MAKE = "-j 12"
     BB_LOADFACTOR_MAX = "1.0"
@@ -59,10 +59,9 @@ local_conf_header:
     SSTATE_DIR = "/scratch/sstate"
     TMPDIR = "/scratch/tmp/${DISTRO}"
     BB_SIGNATURE_HANDLER = "OEEquivHash"
-    # The Tower's own hash server (container kiln-yocto-hashserv, read-write,
-    # on the docker networks kiln-yocto and kiln-yocto-offline; its database
-    # in /mnt/scratch/kiln-yocto/hashserv). Other machines: the read-only port
-    # 8687 (container kiln-yocto-hashserv-ro), see TRIAL.md
+    # The build machine's own hash server (container kiln-yocto-hashserv,
+    # read-write, on the build's docker networks). Elsewhere: your own hash
+    # server, or no BB_HASHSERVE (README.md)
     BB_HASHSERVE = "kiln-yocto-hashserv:8686"
     BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},1G,100K STOPTASKS,${DL_DIR},1G,100K STOPTASKS,${SSTATE_DIR},1G,100K HALT,${TMPDIR},100M,1K"
     INHERIT += "rm_work buildstats buildhistory"

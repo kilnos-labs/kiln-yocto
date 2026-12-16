@@ -1,5 +1,5 @@
 # Recipes that install files from the Kiln OS tree (KILN_SRC, one commit of
-# the Kiln repository, see scripts/tower-build.sh). file:// URIs on
+# the Kiln repository, kas/common.yml). file:// URIs on
 # directories are checksummed file by file, so a changed Kiln script
 # rebuilds only the recipes that ship it.
 FILESEXTRAPATHS:prepend := "${KILN_SRC}:${KILN_SRC}/buildroot/package:${KILN_SRC}/buildroot/board:"
