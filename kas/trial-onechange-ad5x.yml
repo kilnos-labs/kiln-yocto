@@ -1,0 +1,12 @@
+header:
+  version: 23
+  includes:
+    - kas/ad5x.yml
+
+# Rebuild measurement only: the Kiln tree one commit later, a throwaway
+# commit in the scratch mirror (branch yocto-trial-onechange-ad5x: one
+# comment line of ad5x-system's S60ad5x-eboard changed). Not for use
+repos:
+  kiln-os:
+    branch: yocto-trial-onechange-ad5x
+    commit: 857671dbd84b8b1d36524898ba5e27361d924dc0
