@@ -6,9 +6,12 @@
 # (kiln-testbuild) runs autobuild (zombies not counted). Data on
 # /mnt/scratch/kiln-yocto (tmp, sstate, downloads, hashserv, work, src).
 # Appends start/end, wall time and disk use to /mnt/scratch/kiln-yocto/runs.log;
-# the END line also has tasks=ATTEMPTED/RUN/SSTATE (bitbake's "Tasks Summary"
-# and "Sstate summary" of every bitbake run of this job, summed: tasks
-# attempted, run, reused from sstate; bb=N such runs), busy= (the Kiln
+# the END line also has tasks=ATTEMPTED/RUN/SSTATE/FAILED (bitbake's "Tasks
+# Summary" and "Sstate summary" of every bitbake run of this job, summed:
+# tasks attempted, run, reused from sstate, failed; a run that logged an
+# ERROR and stopped before any summary, a parse error, counts as one
+# failed; bb=N runs with a summary). FAILED is the build's result: a job's
+# exit code is its script's. While it runs, progress/build.json (below), busy= (the Kiln
 # builder's and test builder's work at start and end: autobuild, tests,
 # bitbake; "busy=none" when idle, else not comparable) and, with BENCH=NAME
 # in the environment, bench=NAME (a benchmark scenario, scripts/build-times.py).
@@ -94,7 +97,46 @@ touch "$MARK"
 busy0=$(tower_busy)
 start=$(date +%s)
 B=; [ "$BENCH" = - ] || B=" bench=$BENCH"
-echo "$(date -Is) START kiln=$KC net=$NET$B $*" >> "$ROOT/runs.log"
+JOB=$(date -Is)
+echo "$JOB START kiln=$KC net=$NET$B $*" >> "$ROOT/runs.log"
+# Progress for the build-status feed: $ROOT/progress/build.json, about
+# every 10 s while the job runs, written whole (tmp + rename), 0644 in a
+# 0755 folder. job: the START time above; kas: the job's kas file(s);
+# phase: parse (no task started yet), run, end; done/total: bitbake's
+# latest "Running task N of M" in this job's newest console log
+# (TMPDIR/log/cooker), setscene: true while that line was a setscene task
+# (reused from sstate, a count of its own). A job with several bitbake
+# runs (build-sysroots after the image, ...) shows the newest one
+KAS=
+for a in "$@"; do case $a in *.yml|*.yml:*) KAS=$a; break ;; esac; done
+PROG=$ROOT/progress
+mkdir -p "$PROG" && chown 1000:100 "$PROG" && chmod 0755 "$PROG"	# the kas container (uid 1000) writes the Neptune test's n4m-test.json here
+progress_write() {	# PHASE DONE TOTAL SETSCENE [RC]
+	local t=$PROG/.build.json.$$ x=
+	[ -z "${5:-}" ] || x=", \"rc\": $5"
+	printf '{"job": "%s", "kas": "%s", "phase": "%s", "done": %d, "total": %d, "setscene": %s, "updated": "%s"%s}\n' \
+		"$JOB" "$KAS" "$1" "$2" "$3" "$4" "$(date -Is)" "$x" > "$t" && chmod 0644 "$t" && mv -f "$t" "$PROG/build.json"
+}
+progress_loop() {
+	local l m d=0 n=0 ss=false ph
+	while :; do
+		l=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log' -newer "$MARK" \
+			-printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)
+		ph=parse
+		if [ -n "$l" ]; then
+			m=$(tail -c 262144 "$l" 2>/dev/null | grep -aoE 'Running (setscene )?task [0-9]+ of [0-9]+' | tail -1)
+			if [ -n "$m" ]; then
+				ph=run
+				case $m in *setscene*) ss=true ;; *) ss=false ;; esac
+				set -- $m; d=${*: -3:1}; n=${*: -1}
+			fi
+		fi
+		progress_write "$ph" "$d" "$n" "$ss"
+		sleep 10
+	done
+}
+progress_loop > /dev/null 2>&1 &
+PROGPID=$!
 # The test container only (owner, 2026-12-15): Kiln's qemu-user tests run in
 # bwrap sandboxes, which need user namespaces; Docker's default seccomp and
 # AppArmor profiles refuse them. This opt-out, never --privileged
@@ -105,6 +147,7 @@ docker run --rm --name "$NAME" --user root --network "$NET" "${SEC[@]}" \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$SM" -w /repo \
 	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
 rc=$?
+kill "$PROGPID" 2>/dev/null; wait "$PROGPID" 2>/dev/null
 end=$(date +%s)
 du=$(cd "$ROOT" && du -sh --apparent-size tmp sstate downloads hashserv work 2>/dev/null | tr '\t\n' '= ')
 duz=$(cd "$ROOT" && du -sh tmp sstate downloads hashserv work 2>/dev/null | tr '\t\n' '= ')
@@ -112,10 +155,23 @@ duz=$(cd "$ROOT" && du -sh tmp sstate downloads hashserv work 2>/dev/null | tr '
 # of the runs this job made
 tasks=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log' -newer "$MARK" 2>/dev/null |
 	xargs -r awk '
-		/Tasks Summary: Attempted/ { n++; for (i = 1; i <= NF; i++) { if ($i == "Attempted") a += $(i + 1); if ($i == "which") s += $(i + 1) } }
+		FNR == 1 { if (FILENAME != prev && prev != "" && err[prev] && !sum[prev]) f++; prev = FILENAME }
+		/Tasks Summary: Attempted/ {
+			n++; sum[FILENAME] = 1
+			for (i = 1; i <= NF; i++) { if ($i == "Attempted") a += $(i + 1); if ($i == "which") s += $(i + 1) }
+			if (match($0, /and [0-9]+ failed/)) { split(substr($0, RSTART, RLENGTH), w, " "); f += w[2] }
+		}
+		/^ERROR: / { err[FILENAME] = 1 }
 		/^Sstate summary:/ { for (i = 1; i <= NF; i++) if ($i == "Local" || $i == "Mirrors") m += $(i + 1) }
-		END { if (n) printf "tasks=%d/%d/%d bb=%d", a, a - s, m, n; else printf "tasks=- bb=0" }')
+		END {
+			if (prev != "" && err[prev] && !sum[prev]) f++
+			if (n || f) printf "tasks=%d/%d/%d/%d bb=%d", a, a - s, m, f, n; else printf "tasks=- bb=0"
+		}')
 rm -f "$MARK"
+# the job's end: its last counts, phase end, the exit code
+pd=$(sed -n 's/.*"done": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null); pt=$(sed -n 's/.*"total": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null)
+ps_=$(sed -n 's/.*"setscene": \([a-z]*\).*/\1/p' "$PROG/build.json" 2>/dev/null)
+progress_write end "${pd:-0}" "${pt:-0}" "${ps_:-false}" "$rc"
 busy1=$(tower_busy)
 busy="busy=$busy0"; [ "$busy1" = "$busy0" ] || busy="busy=$busy0>$busy1"
 echo "$(date -Is) END rc=$rc wall=$((end - start))s $tasks $busy$B $* | apparent: $du | on disk: $duz" >> "$ROOT/runs.log"
