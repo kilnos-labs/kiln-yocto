@@ -753,8 +753,10 @@ By content (sha256), 441 files, all explained:
   ad5x-fbstream (bc5d2d63's fix), neptune-bootstate (78cf80d5's flock);
 - recovery: uInitrd (dropbearmulti, libtinfo, its neptune-release/timestamp/version dates),
   its SHA256SUMS and neptune-release;
-- 267 .pyc (Klipper, Moonraker): hash-checked pycs, same source, 3 bytes differ inside:
-  CPython's marshal reference flags vary between compiler runs (reproducibility);
+- 267 .pyc (Klipper, Moonraker): hash-checked pycs, same source, 3 bytes differ inside: the
+  build path stored in each file (co_filename): milestone A was the cold build under
+  /scratch/tmp/cold, this one /scratch/tmp/kiln (k/c, i/o, n/d). Corrected 2026-12-16 (image
+  helper); an earlier note here blamed marshal flags (reproducibility);
 - boot/Image-7.3.4-neptune: same size, config and banner; 46,667 bytes differ. 26,396 are
   kernel_config_data (the gzip'd IKCONFIG: same text, other compressed bytes); the rest are
   pointer tables into the rodata behind it (592 symbols). The kernel was rebuilt at 14:33
@@ -790,11 +792,11 @@ Why:
   _uninstall_unneeded() (package manager data removed: opkg status with install times) and
   _run_ldconfig(), so the hash covers files that differ per build but are not in the image.
   Fix direction (image): compute the ID after OE's rootfs steps (e.g. IMAGE_PREPROCESS_COMMAND).
-- .pyc: Kiln's board/common/post-build.sh compiles Klipper and Moonraker with
-  `python3 -m compileall -q -j 0`; marshal's reference flags depend on what a worker interned
-  before, so 3 bytes or so per file vary between runs (the same on the Neptune; Kiln-side code,
-  so Buildroot is likely affected too). Fix direction: compile in one deterministic pass (-j 1)
-  or post-process; a Kiln-side change or a Yocto-side override.
+- .pyc: Kiln's board/common/post-build.sh compiles Klipper and Moonraker in the rootfs
+  being built (`python3 -m compileall`), so every .pyc stores that build path (co_filename,
+  under TMPDIR): another TMPDIR gives other bytes. Corrected 2026-12-16 (image helper's
+  finding); an earlier note here blamed marshal reference flags. Fixed in f7718f0
+  (kiln_pyc_paths: recompiled with -s ROOTFS -p /, fails if the rootfs path remains).
 - The 6.6 kernel needs a forced recompile (bitbake -C compile) to prove df03977's gzip fix; the
   Neptune kernel's IKCONFIG blob differed between its two builds (Neptune section).
 
