@@ -33,6 +33,16 @@ do_install() {
 	case "$c" in *\'*) bbfatal "chainload_cmdline: no ' in it" ;; esac
 	printf "# %s's (board/%s/device.toml; S00ad5x-kernel)\nCHAINLOAD_CMDLINE='%s'\nSTOCK_RUNS_MAIN=%s\n" \
 		${KILN_PRINTER} ${KILN_PRINTER} "$c" "$r" > ${D}/usr/lib/ad5x/chainload.conf
+	# FLASHFORGE_X2600_INSTALL_HEALTH_CONF: when a start counts as working
+	# (S99ad5x-booted, printer-health): CONFIRM from the device.toml, then
+	# the platform's lib/health.conf. Main image only (not the recovery's)
+	if [ -f ${P_}/lib/health.conf ]; then
+		cf=$($get confirm)
+		mkdir -p ${D}${sysconfdir}/kiln
+		{ printf "# %s's (board/%s/device.toml [boot] confirm)\nCONFIRM=%s\n" \
+			${KILN_PRINTER} ${KILN_PRINTER} "$cf" && cat ${P_}/lib/health.conf; } \
+			> ${D}${sysconfdir}/kiln/health.conf
+	fi
 	install -D -m 0755 ${P_}/bin/ad5x-kernel ${D}/usr/bin/ad5x-kernel
 	install -D -m 0755 ${P_}/bin/ad5x-memory ${D}/usr/sbin/ad5x-memory
 	install -D -m 0755 ${P_}/bin/ad5x-update ${D}/usr/bin/ad5x-update
@@ -48,7 +58,7 @@ do_install() {
 		install -D -m 0755 $f ${D}${sysconfdir}/init.d/$(basename $f)
 	done
 }
-FILES:${PN} = "/usr/bin /usr/sbin /usr/lib/ad5x ${sysconfdir}/init.d"
+FILES:${PN} = "/usr/bin /usr/sbin /usr/lib/ad5x ${sysconfdir}/init.d ${sysconfdir}/kiln"
 # chainload.conf comes from the printer's device.toml
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 COMPATIBLE_MACHINE = "ad5x"

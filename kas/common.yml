@@ -11,8 +11,8 @@ repos:
   # scripts/tower-build.sh brings a missing commit into it). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
-    branch: neptune-fat-order
-    commit: 1ba48ea331dc883e0aa9ec5884fd6e0e54a7bb41
+    branch: boot-health
+    commit: 2db0b616f7741a3d1d4a0cba14ba94b6f0fd77c1
     layers:
       .: disabled
 
