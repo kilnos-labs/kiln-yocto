@@ -106,11 +106,14 @@ kiln_recovery_id() {
 # unchanged, on a BINARIES_DIR holding Buildroot's names; the result is the
 # deploy folder ad5x-recovery/ (with the boot loader's dist, for the rescue kit)
 IMAGE_POSTPROCESS_COMMAND += "kiln_recovery_bundle"
+# The link names (IMAGE_LINK_NAME): do_image_complete can rerun without
+# do_image (a task between them changed, kiln-rootfs-smoke), and then
+# IMAGE_NAME's time stamp is not the one do_image wrote
 kiln_recovery_bundle() {
 	OUT=${IMGDEPLOYDIR}/ad5x-recovery
 	rm -rf $OUT && mkdir -p $OUT
-	cp ${IMGDEPLOYDIR}/${IMAGE_NAME}.squashfs-lzo $OUT/rootfs.squashfs
-	cp ${IMGDEPLOYDIR}/${IMAGE_NAME}.tar $OUT/rootfs.tar
+	cp -L ${IMGDEPLOYDIR}/${IMAGE_LINK_NAME}.squashfs-lzo $OUT/rootfs.squashfs
+	cp -L ${IMGDEPLOYDIR}/${IMAGE_LINK_NAME}.tar $OUT/rootfs.tar
 	env BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BINARIES_DIR=$OUT TARGET_DIR=${IMAGE_ROOTFS} \
 		AD5X_VENDOR_FREE=1 sh -e ${KILN_REC}/flashforge-x2600-recovery/post-image.sh
 	if [ -n "${KILN_AD5X_RECOVERY_BOOTLOADER}" ] && [ -d ${DEPLOY_DIR_IMAGE}/${KILN_AD5X_BOOTLOADER_DEPLOY} ]; then

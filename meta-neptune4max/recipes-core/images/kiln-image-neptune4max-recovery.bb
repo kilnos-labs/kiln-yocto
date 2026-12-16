@@ -76,7 +76,7 @@ IMAGE_POSTPROCESS_COMMAND += "kiln_recovery_bundle"
 kiln_recovery_bundle() {
 	OUT=${IMGDEPLOYDIR}/neptune-recovery
 	rm -rf $OUT && mkdir -p $OUT/dtb
-	zst=${IMGDEPLOYDIR}/${IMAGE_NAME}.cpio.zst
+	zst=$(readlink -f ${IMGDEPLOYDIR}/${IMAGE_LINK_NAME}.cpio.zst)
 	mkimage -A arm64 -T ramdisk -C none -d $zst $OUT/uInitrd
 	cp $zst $OUT/initramfs.cpio.zst
 	cp ${DEPLOY_DIR_IMAGE}/Image $OUT/Image
