@@ -18,7 +18,8 @@
 # run=), LOGS (manifest logs=), BUILD_CONFIG (the builds' "Build
 # Configuration" blocks, yocto-build.txt in the licences file),
 # MANIFEST_LOGS (logs= as the publish host sees it, default LOGS), STOCK
-# (stock firmware for the vendor-free check, below).
+# (stock firmware for the vendor-free check, below), SOURCES_KILN_YOCTO
+# (1: this repository's archive in sources/ too).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -129,7 +130,13 @@ NAME=kiln-os-$V
 [ -s "${BUILD_CONFIG:-}" ] || die "no BUILD_CONFIG file"
 L_=()
 for l in bitbake openembedded-core meta-openembedded meta-swupdate; do L_+=(--layer "$l=/scratch/work/$l"); done
-L_+=(--layer "kiln-yocto=$(dirname "$HERE")")
+# kiln-yocto itself (this repository): only with SOURCES_KILN_YOCTO=1;
+# publishing it (and its licence) is the owner's decision
+if [ "${SOURCES_KILN_YOCTO:-0}" = 1 ]; then
+	L_+=(--layer "kiln-yocto=$(dirname "$HERE")")
+else
+	echo "rc-release: kiln-yocto's own source archive held back (SOURCES_KILN_YOCTO=1 adds it)"
+fi
 python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
 	--repo "$GITHUB_REPO" --kiln "$R" --config "$BUILD_CONFIG" "${L_[@]}" \
 	main="$T:ad5x:kiln-image-ad5x" \

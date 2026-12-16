@@ -12,7 +12,7 @@ repos:
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
     branch: boot-health
-    commit: b49bac7ba51e82b5f8c89d6305f42dcf79cd0b63
+    commit: 170cf141be2f7712bb20e843d6ac0cad1ee9873a
     layers:
       .: disabled
 
