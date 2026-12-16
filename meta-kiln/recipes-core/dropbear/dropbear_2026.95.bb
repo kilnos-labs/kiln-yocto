@@ -1,8 +1,12 @@
-# Kiln OS: version recipe pinned to Kiln's Buildroot (2026.02.3 + Kiln) version,
-# owner decision 2026-12-14. Based on Wrynose's dropbear_2025.89.bb (openembedded-core);
-# changes: 2025.89 -> 2026.91; CVE-2019-6111-01..04 and
+# Kiln OS: version recipe (owner decision 2026-12-14: Buildroot's 2026.91
+# then). Based on Wrynose's dropbear_2025.89.bb (openembedded-core);
+# changes: 2025.89 -> 2026.95 (2026-12-09); CVE-2019-6111-01..04 and
 # CVE-2026-35385 backports dropped (their commits are in DROPBEAR_2026.91);
-# licence files unchanged (md5 checked).
+# OE's 0001-urandom-xauth patch applies (offset only); licence files
+# unchanged (md5 checked). 2026.95 for users: authorized_keys itself is
+# checked again (refused when group or world writable, as before 2025.87),
+# new ECDSA host keys are P-384, no plugins (Kiln has none); libtom stays
+# bundled (no system-libtom), which carries the ECDSA timing fix.
 
 SUMMARY = "A lightweight SSH and SCP implementation"
 HOMEPAGE = "http://matt.ucc.asn.au/dropbear/dropbear.html"
@@ -33,7 +37,7 @@ SRC_URI = "http://matt.ucc.asn.au/dropbear/releases/dropbear-${PV}.tar.bz2 \
            ${@bb.utils.contains('DISTRO_FEATURES', 'pam', '${PAM_SRC_URI}', '', d)} \
            "
 
-SRC_URI[sha256sum] = "defa924475abf6bc1e74abc00173e46bfdc804bd47caafa14f5a4ef0cc76da34"
+SRC_URI[sha256sum] = "931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36"
 MIRRORS += "http://matt.ucc.asn.au/dropbear/releases/ https://dropbear.nl/mirror/releases/"
 
 PAM_SRC_URI = "file://0005-dropbear-enable-pam.patch \
