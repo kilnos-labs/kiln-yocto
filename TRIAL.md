@@ -603,6 +603,8 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 4 | 0ba75e2 | 937 s (fetch 89 s, build rest) | 7226 | 2 | I: helixscreen do_package_qa: "File /usr/lib/helixscreen/bin/helix-screen in package helixscreen doesn't have GNU_HASH (didn't pass LDFLAGS?) [ldflags]" (TARGET_LDFLAGS has HELIX_LDFLAGS only, not the build's LDFLAGS `-Wl,-O1 -Wl,--hash-style=gnu -Wl,--as-needed -Wl,-z,relro,-z,now`); I: recovery do_rootfs: kiln_recovery_rootfs "root-default: no .../rootfs/etc/shadow" (round 3's recovery had dbus-1 and shadow-base; with wpa_supplicant without D-Bus neither is installed and nothing writes /etc/shadow) |
 | 5 | 22b91b9 | 306 s | 7251 | 1 | I: helixscreen do_package_qa: the same GNU_HASH [ldflags] error. Not the new flags failing: round 5's do_compile ran no compile or link step (0 [CXX]/[CC] lines; build/mips/bin/helix-screen still from round 4, 18:07:56). The recipe builds in the source tree (S, no cleandirs) and make does not relink when only TARGET_LDFLAGS changes |
 | 6 | 7d21a99 | 1821 s | 7226 | 0 | clean. After it: build-sysroots ok; ad5x-release-files.sh stops at "zip not installed in this container" (zip is in the native sysroot, not in the kas image); Kiln's binfmt.sh registered qemu-mipsel (owner-approved); ad5x-test.sh stops at "bwrap not installed"; bwrap installed by hand in a throwaway container cannot create namespaces (Kiln's builders run --privileged) |
+| 7 | 3cbd043, df03977, mainline in KILN_AD5X_KERNEL_PACKAGES | 27 s | parse | parse | K: linux-kiln-ad5x-mainline_7.3.4.bb does not parse: NotImplementedError('$((') on `top=$(( ($1 & 0x1fffffff) + $2 ))`. bitbake's shell parser (pysh) has no arithmetic expansion at all; no oe-core class uses it. Fixed in ca85cfe; scripts/shcheck.py now checks every shell function before a round |
+| 7b | the same, mainline recipe masked (kas/mask-mainline.yml, since dropped) | 733 s | 7226 | 0 | clean. Release files made and vendor-free. ad5x-test.sh stops at its binfmt check: binfmt_misc is not mounted inside the container and runc refuses a bind under /proc; Kiln's tools/qemu_stock.sh reads /proc/sys/fs/binfmt_misc/qemu-mipsel itself and runs bwrap with --proc /proc, which Docker's masked /proc refuses with the owner's seccomp/AppArmor opt-out. Stopped there as the owner asked |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
@@ -633,6 +635,24 @@ Biggest common deltas: wpa_supplicant +2,275,820, libsqlite3 +477,012, NetworkMa
 +327,648, libjpeg +276,804, helix-screen -481,988; busybox, ip, dropbear, mke2fs, fsck.ext*,
 mkfs.ext* differ by alternatives (real file under another name). The Rust binaries are the
 round 3 sizes. Recovery: 565 in both, 68 only in Buildroot, 55 only in Yocto.
+
+### Round 7b images and release files (measured; mainline kernel masked)
+
+System squashfs 89,399,296 B (Buildroot 93,974,528: -4,575,232; 15,458,304 B under the slot),
+without the mainline kernel (Buildroot's kernel-mainline/xImage is 5,551,568 B). Recovery
+8,540,160 B (Buildroot 8,503,296: +36,864). sqdiff.py system: 6541 in both, 297 only in
+Buildroot (10,923,477 B, of which kernel-mainline 5,551,579), 242 only in Yocto (6,555,884 B;
+round 6: 801, the zoneinfo layout now matches). wpa_supplicant no longer differs.
+Release files (unsigned, check_vendor_free CLEAN on both images and the rescue kit):
+kiln-os-v1.3.0-yocto-trial-update.swu 89,408,000 B, -update.zip 89,400,134 B,
+-install.zip 99,902,799 B, -rescue.zip 307,782 B, SHA256SUMS.
+
+binfmt after Kiln's binfmt.sh (owner-approved): the entry points at
+<appdata>/qemu-binfmt/qemu-mipsel-static, flag F; it replaced
+/usr/bin/qemu-mipsel-static, flag F. kiln-builder and kiln-testbuild run the same
+binfmt.sh (sha256 8eca9c0d...) and have no <appdata>/qemu-binfmt inside, so they
+take its fallback branch, which accepts both interpreters: they leave the new entry alone
+(exit 0); with flag F the kernel holds the interpreter open, so it runs in every container.
 
 ### Round 5 recovery against Buildroot's (measured)
 
