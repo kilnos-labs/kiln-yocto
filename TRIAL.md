@@ -771,6 +771,33 @@ The recovery image is rebuilt for a system-only script: KILN_COMMIT/KILN_DATE_EP
 signature (as on the Neptune). End to end from the laptop (rsync, container start): 123 s and
 306 s.
 
+## AD5X reproducibility (2026-12-16)
+
+kiln-image-ad5x at main (Kiln bc5d2d63) into empty TMPDIRs (kas/repro.yml: tmp/repro,
+tmp/repro-recovery; sstate and the hash server kept): 415 s, 7253 tasks, 302 run. Compared
+byte for byte with round 9's outputs (saved in work/r9-ref):
+
+| Output | Result |
+|---|---|
+| xImage-ad5x-mainline (7.3.4) | identical; recompiled in this build (do_compile ran): reproducible |
+| xImage-ad5x-6.6 | identical, but restored from sstate (no do_compile): not proven by this run |
+| recovery squashfs | same size, 15 bytes differ: only /etc/ad5x-recovery-id (e0da7aa3ca0d2559 vs cbd1493592a18215); every other file, mode, owner and link the same |
+| system squashfs | same size, 51,902,067 bytes differ (data after the first change moves): 279 files by content: 276 .pyc (Klipper 201, Moonraker 75) and the carried recovery (usr/share/ad5x/recovery/rootfs.squashfs, rootfs.id, rootfs.sha256); modes, owners, links the same |
+
+Why:
+- ad5x-recovery-id: Kiln's recovery post-build (board/common/recovery/content-id.sh) hashes
+  every file of the tree in ROOTFS_POSTPROCESS_COMMAND. OE runs that before
+  _uninstall_unneeded() (package manager data removed: opkg status with install times) and
+  _run_ldconfig(), so the hash covers files that differ per build but are not in the image.
+  Fix direction (image): compute the ID after OE's rootfs steps (e.g. IMAGE_PREPROCESS_COMMAND).
+- .pyc: Kiln's board/common/post-build.sh compiles Klipper and Moonraker with
+  `python3 -m compileall -q -j 0`; marshal's reference flags depend on what a worker interned
+  before, so 3 bytes or so per file vary between runs (the same on the Neptune; Kiln-side code,
+  so Buildroot is likely affected too). Fix direction: compile in one deterministic pass (-j 1)
+  or post-process; a Kiln-side change or a Yocto-side override.
+- The 6.6 kernel needs a forced recompile (bitbake -C compile) to prove df03977's gzip fix; the
+  Neptune kernel's IKCONFIG blob differed between its two builds (Neptune section).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
