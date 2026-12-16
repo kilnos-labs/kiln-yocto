@@ -5,7 +5,13 @@
 # Waits while the release builder (kiln-builder) or the test builder
 # (kiln-testbuild) runs autobuild (zombies not counted). Data on
 # /mnt/scratch/kiln-yocto (tmp, sstate, downloads, hashserv, work, src).
-# Appends start/end, wall time and disk use to /mnt/scratch/kiln-yocto/runs.log.
+# Appends start/end, wall time and disk use to /mnt/scratch/kiln-yocto/runs.log;
+# the END line also has tasks=ATTEMPTED/RUN/SSTATE (bitbake's "Tasks Summary"
+# and "Sstate summary" of every bitbake run of this job, summed: tasks
+# attempted, run, reused from sstate; bb=N such runs), busy= (the Kiln
+# builder's and test builder's work at start and end: autobuild, tests,
+# bitbake; "busy=none" when idle, else not comparable) and, with BENCH=NAME
+# in the environment, bench=NAME (a benchmark scenario, scripts/build-times.py).
 set -euo pipefail
 KAS_IMAGE=ghcr.io/siemens/kas/kas@sha256:4b210b0be3c887875973c4f4c35470b4ecf3edd2346c9de1bdd33feae5b86e94 # kas 5.5
 ROOT=/mnt/scratch/kiln-yocto
@@ -68,12 +74,27 @@ ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q . && mkdir -
 	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }
 
 wait_idle
-ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$SRCMIRROR:/mirror:${KILN_MIRROR_MODE:-ro}" "$@")" <<'EOF'
+ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$SRCMIRROR:/mirror:${KILN_MIRROR_MODE:-ro}" "${BENCH:--}" "$@")" <<'EOF'
 set -uo pipefail
-NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6; shift 6
+NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6 BENCH=$7; shift 7
 mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
+# Other work on the Tower (not comparable times): the builders' autobuild,
+# test scripts, bitbake, make, qemu (zombies not counted)
+tower_busy() {
+	local c k out=
+	for c in kiln-builder kiln-testbuild; do
+		docker ps -q -f name="^$c\$" | grep -q . || continue
+		k=$(docker exec "$c" sh -c 'ps -eo stat=,args= | grep -v "^Z" | grep -cE "[a]utobuild|[a]d5x-test|[t]est_[a-z_]*\.(sh|py)|[b]itbake|[m]ake |[q]emu-"' 2>/dev/null)
+		[ "${k:-0}" = 0 ] || out="$out$c:$k,"
+	done
+	echo "${out:-none}" | sed 's/,$//'
+}
+MARK=$ROOT/work/.run-start.$$
+touch "$MARK"
+busy0=$(tower_busy)
 start=$(date +%s)
-echo "$(date -Is) START kiln=$KC net=$NET $*" >> "$ROOT/runs.log"
+B=; [ "$BENCH" = - ] || B=" bench=$BENCH"
+echo "$(date -Is) START kiln=$KC net=$NET$B $*" >> "$ROOT/runs.log"
 # The test container only (owner, 2026-12-15): Kiln's qemu-user tests run in
 # bwrap sandboxes, which need user namespaces; Docker's default seccomp and
 # AppArmor profiles refuse them. This opt-out, never --privileged
@@ -87,7 +108,17 @@ rc=$?
 end=$(date +%s)
 du=$(cd "$ROOT" && du -sh --apparent-size tmp sstate downloads hashserv work 2>/dev/null | tr '\t\n' '= ')
 duz=$(cd "$ROOT" && du -sh tmp sstate downloads hashserv work 2>/dev/null | tr '\t\n' '= ')
-echo "$(date -Is) END rc=$rc wall=$((end - start))s $* | apparent: $du | on disk: $duz" >> "$ROOT/runs.log"
+# bitbake's own summaries (BB_CONSOLELOG, TMPDIR/log/cooker/MACHINE/*.log)
+# of the runs this job made
+tasks=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log' -newer "$MARK" 2>/dev/null |
+	xargs -r awk '
+		/Tasks Summary: Attempted/ { n++; for (i = 1; i <= NF; i++) { if ($i == "Attempted") a += $(i + 1); if ($i == "which") s += $(i + 1) } }
+		/^Sstate summary:/ { for (i = 1; i <= NF; i++) if ($i == "Local" || $i == "Mirrors") m += $(i + 1) }
+		END { if (n) printf "tasks=%d/%d/%d bb=%d", a, a - s, m, n; else printf "tasks=- bb=0" }')
+rm -f "$MARK"
+busy1=$(tower_busy)
+busy="busy=$busy0"; [ "$busy1" = "$busy0" ] || busy="busy=$busy0>$busy1"
+echo "$(date -Is) END rc=$rc wall=$((end - start))s $tasks $busy$B $* | apparent: $du | on disk: $duz" >> "$ROOT/runs.log"
 tail -1 "$ROOT/runs.log"
 exit $rc
 EOF
