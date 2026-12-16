@@ -8,7 +8,7 @@ distro: kiln
 repos:
   # The Kiln OS tree the recipes read (KILN_SRC): one commit, checked out by
   # kas from the bare mirror on the scratch pool (file://, no credentials;
-  # scripts/tower-build.sh brings a missing commit into it). Not a layer
+  # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
     branch: neptune-fat-order

@@ -3,7 +3,7 @@
 # qemu-image-test.sh from the Kiln tree, unchanged) on the Yocto results:
 # the eMMC image, system squashfs, recovery and QEMU U-Boot that
 # kiln-neptune4max-emmc deploys to neptune4max-out/.
-# Runs in the kas container (scripts/tower-build.sh shell kas/neptune4max.yml
+# Runs in the kas container (kas shell kas/neptune4max.yml
 # -c "bash /repo/scripts/qemu-image-test.sh"); host tools from the native
 # sysroot: first `bitbake qemu-system-native qemu-helper-native` (rebuilds
 # QEMU's libraries if a rebuild took them out), then `bitbake build-sysroots`.

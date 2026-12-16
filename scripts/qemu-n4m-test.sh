@@ -5,7 +5,7 @@
 # (image/assemble.sh: p1 FAT boot, p2 recovery, p3/p4 512 MiB slots, p5 data)
 # and the kernel is started the way boot.cmd starts it (root=, init=
 # /sbin/neptune-preinit, neptune.slot=a).
-# Runs inside the kas container (scripts/tower-build.sh shell kas/neptune4max.yml
+# Runs inside the kas container (kas shell kas/neptune4max.yml
 # -c "bash /repo/scripts/qemu-n4m-test.sh"); needs `bitbake build-sysroots`
 # with qemu-system-native, dosfstools-native, mtools-native, e2fsprogs-native,
 # util-linux-native built.

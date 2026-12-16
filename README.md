@@ -1,0 +1,41 @@
+# kiln-yocto
+
+The Yocto (OpenEmbedded) build of Kiln OS for the Flashforge AD5X and the
+Elegoo Neptune 4 Max: the distro, the board support and the images, built
+from one pinned commit of the Kiln OS repository
+(https://github.com/kilnos-labs/kiln-os), which holds Kiln's own code.
+
+## Layers
+
+- `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages and the
+  image classes (`kiln-image`, the boot and content checks)
+- `meta-kiln-x2600`: the Ingenic X2600 (AD5X) kernels and boot loader
+- `meta-ad5x`: the AD5X images (main and recovery)
+- `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
+  and eMMC image
+
+Upstream layers (pinned in `kas/common.yml`): bitbake, openembedded-core,
+meta-openembedded, meta-swupdate.
+
+## Building
+
+With kas (https://kas.readthedocs.io):
+
+    kas build kas/ad5x.yml:kas/release-rc5.yml
+    kas build kas/neptune4max.yml:kas/release-rc5.yml
+
+`kas/common.yml` pins every layer and the Kiln OS commit; its `url` for
+`kiln-os` and the hash server (`BB_HASHSERVE`) name the build machine's
+own mirror and server: point them at a clone of the Kiln OS repository and
+your own hash server, or drop `BB_HASHSERVE`. `scripts/rc-release.sh` makes
+a release's files from the two builds with Kiln's own `tools/release.sh`
+(see its header); `scripts/legal-info.py` makes the licences file and the
+source archives from OE's archiver (`kas/legal-info.yml`).
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE), the same as Kiln OS. Upstream
+layers, recipes and patches keep their own licences; every package in the
+images is listed with its licence and source in a release's
+`kiln-os-<version>-licenses.tar.gz`. The images contain no Flashforge
+files.

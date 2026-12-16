@@ -7,7 +7,7 @@
 #   kiln-os-VERSION-neptune4max-update.squashfs   (always)
 #   kiln-os-VERSION-neptune4max-install.img.xz    (INSTALL=1)
 #   kiln-os-VERSION-neptune4max-install-kit.zip   (INSTALL=1)
-# Runs inside the kas container (scripts/tower-build.sh shell ...).
+# Runs inside the kas container (kas shell kas/MACHINE.yml -c ...).
 #   n4m-release-files.sh [OUT [DIST]]
 set -euo pipefail
 T=/scratch/tmp/kiln
