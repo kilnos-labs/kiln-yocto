@@ -144,11 +144,13 @@ do_compile:append() {
 		bbfatal "${KILN_MAINLINE_XIMAGE} is $size bytes: more than the ${KILN_KERNEL_MAX_BYTES}-byte kernel slot"
 
 	# build.sh: the zboot (bss cleared on entry, heap, stack) must end below
-	# chainload's SAFE_MIN
-	set -- $(${TARGET_PREFIX}readelf -lW ${B}/vmlinuz | awk '$1 == "LOAD" { print $3, $6; exit }')
-	top=$(( ($1 & 0x1fffffff) + $2 ))
-	bbnote "$(printf 'zboot ends at 0x%08x (chainload SAFE_MIN %s)' $top ${KILN_CHAINLOAD_SAFE_MIN})"
-	[ $top -le $(( ${KILN_CHAINLOAD_SAFE_MIN} )) ] ||
+	# chainload's SAFE_MIN (physical end of the first LOAD segment; python3
+	# for the arithmetic: bitbake's shell parser has no arithmetic expansion)
+	${TARGET_PREFIX}readelf -lW ${B}/vmlinuz > ${B}/vmlinuz.phdrs
+	top=$(python3 -c 'import sys; f = next(l.split() for l in sys.stdin if l.split()[:1] == ["LOAD"]); print((int(f[2], 16) & 0x1fffffff) + int(f[5], 16))' < ${B}/vmlinuz.phdrs)
+	safe=$(python3 -c 'import sys; print(int(sys.argv[1], 0))' ${KILN_CHAINLOAD_SAFE_MIN})
+	bbnote "zboot ends at $top (chainload SAFE_MIN $safe = ${KILN_CHAINLOAD_SAFE_MIN})"
+	[ "$top" -le "$safe" ] ||
 		bbfatal "zboot bss ends above chainload's SAFE_MIN"
 }
 
