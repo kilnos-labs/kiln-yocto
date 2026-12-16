@@ -31,6 +31,11 @@ KILN_RTW8821C_FW_COMMIT = "07338f9d33089aba6853cb7b3a1d9a8676c83580"
 SRC_URI += "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtw88/rtw8821c_fw.bin?id=${KILN_RTW8821C_FW_COMMIT};downloadfilename=rtw8821c_fw-${KILN_RTW8821C_FW_COMMIT}.bin;name=rtw8821c;unpack=0;subdir=kiln-fw"
 SRC_URI[rtw8821c.sha256sum] = "2ef409bc418549fcf294061dd0cae1fc22fd9da79b60524950b25de18732f3f0"
 DEPENDS += "wireless-regdb flex-native bison-native openssl-native"
+# gzip from the recipe's own native sysroot at every compile: do_deploy
+# brings gzip-native (pigz, kernel.bbclass) into the same sysroot, so a
+# do_compile that ran after an earlier do_deploy used pigz and a fresh one
+# the host's GNU gzip: other compressed bytes (IKCONFIG's kernel_config_data and the vmlinuz payload, both through KGZIP)
+DEPENDS += "gzip-native"
 
 # Kiln's files (KILN_SRC/kernel-mainline), checksummed file by file
 FILESEXTRAPATHS:prepend := "${KILN_SRC}/kernel-mainline:"

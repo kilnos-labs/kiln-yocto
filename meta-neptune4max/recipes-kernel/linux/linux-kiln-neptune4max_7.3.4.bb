@@ -25,6 +25,11 @@ KILN_KFRAGMENTS = "${@' '.join('${KILN_BOARD}/linux/%s.config' % n for n in d.ge
 do_configure[file-checksums] += "${KILN_KCONFIG}:True ${KILN_BOARD}/linux/tuning.config:True ${KILN_BOARD}/linux/wifi.config:True ${KILN_BOARD}/linux/kernel-7.3.config:True ${KILN_BOARD}/linux/check-config.sh:True"
 do_configure[file-checksums] += "${KILN_BOARD}/dts/rockchip/n4plus-n4max-v1.1-2.0.dts:True ${KILN_BOARD}/dts/rockchip/rk3328-neptune.dtsi:True"
 DEPENDS += "linux-firmware wireless-regdb"
+# gzip from the recipe's own native sysroot at every compile: do_deploy
+# brings gzip-native (pigz, kernel.bbclass) into the same sysroot, so a
+# do_compile that ran after an earlier do_deploy used pigz and a fresh one
+# the host's GNU gzip: other compressed bytes (IKCONFIG's kernel_config_data)
+DEPENDS += "gzip-native"
 
 do_configure:prepend() {
 	# The board's device tree (BR2_LINUX_KERNEL_CUSTOM_DTS_DIR)
