@@ -14,6 +14,12 @@
 #             or an absolute path); each ELF among them, and each
 #             script's interpreter, has all its libraries (the dynamic
 #             loader's LD_TRACE_LOADED_OBJECTS list, as ldd)
+#   boot      every /usr/libexec path the S-scripts' code names exists and
+#             is executable; with /etc/kiln/health.conf (Kiln's boot-
+#             health): CONFIRM is ssh or printer-stack, each *_CMD's
+#             program exists, the Neptune's confirm-by-printer-stack
+#             marker agrees, and for printer-stack printer-health is there
+#             and its Python modules load
 #
 # Used by classes/kiln-rootfs-smoke.bbclass on every image, and standalone
 # on an unpacked image:  python3 -m kiln.rootfs_smoke ROOTFS QEMU
@@ -431,9 +437,75 @@ def check(root, qemu, optional=()):
             miss = [l.strip() for l in out.splitlines() if "not found" in l]
             if miss or rc != 0:
                 problems.append("programs: %s misses %s" % (tgt[len(root):], ", ".join(miss) or out.strip()[:200]))
+    _boot_confirm(root, qemu, texts, py, problems, notes)
     notes.append("%d start scripts, %d users, %d programs, %d binaries checked"
                  % (len(texts), len(users), len(resolved), len(checked)))
     return problems, notes
+
+
+def _py_imports(text):
+    """Absolute module names a Python script imports (anywhere in it)."""
+    import ast
+    mods = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            mods |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            mods.add(node.module)
+    return sorted(mods)
+
+
+def _boot_confirm(root, qemu, texts, py, problems, notes):
+    """Boot confirmation (Kiln's boot-health): the helpers the start scripts
+    run by absolute path (setsid /usr/libexec/..., HELPER=${X:-/usr/libexec/
+    ...}; the parser only sees setsid or an assignment), and with
+    /etc/kiln/health.conf, its CONFIRM rule and printer-health itself."""
+    for s, t in sorted(texts.items()):
+        for p in sorted(set(re.findall(r"(?<![\w.])(/usr/libexec/[A-Za-z0-9_./+-]+)", _code_only(t)))):
+            real = _in_root(root, p)
+            if not real or not os.path.isfile(real):
+                problems.append("boot: %s runs %s, which is not in the image" % (s, p))
+            elif not os.access(real, os.X_OK):
+                problems.append("boot: %s runs %s, which is not executable" % (s, p))
+    hc = _in_root(root, "/etc/kiln/health.conf")
+    if not hc or not os.path.isfile(hc):
+        return
+    conf = {}
+    for line in open(hc, errors="replace"):
+        m = re.match(r"^\s*([A-Z_]+)=(.*)$", line)
+        if m:
+            conf[m.group(1)] = m.group(2).strip().strip("'\"")
+    confirm = conf.get("CONFIRM", "")
+    if confirm not in ("ssh", "printer-stack"):
+        problems.append("boot: /etc/kiln/health.conf CONFIRM is '%s' (ssh or printer-stack)" % confirm)
+    for k, v in sorted(conf.items()):
+        if k.endswith("_CMD") and v and _resolve_cmd(root, v.split()[0]) is None:
+            problems.append("boot: health.conf %s runs '%s', which is not in the image" % (k, v.split()[0]))
+    marker = _exists(root, "/etc/neptune/confirm-by-printer-stack")
+    if os.path.isdir(os.path.join(root, "etc/neptune")) and marker != (confirm == "printer-stack"):
+        problems.append("boot: /etc/neptune/confirm-by-printer-stack %s, but CONFIRM is '%s'"
+                        % ("is there" if marker else "is missing", confirm))
+    if confirm != "printer-stack":
+        return
+    helper = "/usr/libexec/kiln/printer-health"
+    real = _in_root(root, helper)
+    if not real or not os.path.isfile(real) or not os.access(real, os.X_OK):
+        problems.append("boot: CONFIRM=printer-stack, but %s is not in the image (or not executable)" % helper)
+        return
+    if not py:
+        problems.append("boot: CONFIRM=printer-stack, but the image has no python3 for %s" % helper)
+        return
+    try:
+        mods = _py_imports(open(real, errors="replace").read())
+    except SyntaxError as e:
+        problems.append("boot: %s does not parse: %s" % (helper, e))
+        return
+    rc, out = _run(qemu, root, [_in_root(root, py), "-I", "-c",
+                                "import %s\nprint('OK')" % ", ".join(mods or ["sys"])])
+    if rc != 0 or not out.strip().endswith("OK"):
+        problems.append("boot: %s's modules don't load: %s" % (helper, (out.strip().splitlines() or [rc])[-1]))
+    else:
+        notes.append("boot: CONFIRM=printer-stack, %s loads %d modules" % (helper, len(mods)))
 
 
 if __name__ == "__main__":

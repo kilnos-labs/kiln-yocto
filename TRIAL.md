@@ -1013,7 +1013,7 @@ zips are from before the normalizer).
 Branch trial-boot-health (not main): Kiln pinned to boot-health 2db0b616 (S99ad5x-booted's
 floor check, printer-health); flashforge-x2600 writes /etc/kiln/health.conf (CONFIRM from the
 device.toml, printer-stack), kiln-system installs /usr/libexec/kiln/printer-health. The
-Neptune recipe is not updated for boot-health (its printer-health moved into kiln-system).
+Neptune recipe was not updated for boot-health in this round (see the follow-up below).
 
 GOOD: build 305 s, rc 0, smoke PASS (system and recovery), vendor-free CLEAN x3; system
 9fcb511c, recovery 273b019a; S99ad5x-booted and printer-health byte-identical to Kiln's;
@@ -1046,6 +1046,26 @@ ad5x-release-BROKEN-TEST/kiln-os-v1.3.0-yocto-BROKEN-TEST-update.zip 95,064,700 
 Review notes on boot-health: the floor reads port 22 once, without a wait (a dropbear not yet
 listening at S99 would count as a failed start and reboot to slot A; a short retry would
 remove the risk); a failed floor in "early" doesn't reboot (by design).
+
+Printer test (AD5X, done by the coordinator): PASS. BROKEN-TEST failed the floor check twice,
+rebooted itself and came up in the recovery with no hands on the printer. GOOD then confirmed
+its first start through printer-health in about 47 s, and the next start of that known
+release confirmed on the floor checks alone.
+
+Follow-up (owner: "fix all"), before the next round on a newer boot-health commit:
+- Neptune recipe (trial-boot-health): neptune4max-system no longer installs or chmods
+  /usr/libexec/neptune/printer-health; kiln-system's /usr/libexec/kiln/printer-health is the
+  helper (RDEPENDS kiln-system). As neptune4max-system.mk does, the recipe writes
+  /etc/kiln/health.conf (CONFIRM from device.toml [boot] confirm, then the package's
+  health.conf) and makes /etc/neptune/confirm-by-printer-stack only for printer-stack.
+- rootfs-smoke, new "boot" section (main): every /usr/libexec path in the start scripts' code
+  exists and is executable (the parser saw only setsid, or an assignment, for
+  printer-health); with /etc/kiln/health.conf, CONFIRM is ssh or printer-stack, each *_CMD's
+  program exists, the Neptune marker agrees with CONFIRM, and for printer-stack printer-health
+  is there and its Python modules load under qemu. Checked on existing images without a
+  build: AD5X GOOD PASS, BROKEN FAIL (the same 7 problems), the current Neptune image PASS;
+  each fault made by hand fails (json module removed, printer-health not executable,
+  CONFIRM=sometimes, the unfixed recipe's old path, no marker, no printer-health).
 
 ## Success criteria (study section 7)
 
