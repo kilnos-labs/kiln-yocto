@@ -730,6 +730,36 @@ e2initrd_helper, flock, fatlabel, ttyrun, libnsl, libnss_compat, libBrokenLocale
 - Mirror after round 3: 349 files, 7.0 GB, missing=0.
 
 
+## Neptune confirmation after the AD5X work (2026-12-16)
+
+Current main (Kiln bc5d2d63, every shared change of 2026-12-15), shcheck 0/114. Build 280 s
+(8155 tasks, 7741 not rerun, clean). Test as t12 (natives, build-sysroots,
+qemu-image-test.sh), 936 s: vendor-free CLEAN (6068), boot script 19/19, **image test 117
+passed / 1 failed** (display_connector only, as t11/t12 and Buildroot).
+
+System squashfs 68,202,496 B, the same size as the Kiln 78cf80d5 build; 6696 entries as
+milestone A. Baseline: milestone A's update.squashfs (work/n4m-release, 68,145,152 B); the
+78cf80d5 image itself was gone from deploy, pruned at 17:09 by OE's stale-output cleanup
+(sstate ReachableStamps) during a `bitbake -n` after the Kiln pin moved.
+Against milestone A, by name and size: no entry added or removed (S50crond still in the
+system image after the crond split); renames libcap 2.77->2.78 (with libpsx), libusb
+0.5.0->0.6.0; sizes as the upgrade section (libcrypto, dropbearmulti, nginx, index.html,
+libcurl, neptune-bootstate) and the recovery uInitrd +2,647 (upgrade build: +2,474).
+By content (sha256), 441 files, all explained:
+- the package upgrades: OpenSSL users (libssl, libcrypto, curl, libcurl, git and its 145
+  git-core hard links, kmod/libkmod, NetworkManager, wpa_supplicant/wpa_passphrase, Python's
+  _ssl/_hashlib), ncurses (libncursesw, libtinfo), libusb (rp2040_flash), dropbear, nginx;
+- Kiln pin: etc/kiln-version (COMMIT 0aa75ff0 -> bc5d2d63), etc/timestamp, etc/version,
+  ad5x-fbstream (bc5d2d63's fix), neptune-bootstate (78cf80d5's flock);
+- recovery: uInitrd (dropbearmulti, libtinfo, its neptune-release/timestamp/version dates),
+  its SHA256SUMS and neptune-release;
+- 267 .pyc (Klipper, Moonraker): hash-checked pycs, same source, 3 bytes differ inside:
+  CPython's marshal reference flags vary between compiler runs (reproducibility);
+- boot/Image-7.3.4-neptune: same size, config and banner; 46,667 bytes differ. 26,396 are
+  kernel_config_data (the gzip'd IKCONFIG: same text, other compressed bytes); the rest are
+  pointer tables into the rodata behind it (592 symbols). The kernel was rebuilt at 14:33
+  (the upgrades changed its native dependencies). Reproducibility item for step 3.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
