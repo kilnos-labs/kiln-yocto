@@ -800,6 +800,34 @@ Why:
 - The 6.6 kernel needs a forced recompile (bitbake -C compile) to prove df03977's gzip fix; the
   Neptune kernel's IKCONFIG blob differed between its two builds (Neptune section).
 
+## Round 10: reproducibility proof (2026-12-16)
+
+Merged 4c04b52 (gzip-native for the three kernels) and f7718f0 (recovery content ID over the
+final tree; .pyc recompiled without the rootfs path). Step 1, normal builds: AD5X 384 s, Neptune
+277 s, both clean. Kernels under 8 MiB: 6.6 xImage 5,861,440 (unchanged since round 9), mainline
+5,666,896; Neptune Image 15,384,584 (U-Boot loads it; the chainload limit does not apply). No
+/scratch/ or /work/ string in the AD5X system image; in the Neptune one only aiohttp's upstream
+.hash files (GitHub CI's /home/runner/work/... path).
+
+Step 2: kiln-image-ad5x into empty TMPDIRs at another path (kas/repro-kept.yml: tmp/repro2*,
+kernel workdirs kept), -C compile of all three kernels, outputs kept (work/r10-s1 = step 1):
+
+| Output | Result |
+|---|---|
+| recovery squashfs | identical (8,540,160 B): the content ID fix works |
+| xImage 6.6 | identical; compiled from a clean folder in repro2: reproducible |
+| Neptune Image | identical; compiled from a clean folder in repro2: reproducible |
+| system squashfs | one file differs: usr/lib/ad5x/kernel-mainline/xImage (.pyc and all else identical) |
+| xImage mainline | step 1 5,666,896 B vs repro2 5,666,752 B (repro2's two compiles identical) |
+
+Mainline cause: the symbol set is the same; the first address that moves is
+kernel_config_data_end. Step 1's kernel/config_data.gz in tmp/kiln's kept build folder is from
+2026-12-15 19:45, before 4c04b52: make does not rebuild it when only the compressor changes
+(22,286 B vs a fresh 22,297 B), and everything after it moves. A kernel built in a kept build
+folder can carry stale generated files; repro2's fresh build is the reference. The native pigz
+also differs between the TMPDIRs (138,216 B, 2026-12-14, vs 143,777 B, 2026-12-16). -C compile
+in a kept folder reruns make there, so it only proves what make rebuilds.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
