@@ -7,7 +7,7 @@
 # licences file and the source archives (scripts/legal-info.py, from OE's
 # archiver: kas/legal-info.yml) and manifest.txt. Nothing is tagged,
 # pushed or uploaded; the stage is published by Kiln's usual publish step.
-# Runs inside the kas container (scripts/tower-build.sh shell ...) after
+# Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rc5.yml -c ...) after
 #   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
 #   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
 # both with kas/legal-info.yml and the release's kas file, and
@@ -126,7 +126,9 @@ tail -12 "$LOGS/release.log"
 DIST=$R/dist/$V
 NAME=kiln-os-$V
 
-# The licences file and the source archives (publish_sources.sh's part)
+# The licences file and the source archives (publish_sources.sh's part),
+# with the container's python3: its downloads (GitHub) need its CA
+# certificates, which the build's native python3 doesn't have
 [ -s "${BUILD_CONFIG:-}" ] || die "no BUILD_CONFIG file"
 L_=()
 for l in bitbake openembedded-core meta-openembedded meta-swupdate; do L_+=(--layer "$l=/scratch/work/$l"); done
@@ -137,7 +139,7 @@ if [ "${SOURCES_KILN_YOCTO:-0}" = 1 ]; then
 else
 	echo "rc-release: kiln-yocto's own source archive held back (SOURCES_KILN_YOCTO=1 adds it)"
 fi
-python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
+/usr/bin/python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
 	--repo "$GITHUB_REPO" --kiln "$R" --config "$BUILD_CONFIG" "${L_[@]}" \
 	main="$T:ad5x:kiln-image-ad5x" \
 	recovery="$TR:ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \

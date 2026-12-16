@@ -158,7 +158,11 @@ def extras(a, archives, src_out, readme, check):
             sys.exit("legal-info: no KLIPPER_REV in tools/build_mcu.sh")
         rev = m.group(1)
         full = rev
-        if len(rev) < 40:
+        cached = [f for f in os.listdir(a.dl) if f.startswith("src-klipper-mcu-" + rev[:12])] \
+            if len(rev) >= 12 and os.path.isdir(a.dl) else []
+        if cached:	# resolved and downloaded before (its name has the first 12)
+            full = rev[:12]
+        elif len(rev) < 40:
             out = subprocess.run(["git", "ls-remote", "https://github.com/Klipper3d/klipper.git"],
                                  capture_output=True, text=True, timeout=120).stdout
             full = next((l.split()[0] for l in out.splitlines() if l.startswith(rev)), "")
@@ -194,7 +198,7 @@ def extras(a, archives, src_out, readme, check):
                 sys.exit("legal-info: gzip failed for " + n)
         archives[n] = dst
         lic = {"bitbake": "GPL-2.0-only", "openembedded-core": "MIT", "meta-openembedded": "MIT",
-               "meta-swupdate": "MIT"}.get(name, "NOASSERTION")
+               "meta-swupdate": "MIT", "kiln-yocto": "GPL-3.0-or-later"}.get(name, "NOASSERTION")
         readme.add((name, rev[:12], lic, "%s (build layer)" % n))
         check.append("ok layer %s %s: %s" % (name, rev[:12], n))
 
