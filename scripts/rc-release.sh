@@ -16,7 +16,8 @@
 # Env: KILN_COMMIT (40 hex, the pinned commit), GITHUB_REPO (manifest
 # github=), BRANCH (manifest branch=, default master), RUN (manifest
 # run=), LOGS (manifest logs=), BUILD_CONFIG (the builds' "Build
-# Configuration" blocks, yocto-build.txt in the licences file).
+# Configuration" blocks, yocto-build.txt in the licences file),
+# MANIFEST_LOGS (logs= as the publish host sees it, default LOGS).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -125,7 +126,7 @@ mv "$W/legal/sources" "$DIST/sources"
 	echo "github=$GITHUB_REPO"
 	echo "neptune4max=yes"
 	echo "neptune4max_install=$(. "$R/buildroot/board/neptune4max/release.conf"; [ "${INSTALL_FILES:-no}" = yes ] && echo yes || echo no)"
-	echo "logs=$LOGS"
+	echo "logs=${MANIFEST_LOGS:-$LOGS}"
 } > "$DIST/manifest.txt"
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"
 echo "rc-release: staged $V in $OUT"
