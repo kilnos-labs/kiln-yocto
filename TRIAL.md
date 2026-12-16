@@ -1119,6 +1119,58 @@ Printer test of round 14 (AD5X, done by the coordinator): passed in full. The ne
 the memory wasn't blamed for its failed checks; the health log (/data/ad5x/health/log) and
 the fallback history were correct.
 
+## Round 15: Kiln boot-health ac6a49d7, content ID (2026-12-16)
+
+Kiln ac6a49d7: /etc/kiln-content-id (board/common/content_id.py at the end of post-build.sh:
+sha256 over every file's path, mode and content and every link's target, without
+/etc/ad5x-release; 16 hex digits); S99ad5x-booted keys confirmed-release on the release line
+plus that ID. No BROKEN image this round.
+
+Yocto side (main):
+- kiln-image: content_id.py again as the last image preprocess command (kiln_content_id,
+  :append), over the final tree: after kiln_pyc_paths, a printer's own post-build, OE's rootfs
+  steps, kiln_var_layout, kiln_passwd; after it only reproducible_final_image_task (file times).
+  A parse-time check fails the build if anything else runs after it. The post-build's ID was
+  not the final one: AD5X 1fe21dbe50575fce -> 8317b4251430eef6, Neptune 526988a6b9c42a3c ->
+  71a098cb594c91b5.
+- rootfs-smoke: /etc/kiln-content-id required when a start script reads it; 16 hex digits;
+  equal to its own recompute (written separately from Kiln's script; both gave 8317b4251430eef6).
+  The smoke task now runs under pseudo, as do_image (pseudo keeps owner read/write on disk:
+  outside it, sudo 4111 and busybox.suid 4755 show other modes); qemu -U LD_PRELOAD keeps
+  libpseudo away from the target's programs (first build: 2 false problems, fixed).
+- OE's /etc/timestamp and /etc/version removed from every Kiln image (kiln-skel): they hold the
+  Kiln commit's date, so the recovery ID changed with every Kiln commit (ac6a49d7 alone gave
+  4c60b81772d5b019 instead of 7d21837136cdb83a, the recovery otherwise identical). Not in
+  Buildroot's images; nothing in Kiln reads them. The recovery ID changes once, to
+  **c9f0ae1975b3888b**, and then follows only the recovery's content: the round 14 and round 15
+  recovery trees, both without the two files, give the same ID (051ac7c74a5c01fe unpacked as a
+  user, which drops busybox.suid's setuid bit; c9f0ae1975b3888b in the build, under pseudo).
+
+| Job | Wall | Tasks | Result |
+|---|---|---|---|
+| AD5X GOOD (first try) | 231 s | 7258/56/278 | smoke FAIL: 2 false problems from LD_PRELOAD under pseudo (fixed) |
+| AD5X GOOD + release files | 251 s | 7263/23/275 | smoke PASS x2 (content ID matches), vendor-free CLEAN x3 (recovery 238 files) |
+| Neptune + update squashfs | 243 s | 8162/29/298 | smoke PASS x2 (content ID matches), vendor-free CLEAN |
+| Neptune qemu-image-test | 862 s (test 802 s) | | 117/1 (display_connector without a screen); boot-health checks PASS |
+| AD5X tests (kiln-testbuild r15) | 1547 s | | 8/8 PASS; boot-smoke: content ID 8317b4251430eef6 matches |
+| Kiln tool tests (r15) | 1437 s | | 8/8 PASS: mcu 103/0, boot_logo, fb_show, recovery 101/0, install (A 41/0 x2, B 90/0, C 55/0), kernel_fallback 558/0, printer_health 45/0, recovery_memrecord 13/0 |
+
+Outputs: system 6b2e5b1e, recovery aa1e6a90 (ID c9f0ae1975b3888b). work/ad5x-release-bh15/
+kiln-os-v1.3.0-yocto-trial-update.zip 95,064,694 B, sha256
+b6fc85023a53618ab23c32f2e63b4550594430a2fd84aa95ad8722905c6254b9; content ID 8317b4251430eef6.
+work/n4m-release-bh15/kiln-os-v1.3.0-yocto-trial-neptune4max-update.squashfs 68,198,400 B,
+sha256 59a8d336b20a8ed1666ff924e5d0ad5855252c830b2d861360a8230df25aa366; content ID
+71a098cb594c91b5.
+
+Same release line, other content, other ID (both unpacked the same way, rootfs_smoke's
+recompute): round 14 GOOD 729ab2443f61ca22, round 15 GOOD dc9031c443df1db1, both "Kiln OS
+v1.3.0-yocto-trial (2026-12-16)", 8 files differ; round 15 with one byte added to
+/etc/kiln/health.conf c60cccf434fb51dc, restored dc9031c443df1db1.
+
+Note on Kiln (Buildroot): content_id.py runs at the end of board/common/post-build.sh, before
+a printer's own post-build script (the Neptune's board/neptune4max/post-build.sh) and
+Buildroot's later steps, so there the ID doesn't cover those (its docstring says so).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
