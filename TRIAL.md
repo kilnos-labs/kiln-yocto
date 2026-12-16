@@ -606,6 +606,7 @@ after the mirror fill. Owners: R = rust, K = kernel, B = bootloader, I = image.
 | 7 | 3cbd043, df03977, mainline in KILN_AD5X_KERNEL_PACKAGES | 27 s | parse | parse | K: linux-kiln-ad5x-mainline_7.3.4.bb does not parse: NotImplementedError('$((') on `top=$(( ($1 & 0x1fffffff) + $2 ))`. bitbake's shell parser (pysh) has no arithmetic expansion at all; no oe-core class uses it. Fixed in ca85cfe; scripts/shcheck.py now checks every shell function before a round |
 | 7b | the same, mainline recipe masked (kas/mask-mainline.yml, since dropped) | 733 s | 7226 | 0 | clean. Release files made and vendor-free. ad5x-test.sh stops at its binfmt check: binfmt_misc is not mounted inside the container and runc refuses a bind under /proc; Kiln's tools/qemu_stock.sh reads /proc/sys/fs/binfmt_misc/qemu-mipsel itself and runs bwrap with --proc /proc, which Docker's masked /proc refuses with the owner's seccomp/AppArmor opt-out. Stopped there as the owner asked |
 | 8 | ca85cfe, mask dropped; shcheck 0/114 before | 488 s | 7253 | 0 | clean; release files made, check_vendor_free CLEAN (system 5935 files, recovery 241, kit 12) |
+| 9 | b5497f2, c2a4449; shcheck 0/114 | 443 s | 7253 | 0 | clean; release files as round 8 (same sizes), check_vendor_free CLEAN |
 
 Failures that could only show after earlier fixes: the round 2 helixscreen, font and
 platform-folder errors sat behind the round 1 errors in the same recipes (patch →
@@ -636,6 +637,31 @@ Biggest common deltas: wpa_supplicant +2,275,820, libsqlite3 +477,012, NetworkMa
 +327,648, libjpeg +276,804, helix-screen -481,988; busybox, ip, dropbear, mke2fs, fsck.ext*,
 mkfs.ext* differ by alternatives (real file under another name). The Rust binaries are the
 round 3 sizes. Recovery: 565 in both, 68 only in Buildroot, 55 only in Yocto.
+
+### Round 9: Kiln's AD5X tests (measured)
+
+Images as round 8 (system 95,055,872 B, recovery 8,540,160 B). In kiln-testbuild under the
+owner's rules (idle check and lock as a separate step first, Kiln bc5d2d63 from the local
+mirror, outputs copied in, only logs kept in <test builder>/yocto-tests/r9).
+ad5x-test.sh ran unchanged; paths adapted by layout only: $T/sysroots/.../python3-native/
+python3 is the builder's own python3 (Pillow 11.1.0 with FreeType, as Kiln's builder runs
+these tests), the Yocto build's Noto fonts copied in, DL holds the Moonraker git2 tarball.
+Full run 1582 s: image FAIL, the six other steps PASS. The image failure was
+test_progress.sh's two "ends within 1 s" checks: kiln-testbuild's pid 1 is `sleep infinity`,
+which never reaps, so the exited ad5x-fb-progress helper stayed a zombie and `kill -0` still
+found it (kiln-builder's pid 1 is a bash loop, which reaps). The image step again under
+scripts/reaper.py (a child subreaper that reaps orphans, as an init does; no test changed),
+215 s: PASS.
+
+| Step (scripts) | Yocto r9 | Buildroot rc5 (20261214-145921) |
+|---|---|---|
+| image: test_image, test_fb_show, test_boot_logo, test_progress, test_recovery_pins | PASS (all five, under the reaper) | ok |
+| moonraker: test_moonraker.sh | PASS | ok |
+| moonraker-py: test_moonraker_dbus, _readonly, _metadata | PASS (Moonraker tarball from git2, hash-checked) | ok |
+| wizard: test_wizard.sh | PASS | ok |
+| mcu: test_mcu, test_ifs_flash, test_flash_tools | PASS | ok |
+| recovery: make_swu.sh + test_recovery.sh | PASS | ok |
+| root-password-images: test_root_password.sh on both targets | PASS | ok |
 
 ### Round 8 images, release files and Kiln's tests (measured)
 
