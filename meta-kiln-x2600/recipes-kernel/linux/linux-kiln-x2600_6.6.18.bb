@@ -80,8 +80,11 @@ SRC_URI += "${@kiln_kernel66_uris(d)}"
 #   not built for MIPS / this config.
 # - 0002: no -Werror for the SDK's module_drivers, so a warning GCC 15 adds
 #   can't stop the build (same object code).
+# - 0003: the SDK's zImage stores vmlinux.bin's build time in its gzip
+#   header (gzip -v9f); with this, SOURCE_DATE_EPOCH's (reproducible xImage)
 SRC_URI += "file://0001-mips-Add-std-flag-specified-in-KBUILD_CFLAGS-to-vdso-CFLAGS.patch \
-            file://0002-module_drivers-warnings-are-not-errors.patch"
+            file://0002-module_drivers-warnings-are-not-errors.patch \
+            file://0003-MIPS-zcompressed-gzip-header-time-from-SOURCE_DATE_EPOCH.patch"
 
 # Kiln's patches carry no Upstream-Status (Buildroot doesn't ask for one):
 # a warning, not a failed build (as meta-kiln's kiln-patches.bbclass)
