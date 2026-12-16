@@ -50,14 +50,75 @@ ln -s "$RECD" "$OR/images"
 # target/ as Buildroot leaves it (no device nodes: rootfs.tar has none either)
 tar -xf "$MAINTAR" -C "$O/target" --no-same-owner --exclude='./dev/*' || die "can't unpack $MAINTAR"
 tar -xf "$RECD/rootfs.tar" -C "$OR/target" --no-same-owner --exclude='./dev/*' || die "can't unpack the recovery tar"
-# The Moonraker source its Python tests read (buildroot/output/build/
-# moonraker-*): the Yocto recipe's (moonraker is in RM_WORK_EXCLUDE)
+# The Moonraker sources its Python tests read, as on Kiln's builder:
+# - buildroot/output/build/moonraker-* (test_moonraker_dbus.py): the patched
+#   tree, the Yocto recipe's ${S} (moonraker is in RM_WORK_EXCLUDE)
+# - buildroot/dl/moonraker/moonraker-<MOONRAKER_VERSION>.tar.gz
+#   (test_moonraker_readonly.py, test_moonraker_metadata.py apply Kiln's
+#   patches to it themselves): the Yocto recipe fetches git, so the tarball
+#   is made from the fetcher's clone in DL_DIR (git2/, or its mirror tarball)
+#   with git archive | gzip -n, which gives GitHub's archive byte for byte;
+#   it must match Kiln's moonraker.hash, else no tarball (never the patched
+#   tree in its place)
 m=$(find "$T/work" -maxdepth 6 -path '*/moonraker/*' -name moonraker -type d \
 	-exec test -f '{}/server.py' ';' -print 2>/dev/null | head -1)
 [ -n "$m" ] && mkdir -p "$O/build" && ln -s "$(dirname "$m")" "$O/build/moonraker-yocto"
-# unsquashfs for make_swu.sh: the build's (LZO)
+DL=${DL:-/scratch/downloads}
+moonraker_tarball() {
+	local pkg=$R/buildroot/package/moonraker v want g out
+	v=$(sed -n 's/^MOONRAKER_VERSION[[:space:]]*=[[:space:]]*//p' "$pkg/moonraker.mk")
+	want=$(awk -v f="moonraker-$v.tar.gz" '$1 == "sha256" && $3 == f { print $2 }' "$pkg/moonraker.hash")
+	[ -n "$v" ] && [ -n "$want" ] || { echo "ad5x-test: no MOONRAKER_VERSION/hash in $pkg" >&2; return 1; }
+	g=$DL/git2/github.com.Arksine.moonraker.git
+	if [ ! -d "$g" ] && [ -f "$DL/git2_github.com.Arksine.moonraker.git.tar.gz" ]; then
+		g=$W/moonraker.git
+		mkdir -p "$g" && tar -xzf "$DL/git2_github.com.Arksine.moonraker.git.tar.gz" -C "$g" || return 1
+	fi
+	[ -d "$g" ] || { echo "ad5x-test: no Moonraker clone in $DL (bitbake moonraker -c fetch)" >&2; return 1; }
+	out=$R/buildroot/dl/moonraker/moonraker-$v.tar.gz
+	mkdir -p "${out%/*}"
+	git -c safe.directory="$g" -C "$g" archive --format=tar --prefix="moonraker-$v/" "$v" | gzip -n > "$out" || return 1
+	if [ "$(sha256sum < "$out" | cut -d' ' -f1)" != "$want" ]; then
+		echo "ad5x-test: moonraker-$v.tar.gz from $g does not match moonraker.hash" >&2
+		rm -f "$out"
+		return 1
+	fi
+}
+case " $STEPS " in *" moonraker-py "*) moonraker_tarball || die "can't make Moonraker's original tarball" ;; esac
+# The build's native tools where the kas container has none (Kiln's builder
+# has them installed): unsquashfs with LZO (make_swu.sh); for the image
+# step's laptop-side checks python3 with Pillow and Noto Sans
+# (test_fb_show.sh, test_boot_logo.sh and test_progress.sh run Pillow and
+# make_install_screens.py) and qemu-mipsel (test_progress.sh's image-BusyBox
+# shell; qemu picks the P5600 CPU from the NaN2008 ELF flag)
 NS=$T/sysroots/x86_64/usr/bin
 [ -x "$NS/unsquashfs" ] && mkdir -p "$O/host/bin" && ln -s "$NS/unsquashfs" "$O/host/bin/unsquashfs"
+NB=$W/native-bin
+mkdir -p "$NB"
+command -v qemu-mipsel-static > /dev/null || command -v qemu-mipsel > /dev/null ||
+	{ [ -x "$NS/qemu-mipsel" ] && ln -s "$NS/qemu-mipsel" "$NB/qemu-mipsel"; }
+FONTS=$T/sysroots/x86_64/usr/share/kiln-fonts-noto
+case " $STEPS " in *" image "*)
+	{ "$NS/python3-native/python3" -c 'from PIL import ImageFont, _imagingft' 2>/dev/null &&
+		[ -f "$FONTS/NotoSans-Regular.ttf" ]; } ||
+		die "no Pillow with FreeType or no Noto fonts in the native sysroot (bitbake build-sysroots -c build_native_sysroot)"
+	cat > "$NB/python3" <<NATIVEPY
+#!/bin/sh
+# make_install_screens.py with the build's fonts (make_logo.FONTS)
+case "\${1:-}" in
+*make_install_screens.py)
+	exec "$NS/python3-native/python3" -c '
+import runpy, sys
+sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0] if "/" in sys.argv[1] else ".")
+import make_logo
+make_logo.FONTS = "$FONTS"
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")' "\$@" ;;
+esac
+exec "$NS/python3-native/python3" "\$@"
+NATIVEPY
+	chmod 0755 "$NB/python3" ;;
+esac
 
 mkdir -p "$LOGD"
 SUMMARY=$LOGD/summary.txt
@@ -73,7 +134,9 @@ step() {	# NAME CMD...
 		rc=1
 	fi
 }
-step image sh -c "tools/test_image.sh && tools/test_fb_show.sh && tools/test_boot_logo.sh && tools/test_progress.sh && tools/test_recovery_pins.sh"
+# The image step with the native python3 (Pillow) and qemu-mipsel first in
+# PATH; test_progress.sh's screenshots in LOGDIR, not in HOME
+step image env PATH="$NB:$PATH" SHOTS="$LOGD/progress-shots" sh -c "tools/test_image.sh && tools/test_fb_show.sh && tools/test_boot_logo.sh && tools/test_progress.sh && tools/test_recovery_pins.sh"
 step moonraker tools/test_moonraker.sh
 step moonraker-py sh -c "python3 -I tools/test_moonraker_dbus.py && python3 -I tools/test_moonraker_readonly.py && python3 -I tools/test_moonraker_metadata.py"
 step wizard tools/test_wizard.sh
