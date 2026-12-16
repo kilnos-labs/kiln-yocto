@@ -48,6 +48,33 @@ kiln_passwd() {
 	fi
 }
 
+# The main OS's content ID (/etc/kiln-content-id, Kiln's board/common/
+# content_id.py; S99ad5x-booted's release key with /etc/ad5x-release):
+# Kiln's post-build.sh writes it at its end, but the tree changes after
+# that here (kiln_pyc_paths, a printer's own post-build script, OE's rootfs
+# steps, kiln_var_layout, kiln_passwd). Computed again, by the same
+# script, over the final tree: the last image preprocess command (after it
+# only OE's reproducible_final_image_task, which sets file times; the ID
+# reads none). As the AD5X recovery's kiln_recovery_id (f7718f0)
+KILN_CONTENT_ID_PY = "${KILN_SRC}/buildroot/board/common/content_id.py"
+IMAGE_PREPROCESS_COMMAND:append = " kiln_content_id"
+kiln_content_id() {
+	# A Kiln tree before the content ID (ac6a49d7) has no script: nothing
+	[ -f ${KILN_CONTENT_ID_PY} ] || return 0
+	${STAGING_BINDIR_NATIVE}/python3-native/python3 ${KILN_CONTENT_ID_PY} ${IMAGE_ROOTFS} |
+		sed 's/^post-build: /kiln: final tree: /' | while read -r l; do bbnote "$l"; done
+	grep -qE '^[0-9a-f]{16}$' ${IMAGE_ROOTFS}/etc/kiln-content-id ||
+		bbfatal "kiln: /etc/kiln-content-id is not 16 hex digits"
+}
+# Nothing but file times may change the tree after it
+python () {
+    cmds = (d.getVar('IMAGE_PREPROCESS_COMMAND') or '').replace(';', ' ').split()
+    if 'kiln_content_id' in cmds:
+        after = cmds[cmds.index('kiln_content_id') + 1:]
+        if [c for c in after if c != 'reproducible_final_image_task']:
+            bb.fatal("kiln: IMAGE_PREPROCESS_COMMAND runs %s after kiln_content_id: the content ID would not cover the final tree" % ' '.join(after))
+}
+
 
 kiln_overlay() {
 	for o in ${KILN_OVERLAYS}; do

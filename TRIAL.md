@@ -1114,6 +1114,11 @@ and defaults KILN_SMOKE_LIB/BITBAKE_LIB to the round's smoke-lib/ and bitbake-li
 test_klipper_host.sh not run (laptop-only, see round 13). r14 folder cleaned to its logs; the
 stock firmware copy deleted.
 
+Printer test of round 14 (AD5X, done by the coordinator): passed in full. The new recovery
+(ID 7d21837136cdb83a) was written and boot-tested; BROKEN-TEST went to the recovery by itself;
+the memory wasn't blamed for its failed checks; the health log (/data/ad5x/health/log) and
+the fallback history were correct.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
