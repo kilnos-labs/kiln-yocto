@@ -272,14 +272,16 @@ def _pysh_execs(name, text):
         return None
     import logging
     t = re.sub(r"\$\(\((?:[^()]|\([^()]*\))*\)\)", "0", text)
-    # parse once quietly first: ShellParser reports a script it can't parse
-    # with bb.error, which fails the whole build
+
+    class Quiet(ShellParser):
+        # ShellParser reports a script (or a $(...) in it) it can't parse
+        # with bb.error, which fails the whole build: raise only
+        def _parse_shell(self, value):
+            tokens, _ = pyshyacc.parse(value, eof=True, debug=False)
+            self.process_tokens(tokens)
+
     try:
-        pyshyacc.parse(t, eof=True, debug=False)
-    except Exception:
-        return None
-    try:
-        return set(ShellParser(name, logging.getLogger("kiln-smoke")).parse_shell(t))
+        return set(Quiet(name, logging.getLogger("kiln-smoke")).parse_shell(t))
     except Exception:
         return None
 
