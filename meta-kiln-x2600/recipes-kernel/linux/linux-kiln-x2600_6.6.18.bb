@@ -34,6 +34,11 @@ DEPENDS += "wireless-regdb"
 # Host tools of the build: kconfig, certs/extract-cert (SYSTEM_TRUSTED_KEYRING
 # is on in the SDK defconfig)
 DEPENDS += "flex-native bison-native openssl-native"
+# gzip from the recipe's own native sysroot at every compile: do_deploy
+# brings gzip-native (pigz, kernel.bbclass) into the same sysroot, so a
+# do_compile that ran after an earlier do_deploy used pigz and a fresh one
+# the host's GNU gzip: other compressed bytes (the SDK zImage's gzip -v9f payload)
+DEPENDS += "gzip-native"
 
 # Kiln's files (KILN_SRC, the kas checkout of the Kiln tree), checksummed
 # file by file: a Kiln commit that doesn't touch them doesn't rebuild the
