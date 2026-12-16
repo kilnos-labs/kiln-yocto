@@ -11,8 +11,8 @@ repos:
   # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
-    branch: neptune-fat-order
-    commit: 1ba48ea331dc883e0aa9ec5884fd6e0e54a7bb41
+    branch: boot-health
+    commit: 170cf141be2f7712bb20e843d6ac0cad1ee9873a
     layers:
       .: disabled
 
