@@ -81,6 +81,27 @@ kiln_ad5x_system() {
 	# BR2_TARGET_LOCALTIME="Etc/UTC"
 	ln -sf ../usr/share/zoneinfo/Etc/UTC $R/etc/localtime
 	echo Etc/UTC > $R/etc/timezone
+	kiln_zoneinfo_layout $R${datadir}/zoneinfo
+	# Buildroot's python3 package installs /usr/bin/python -> python3;
+	# plugins with "#!/usr/bin/env python" run on Buildroot images
+	[ -e $R${bindir}/python ] || ln -s python3 $R${bindir}/python
+}
+# Buildroot's tzdata layout (package/tzdata): every zone once in posix/ and
+# right/, the top-level names links to posix/NAME; no tzdata.zi or
+# leapseconds (zic's inputs). OE's tzdata (allarch, shared by every
+# machine) installs the top level as copies, so the layout is set here, for
+# this image only. The zones are the same set; OE's are zic's slim format
+# (Buildroot's fat), which glibc and Python's zoneinfo read alike
+kiln_zoneinfo_layout() {
+	z=$1
+	[ -d $z/posix ] || return 0
+	for p in $z/posix/*; do
+		n=${p##*/}
+		[ -e $z/$n ] || continue
+		rm -rf $z/$n
+		ln -s posix/$n $z/$n
+	done
+	rm -f $z/tzdata.zi $z/leapseconds
 }
 # Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
 # from Buildroot's own image (image recipes don't unpack: by path)
