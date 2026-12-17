@@ -7,6 +7,12 @@
 # DEPLOY_DIR_SRC/ARCH/PF/ by do_deploy_archives. Written for every recipe;
 # "archived": false when the archiver leaves the recipe out (its licence,
 # or covered by another recipe: gcc-source for gcc/libgcc).
+# KILN_LEGAL_EXTRA_PATCHES: patches a recipe applies outside OE's patch
+# step (helixscreen: Kiln's patches as Buildroot applies them), in their
+# order. Copied into the archive with their own series (series.kiln) and
+# listed for the patch check, as Buildroot's legal-info carries the
+# BR2_GLOBAL_PATCH_DIR patches it applied.
+KILN_LEGAL_EXTRA_PATCHES ??= ""
 
 python do_kiln_legal() {
     import json, os
@@ -23,6 +29,15 @@ python do_kiln_legal() {
         _, _, local, _, _, parm = bb.fetch.decodeurl(p)
         patches.append({'file': os.path.basename(local), 'strip': parm.get('striplevel', '1'),
                         'patchdir': parm.get('patchdir', '')})
+    extra = (d.getVar('KILN_LEGAL_EXTRA_PATCHES') or '').split()
+    if included and extra:
+        import shutil
+        with open(os.path.join(outdir, 'series.kiln'), 'w') as f:
+            f.write('# applied after OE\'s patches (file series, if there is one), in this order, with patch -p1\n')
+            for p in extra:
+                shutil.copy(p, outdir)
+                f.write(os.path.basename(p) + ' -p1\n')
+                patches.append({'file': os.path.basename(p), 'strip': '1', 'patchdir': ''})
     sites = []
     for u in (d.getVar('SRC_URI') or '').split():
         t, host, path, _, _, parm = bb.fetch.decodeurl(u)
@@ -49,7 +64,8 @@ python do_kiln_legal() {
     with open(os.path.join(outdir, 'kiln-legal.json'), 'w') as f:
         json.dump(info, f, indent=1, sort_keys=True)
 }
-do_kiln_legal[vardeps] += "LICENSE LIC_FILES_CHKSUM SRC_URI PV PR"
+do_kiln_legal[vardeps] += "LICENSE LIC_FILES_CHKSUM SRC_URI PV PR KILN_LEGAL_EXTRA_PATCHES"
+do_kiln_legal[file-checksums] += "${@' '.join(p + ':True' for p in (d.getVar('KILN_LEGAL_EXTRA_PATCHES') or '').split())}"
 do_kiln_legal[dirs] = "${ARCHIVER_OUTDIR}"
 addtask kiln_legal after do_unpack before do_deploy_archives
 

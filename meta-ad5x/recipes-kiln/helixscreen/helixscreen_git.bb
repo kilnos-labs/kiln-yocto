@@ -67,6 +67,8 @@ do_kiln_helix_patch() {
 }
 do_kiln_helix_patch[file-checksums] = "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
 addtask kiln_helix_patch after do_patch before do_configure
+# In the release's source archive too (kiln-legal.bbclass)
+KILN_LEGAL_EXTRA_PATCHES = "${KILN_HELIX_PATCHES}"
 
 # helixscreen.mk's HELIXSCREEN_DEPENDENCIES (host-pkgconf: pkgconfig.bbclass)
 DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-native \
