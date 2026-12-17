@@ -5,7 +5,9 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 PV = "0+git"
 SRC_URI = "git://github.com/OpenNeptune3D/display_connector.git;protocol=https;nobranch=1 \
            file://display-connector/kiln_screen/;subdir=kiln"
-SRCREV = "a9c7a63fabb47b13135d07da984e0c45a30d67dc"
+# upstream main 2026-11-19; Kiln's patches for it (buildroot/patches/
+# neptune4max/display-connector) from Kiln branch rc6-neptune d3b40fe7 on
+SRCREV = "beff19fb73f12292e53a964d923c51749e636e38"
 KILN_PATCH_PKG = "display-connector"
 inherit kiln-src kiln-patches python3native
 S = "${UNPACKDIR}/${BP}"
