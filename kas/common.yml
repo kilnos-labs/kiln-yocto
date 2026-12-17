@@ -15,7 +15,7 @@ repos:
     # build order); a release's kas file
     # (kas/release-*.yml) pins its own
     branch: master
-    commit: 461a972258502bf40b793c7328aedda8e19e14c4
+    commit: 2ae3e8935cc00c578806373fa711d02e007741ed
     layers:
       .: disabled
 
