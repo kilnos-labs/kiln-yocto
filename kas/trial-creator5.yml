@@ -3,18 +3,12 @@ header:
   includes:
     - kas/legal-info.yml
 
-# The Creator 5's first Yocto build (test only, nothing published):
-# kas/creator5.yml:kas/trial-creator5.yml. Kiln c5-rc6, which is v1.3.0-rc6
-# (5effd625) plus jolting's PR #123 Creator 5 commits and the creator5
-# HelixScreen 0131/0132 refreshed for alpha.12 (d8e0c805); the archiver for the
-# licence and source check (kas/legal-info.yml). KILN_VERSION stays the
-# trial's default (v1.3.0-yocto-trial): not a release. The Kiln commit below
-# replaces kas/common.yml's (scripts/tower-build.sh reads it from here too)
-repos:
-  kiln-os:
-    branch: c5-rc6
-    commit: d8e0c805428f66f99a78a5f574e92eae4e4d4a8f
-
+# The Creator 5's builds (test only, nothing published):
+# kas/creator5.yml:kas/trial-creator5.yml, with kas/common.yml's Kiln commit
+# (Kiln master: the Creator 5 parts of PR #123's first 39 commits; branch
+# c5-rc6 has the newer ones). The archiver for the licence and source check
+# (kas/legal-info.yml). KILN_VERSION stays the trial's default
+# (v1.3.0-yocto-trial): not a release
 local_conf_header:
   91-creator5-trial: |
     # Kept after the build for the tests and the Buildroot compare

@@ -4,9 +4,9 @@
 # /usr/share/kiln/klipper/creator5, printer.cfg and unit.cfg as first-boot
 # files in /usr/share/kiln/defaults/creator5, extras/*.py in klippy/extras;
 # KLIPPER_INSTALL_KILN_CORE). What differs: BR2_GLOBAL_PATCH_DIR's
-# patches/shared, then patches/creator5 (0011-0014: probe_eddy_current's
-# sensor from another module, the GD32H7's MCU temperature calibration,
-# trsync, Kalico's limited_corexy)
+# patches/shared, then patches/creator5 (probe_eddy_current's sensor from
+# another module, the GD32H7's MCU temperature calibration, trsync; Kiln
+# c5-rc6 adds Kalico's limited_corexy)
 KILN_PATCH_DIRS:creator5 = "shared creator5"
 
 do_install:append:creator5() {

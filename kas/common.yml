@@ -11,8 +11,10 @@ repos:
   # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
-    branch: boot-health
-    commit: 170cf141be2f7712bb20e843d6ac0cad1ee9873a
+    # Kiln master (v1.3.0-rc6 + CHANGELOG commits); a release's kas file
+    # (kas/release-*.yml) pins its own
+    branch: master
+    commit: 4179c8c055b57682baf881e4abf1656b035aefb0
     layers:
       .: disabled
 
