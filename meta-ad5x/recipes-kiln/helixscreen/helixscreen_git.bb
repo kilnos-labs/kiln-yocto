@@ -44,13 +44,15 @@ def kiln_helix_patches(d):
 KILN_HELIX_PATCHES = "${@kiln_helix_patches(d)}"
 
 # gc.auto=0, maintenance.auto=false: the commit starts no detached auto-gc,
-# which packed and deleted the loose objects while do_compile copied ${S}
+# which packed and deleted the loose objects while do_compile copied ${S}.
+# Each folder's own .git goes first (a git tree an earlier run made there:
+# `git commit` then has nothing to commit and fails)
 do_kiln_helix_git_init() {
 	cd ${S}
 	rm -rf .git
 	find . -name .git -type f -delete
 	for d in lib/lvgl lib/libhv lib/lua lib/libnl .; do
-		(cd ${S}/$d && git init -q && git add -A . &&
+		(cd ${S}/$d && rm -rf .git && git init -q && git add -A . &&
 		 git -c user.name=buildroot -c user.email=buildroot@localhost \
 			-c gc.auto=0 -c maintenance.auto=false \
 			commit -q --no-verify -m import) || bbfatal "git init in $d failed"
@@ -74,6 +76,9 @@ do_kiln_helix_patch[file-checksums] = "${@' '.join(p + ':True' for p in d.getVar
 # one an earlier set already patched ("would create the file ..., which
 # already exists" and failed hunks after a Kiln change)
 do_unpack[file-checksums] += "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
+# The same for a changed git-init or patch step: both run once, on the tree
+# do_unpack made (a re-run on a git-initialised, patched tree fails)
+do_unpack[vardeps] += "do_kiln_helix_git_init do_kiln_helix_patch"
 addtask kiln_helix_patch after do_patch before do_configure
 # In the release's source archive too (kiln-legal.bbclass)
 KILN_LEGAL_EXTRA_PATCHES = "${KILN_HELIX_PATCHES}"
