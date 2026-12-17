@@ -26,18 +26,34 @@ NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
 # the local Kiln tree as a git bundle (KILN_REF and the version tags it
 # reaches), fetched into the mirror on the Tower
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
-# The kiln-os commit and branch: kas/common.yml's, or the last kas file of
-# the command line that sets its own (a release's kas file, kas/release-rcN.yml)
+# The build machine's kiln-os repo: kas/common.yml names the public
+# repository; here the Kiln tree comes from the mirror below instead. A kas
+# file kept outside this repository (not published) sets kiln-os's url
+# (file:///scratch/kiln-mirror/kiln-os.git), branch and commit. It is copied
+# into the build's copy as kas/local/tower.yml and goes in right after the
+# first kas file of the command line (the container's kas command only; the
+# log keeps the command as given), so a release's kas file after it still
+# pins its own commit
+KILN_TOWER_KAS=${KILN_TOWER_KAS:-$HOME/.config/kiln-yocto/tower.yml}
+TOWER_KAS=kas/local/tower.yml
+[ -f "$KILN_TOWER_KAS" ] || { echo "tower-build: no $KILN_TOWER_KAS (the build machine's kiln-os url, branch and commit, kept outside this repository)" >&2; exit 1; }
+# The kiln-os commit and branch: kas/common.yml's, the local kas file's, or
+# the last kas file of the command line that sets its own (a release's kas
+# file, kas/release-rcN.yml)
 kiln_pin() {	# KEY ARGS...
-	local f v= x key=$1
+	local f p v= x key=$1 first=1
 	local a parts fs=(kas/common.yml)
 	shift
 	for a in "$@"; do
-		case $a in *' '*) ;; *.yml|*.yml:*) IFS=: read -r -a parts <<< "$a"; fs+=("${parts[@]}") ;; esac
+		case $a in *' '*) ;; *.yml|*.yml:*)
+			IFS=: read -r -a parts <<< "$a"
+			if [ -n "$first" ]; then fs+=("${parts[0]}" "$TOWER_KAS" "${parts[@]:1}"); first=; else fs+=("${parts[@]}"); fi ;;
+		esac
 	done
 	for f in "${fs[@]}"; do
-		[ -f "$HERE/$f" ] || continue
-		x=$(sed -n "/^  kiln-os:/,/^  [a-z]/s/^    $key: *//p" "$HERE/$f" | sed 's/ *#.*//')
+		p=$HERE/$f; [ "$f" != "$TOWER_KAS" ] || p=$KILN_TOWER_KAS
+		[ -f "$p" ] || continue
+		x=$(sed -n "/^  kiln-os:/,/^  [a-z]/s/^    $key: *//p" "$p" | sed 's/ *#.*//')
 		[ -z "$x" ] || v=$x
 	done
 	echo "$v"
@@ -91,6 +107,8 @@ else
 	ssh unraid "[ ! -f $ROOT/src/.git ] || rm -f $ROOT/src/.git"
 	rsync -a --delete --exclude 'scratch*/' "$HERE/" "unraid:$ROOT/src/"
 fi
+ssh unraid "mkdir -p $ROOT/src/kas/local"
+scp -q "$KILN_TOWER_KAS" "unraid:$ROOT/src/$TOWER_KAS"
 if ! ssh unraid "git --git-dir=$MIRROR cat-file -e $KILN_COMMIT^{commit}" 2>/dev/null; then
 	git -C "$KILN_TREE" merge-base --is-ancestor "$KILN_COMMIT" "$KILN_REF" ||
 		{ echo "tower-build: $KILN_COMMIT is not on $KILN_REF of $KILN_TREE" >&2; exit 1; }
@@ -173,10 +191,16 @@ PROGPID=$!
 # AppArmor profiles refuse them. This opt-out, never --privileged
 SEC=()
 [ "$NAME" = kiln-yocto-qemu ] && SEC=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined)
+# kas/local/tower.yml (the build machine's kiln-os) after the first kas file
+KARGS=() first=1
+for a in "$@"; do
+	if [ -n "$first" ]; then case $a in *' '*) ;; *.yml|*.yml:*) a=${a%%:*}:kas/local/tower.yml${a#"${a%%:*}"}; first= ;; esac; fi
+	KARGS+=("$a")
+done
 docker run --rm --name "$NAME" --user root --network "$NET" "${SEC[@]}" \
 	-e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$SM" -w /repo \
-	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "$@"
+	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "${KARGS[@]}"
 rc=$?
 kill "$PROGPID" 2>/dev/null; wait "$PROGPID" 2>/dev/null
 end=$(date +%s)

@@ -6,16 +6,17 @@ header:
 distro: kiln
 
 repos:
-  # The Kiln OS tree the recipes read (KILN_SRC): one commit, checked out by
-  # kas from the bare mirror on the scratch pool (file://, no credentials;
-  # a clone of kilnos-labs/kiln-os works the same way). Not a layer
+  # The Kiln OS tree the recipes read (KILN_SRC): one commit of the public
+  # repository. Not a layer. The build machine replaces url, branch and
+  # commit with its own mirror's in a local kas file that is not in this
+  # repository (scripts/tower-build.sh, KILN_TOWER_KAS)
   kiln-os:
-    url: "file:///scratch/kiln-mirror/kiln-os.git"
-    # Kiln master (v1.3.0-rc6 + CHANGELOG commits + HelixScreen 0133, sorted
-    # build order); a release's kas file
-    # (kas/release-*.yml) pins its own
-    branch: master
-    commit: 461a972258502bf40b793c7328aedda8e19e14c4
+    url: "https://github.com/kilnos-labs/kiln-os.git"
+    # Kiln development (v1.3.0-rc6 + CHANGELOG commits + HelixScreen 0133,
+    # sorted build order); a release's kas file (kas/release-*.yml) pins
+    # its own
+    branch: development
+    commit: f67c38dd2348b6420546aba21c08acb03f13feec
     layers:
       .: disabled
 
