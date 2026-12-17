@@ -1,11 +1,18 @@
 #!/bin/bash
 # The AD5X's release files from the Yocto build, by Kiln's own tools and the
 # same steps and checks as tools/release.sh --public (its "Artifacts" part),
-# under the same names:
-#   kiln-os-VERSION-update.swu    the update (make_swu.sh -K --both)
-#   kiln-os-VERSION-update.zip    the same as a zip
-#   kiln-os-VERSION-install.zip   the install stick (make_install_stick.sh)
-#   kiln-os-VERSION-rescue.zip    the eMMC rescue kit (make_rescue_kit.sh)
+# under the same names (docs/releasing.md "File names": MAKER-MODEL is the
+# AD5X's device.toml [release] asset_prefix, flashforge-ad5x):
+#   kiln-os-VERSION-flashforge-ad5x-update.swu   the update (make_swu.sh -K --both)
+#   kiln-os-VERSION-flashforge-ad5x-update.zip   the same as a zip
+#   kiln-os-VERSION-flashforge-ad5x-install.zip  the install stick (make_install_stick.sh)
+#   kiln-os-VERSION-flashforge-ad5x-rescue.zip   the eMMC rescue kit (make_rescue_kit.sh)
+#   kiln-os-VERSION-update.swu, kiln-os-VERSION-update.zip
+#                                 the update files under their old names too,
+#                                 the same bytes (release.sh OLD_NAMES=yes;
+#                                 OLD_NAMES=no here leaves them out)
+# A Kiln tree from before the new names (no asset_prefix) gets the old
+# names only, as its release.sh made them.
 # Unsigned, vendor-free (check_vendor_free.sh on both images and the kit).
 # Signing (make_swu.sh --sign) stays on the laptop, outside this script.
 # Runs inside the kas container (kas shell kas/MACHINE.yml -c ...), after
@@ -80,6 +87,18 @@ export PATH=$W/bin:$PATH
 VERSION=${VERSION:-$(unsquashfs -cat "$MAIN" etc/kiln-version | sed -n 's/^VERSION=//p')}
 [ -n "$VERSION" ] || die "no VERSION in the image's /etc/kiln-version"
 NAME=kiln-os-$VERSION
+OLD_NAMES=${OLD_NAMES:-yes}
+case $OLD_NAMES in yes|no) ;; *) die "OLD_NAMES: yes or no (got $OLD_NAMES)" ;; esac
+# The files' maker and model (release.sh's prefix()); none in a Kiln tree
+# from before the new names: the old names, no copies
+AD=$NAME
+if grep -q '^asset_prefix' "$R/buildroot/board/ad5x/device.toml" 2>/dev/null; then
+	PRE=$(cd "$R" && python3 buildroot/board/common/kiln_device.py get buildroot/board/ad5x/device.toml asset_prefix) &&
+		[ -n "$PRE" ] || die "no [release] asset_prefix in buildroot/board/ad5x/device.toml"
+	AD=$NAME-$PRE
+else
+	OLD_NAMES=no
+fi
 for f in "$MAIN" "$REC"; do
 	[ "$(stat -c %s "$f")" -le 104857600 ] || die "$f is larger than the 100 MiB slot"
 done
@@ -105,17 +124,22 @@ NORM="$NS/usr/bin/python3-native/python3 -I $(dirname "$(realpath "$0")")/releas
 rm -rf "$DIST" && mkdir -p "$DIST"
 DIST=$(realpath "$DIST")
 cd "$R"
-tools/make_swu.sh -r "$MAIN" -K -V "$VERSION" --both -o "$DIST/$NAME-update.swu" > /dev/null
-[ -f "$DIST/$NAME-update.zip" ] || die "make_swu.sh wrote no zip"
-$NORM "$DIST/$NAME-update.swu" "$DIST/$NAME-update.zip" || die "release-normalize.py failed"
-tools/make_install_stick.sh -r "$REC" -m "$DIST/$NAME-update.zip" -V "$VERSION" \
-	-o "$DIST/install" --zip "$DIST/$NAME-install.zip" \
+tools/make_swu.sh -r "$MAIN" -K -V "$VERSION" --both -o "$DIST/$AD-update.swu" > /dev/null
+[ -f "$DIST/$AD-update.zip" ] || die "make_swu.sh wrote no zip"
+$NORM "$DIST/$AD-update.swu" "$DIST/$AD-update.zip" || die "release-normalize.py failed"
+tools/make_install_stick.sh -r "$REC" -m "$DIST/$AD-update.zip" -V "$VERSION" \
+	-o "$DIST/install" --zip "$DIST/$AD-install.zip" \
 	> "$DIST/install-stick.log" 2>&1 || die "make_install_stick.sh failed, see $DIST/install-stick.log"
 rm -rf "$DIST/install"
-$NORM "$DIST/$NAME-install.zip" || die "release-normalize.py failed"
-tools/make_rescue_kit.sh -b "$BLDIST" -V "$VERSION" -o "$DIST/$NAME-rescue.zip" > /dev/null ||
+$NORM "$DIST/$AD-install.zip" || die "release-normalize.py failed"
+tools/make_rescue_kit.sh -b "$BLDIST" -V "$VERSION" -o "$DIST/$AD-rescue.zip" > /dev/null ||
 	die "make_rescue_kit.sh failed"
-$NORM "$DIST/$NAME-rescue.zip" || die "release-normalize.py failed"
-tools/check_vendor_free.sh -q "$DIST/$NAME-rescue.zip" || die "the rescue kit contains Flashforge files"
+$NORM "$DIST/$AD-rescue.zip" || die "release-normalize.py failed"
+tools/check_vendor_free.sh -q "$DIST/$AD-rescue.zip" || die "the rescue kit contains Flashforge files"
+# The update files under their old names (release.sh OLD_NAMES): copies
+if [ "$OLD_NAMES" = yes ]; then
+	cp "$DIST/$AD-update.zip" "$DIST/$NAME-update.zip"
+	cp "$DIST/$AD-update.swu" "$DIST/$NAME-update.swu"
+fi
 (cd "$DIST" && sha256sum "$NAME"-* > SHA256SUMS)
 ls -l "$DIST"

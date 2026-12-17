@@ -1,0 +1,24 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln OS v1.3.0-rc6, the second release built with Yocto (AD5X and the
+# Elegoo Neptune 4 Max): kas/ad5x.yml:kas/release-rc6.yml and
+# kas/neptune4max.yml:kas/release-rc6.yml. The version every image and
+# update file names (/etc/kiln-version, /etc/ad5x-release, the
+# recovery's), with the archiver for the release's licences and sources
+# (kas/legal-info.yml). Staged by scripts/rc-release.sh, whose manifest
+# needs a Kiln tree with the new file names (device.toml [release]
+# asset_prefix, Kiln ea33f537 and later). The Kiln commit below replaces
+# kas/common.yml's (scripts/tower-build.sh reads it from here too).
+repos:
+  kiln-os:
+    # PLACEHOLDER: the merged release commit of Kiln OS (40 hex digits) and
+    # its branch; tower-build.sh refuses a job until it is filled in
+    branch: master
+    commit: KILN-RC6-COMMIT-PLACEHOLDER
+
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0-rc6"

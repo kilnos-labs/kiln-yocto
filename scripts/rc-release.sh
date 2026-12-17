@@ -7,7 +7,7 @@
 # licences file and the source archives (scripts/legal-info.py, from OE's
 # archiver: kas/legal-info.yml) and manifest.txt. Nothing is tagged,
 # pushed or uploaded; the stage is published by Kiln's usual publish step.
-# Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rc5.yml -c ...) after
+# Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rcN.yml -c ...) after
 #   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
 #   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
 # both with kas/legal-info.yml and the release's kas file, and
@@ -125,6 +125,15 @@ PRE=()
 tail -12 "$LOGS/release.log"
 DIST=$R/dist/$V
 NAME=kiln-os-$V
+# The file names' makers and models for the manifest (stage_release in
+# Kiln's tools/autobuild.sh; docs/releasing.md "File names"): Kiln's
+# device.toml [release] asset_prefix, which release.sh named the files by
+PRE_AD=$(cd "$R" && python3 buildroot/board/common/kiln_device.py get buildroot/board/ad5x/device.toml asset_prefix) &&
+	PRE_N4=$(cd "$R" && python3 buildroot/board/common/kiln_device.py get buildroot/board/neptune4max/device.toml asset_prefix) &&
+	[ -n "$PRE_AD" ] && [ -n "$PRE_N4" ] || die "no [release] asset_prefix in a device.toml (Kiln before the new file names)"
+for f in "$NAME-$PRE_AD-update.zip" "$NAME-$PRE_AD-update.swu" "$NAME-$PRE_N4-update.squashfs"; do
+	[ -f "$DIST/$f" ] || die "release.sh made no $f"
+done
 
 # The licences file and the source archives (publish_sources.sh's part),
 # with the container's python3: its downloads (GitHub) need its CA
@@ -161,6 +170,11 @@ mv "$W/legal/sources" "$DIST/sources"
 	echo "github=$GITHUB_REPO"
 	echo "neptune4max=yes"
 	echo "neptune4max_install=$(. "$R/buildroot/board/neptune4max/release.conf"; [ "${INSTALL_FILES:-no}" = yes ] && echo yes || echo no)"
+	# The file names: kiln-os-VERSION-MAKER-MODEL-..., and the old-name
+	# copies of the update files (release.sh OLD_NAMES), as stage_release
+	echo "ad5x_prefix=$PRE_AD"
+	echo "neptune4max_prefix=$PRE_N4"
+	echo "old_names=$([ -f "$DIST/$NAME-update.zip" ] && echo yes || echo no)"
 	echo "logs=${MANIFEST_LOGS:-$LOGS}"
 } > "$DIST/manifest.txt"
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"

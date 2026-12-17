@@ -26,9 +26,25 @@ NAME=${KILN_YOCTO_NAME:-kiln-yocto-build}
 # the local Kiln tree as a git bundle (KILN_REF and the version tags it
 # reaches), fetched into the mirror on the Tower
 KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
-KILN_REF=${KILN_REF:-$(sed -n '/^  kiln-os:/,/^  [a-z]/s/^    branch: *//p' "$(cd "$(dirname "$0")/.." && pwd)/kas/common.yml")}
-KILN_COMMIT=$(sed -n '/^  kiln-os:/,/^  [a-z]/s/^    commit: *//p' "$(cd "$(dirname "$0")/.." && pwd)/kas/common.yml")
-[ -n "$KILN_COMMIT" ] || { echo "tower-build: no kiln-os commit in kas/common.yml" >&2; exit 1; }
+# The kiln-os commit and branch: kas/common.yml's, or the last kas file of
+# the command line that sets its own (a release's kas file, kas/release-rcN.yml)
+kiln_pin() {	# KEY ARGS...
+	local f v= x key=$1
+	local a parts fs=(kas/common.yml)
+	shift
+	for a in "$@"; do
+		case $a in *' '*) ;; *.yml|*.yml:*) IFS=: read -r -a parts <<< "$a"; fs+=("${parts[@]}") ;; esac
+	done
+	for f in "${fs[@]}"; do
+		[ -f "$HERE/$f" ] || continue
+		x=$(sed -n "/^  kiln-os:/,/^  [a-z]/s/^    $key: *//p" "$HERE/$f" | sed 's/ *#.*//')
+		[ -z "$x" ] || v=$x
+	done
+	echo "$v"
+}
+KILN_REF=${KILN_REF:-$(kiln_pin branch "$@")}
+KILN_COMMIT=$(kiln_pin commit "$@")
+[[ $KILN_COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "tower-build: no kiln-os commit (40 hex) in the kas files: '$KILN_COMMIT'" >&2; exit 1; }
 MIRROR=/mnt/scratch/kiln-yocto/kiln-mirror/kiln-os.git
 # Source mirror (keepers, storage pool): read-only in builds; KILN_MIRROR_MODE=rw
 # for the run that fills it
@@ -59,7 +75,22 @@ wait_idle() {
 }
 wait_idle
 
-rsync -a --delete --exclude 'scratch*/' "$HERE/" "unraid:$ROOT/src/"
+if [ -f "$HERE/.git" ]; then
+	# A git worktree: its .git is a file naming a folder the container
+	# can't see, and kas then finds no repository (includes resolved from
+	# kas/, "kas/kas/common.yml"). The copy gets a repository of its own:
+	# a clone of the worktree's branch (HEAD and index as the worktree's
+	# commit; the files themselves are the worktree's, as they are)
+	g=$(mktemp -d)
+	git clone -q --no-hardlinks "$HERE" "$g/r"
+	ssh unraid "[ ! -f $ROOT/src/.git ] || rm -f $ROOT/src/.git"
+	rsync -a --delete --exclude 'scratch*/' --exclude /.git "$HERE/" "unraid:$ROOT/src/"
+	rsync -a --delete "$g/r/.git/" "unraid:$ROOT/src/.git/"
+	rm -rf "$g"
+else
+	ssh unraid "[ ! -f $ROOT/src/.git ] || rm -f $ROOT/src/.git"
+	rsync -a --delete --exclude 'scratch*/' "$HERE/" "unraid:$ROOT/src/"
+fi
 if ! ssh unraid "git --git-dir=$MIRROR cat-file -e $KILN_COMMIT^{commit}" 2>/dev/null; then
 	git -C "$KILN_TREE" merge-base --is-ancestor "$KILN_COMMIT" "$KILN_REF" ||
 		{ echo "tower-build: $KILN_COMMIT is not on $KILN_REF of $KILN_TREE" >&2; exit 1; }
