@@ -1483,6 +1483,34 @@ with a root-owned copy, 761 s: part A 41+41, B 90, C 55 passed; the other ten in
 in a throwaway privileged container of the kiln-builder:rc4 image (as kiln-testbuild:
 binfmt_misc mounted inside it, no network), not in kiln-testbuild.
 
+### HelixScreen reproducible: Kiln master 461a9722, patch 0133 (owner's go)
+
+Cause: the Makefile takes LVGL_SRCS (line 405) and THORVG_SRCS (line 453) from `find`,
+whose order follows the file system; each fresh copy of the tree on ZFS lists them in
+another order, so the link order and the binary change. Kiln 461a9722 adds
+buildroot/patches/shared/helixscreen/0133-build-sources-in-sorted-order.patch: both lists
+in `$(sort ...)`. Fuzz 0 on alpha.12: AD5X 131, Neptune 4 Max 79, Creator 5 87 patches, all
+apply; `check_patch_order.py` and `--apply helixscreen` for the three printers pass.
+kas/common.yml and kas/master-check.yml pin 461a9722 (5fbc0a0).
+
+Check: `bitbake -c cleansstate helixscreen && bitbake helixscreen`, twice per printer
+(scratch work/hrr.sh, work/cuorder.sh):
+
+| | pass 1 | pass 2 | wall (job) |
+|---|---|---|---|
+| AD5X build-tree helix-screen | 705,304,608 B 8feac5d4 | the same | 1450 s (build 648 s + 652 s) |
+| AD5X package helix-screen | 31,256,728 B 1f47f2b1 | the same | |
+| Creator 5 build-tree helix-screen | 698,203,748 B 943cfd26 | the same | 1457 s (build 654 s + 655 s) |
+| Creator 5 package helix-screen | 30,994,736 B 9a8b64e0 | the same | |
+
+Compile-unit order (DWARF CUs of the unstripped binary, link order): 142 LVGL units, in
+sorted order and the same in both passes, on both printers; no ThorVG unit is linked
+into helix-screen. The `[CC]` start order in log.do_compile differs between passes
+(make -j scheduling) and does not reach the binary. Before 0133 the Creator 5's two
+builds of one source gave 7a45514d and c3054e92. The new AD5X helix-screen differs from
+rc6's 0f474157 (one-time layout change, CHANGELOG Unreleased). No image built in this
+step: the AD5X image's helix-screen hash and content ID at 461a9722 are not measured yet.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
