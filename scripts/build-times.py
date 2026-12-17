@@ -64,7 +64,7 @@ def machine_of(args):
     if not files:
         return "-", ""
     first = files[0]
-    mach = first if first in ("ad5x", "neptune4max", "qemuarm64", "x2600-smoke") else KAS_MACHINE.get(first, first)
+    mach = first if first in ("ad5x", "neptune4max", "creator5", "qemuarm64", "x2600-smoke") else KAS_MACHINE.get(first, first)
     return mach, ":".join(files[1:] if first == mach else files)
 
 

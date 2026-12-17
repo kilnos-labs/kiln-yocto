@@ -1,16 +1,22 @@
 # kiln-yocto
 
 The Yocto (OpenEmbedded) build of Kiln OS for the Flashforge AD5X and the
-Elegoo Neptune 4 Max: the distro, the board support and the images, built
-from one pinned commit of the Kiln OS repository
+Elegoo Neptune 4 Max (and, experimental, the Flashforge Creator 5): the
+distro, the board support and the images, built from one pinned commit of
+the Kiln OS repository
 (https://github.com/kilnos-labs/kiln-os), which holds Kiln's own code.
 
 ## Layers
 
 - `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages and the
   image classes (`kiln-image`, the boot and content checks)
-- `meta-kiln-x2600`: the Ingenic X2600 (AD5X) kernels and boot loader
-- `meta-ad5x`: the AD5X images (main and recovery)
+- `meta-kiln-x2600`: the Ingenic X2600 kernels and boot loader, and the
+  X2600 machines (`ad5x`, `creator5`)
+- `meta-ad5x`: the AD5X images (main and recovery) and the recipes the
+  Flashforge X2600 printers share
+- `meta-creator5`: the Creator 5 / 5 Pro images (main and recovery), its
+  boards' Klipper firmware and its USB Ethernet firmware (experimental:
+  `kas/creator5.yml`, no release files yet)
 - `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
   and eMMC image
 
