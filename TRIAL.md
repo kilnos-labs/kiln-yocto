@@ -1347,6 +1347,49 @@ applied here with fuzz 2 (after alpha.12's `apply_render_scale();`) where Buildr
 Proposed: add `-F0` to do_kiln_helix_patch (Buildroot's flags; AD5X helixscreen signature
 changes, its patches apply at fuzz 0 in Buildroot); the fixed 0131 comes from Kiln.
 
+### Part C, round 2 (owner's go; the last round of this step): Kiln c5-rc6 d8e0c805
+
+Commit 397357e: the three fixes above, `patch -F0` in do_kiln_helix_patch, Kiln c5-rc6 d8e0c805
+(creator5 HelixScreen 0131/0132 refreshed for alpha.12). Fuzz 0 first checked without a
+build: each series applied with Buildroot's flags to the archiver's unpatched alpha.12 source
+(do_ar_original): AD5X (shared + ad5x, rc6 5effd625) 130/130, Neptune (shared) 78/78,
+Creator 5 (shared + creator5, d8e0c805) 89/89, no .rej.
+
+AD5X/Neptune task hashes against rc6-bumps 24bdbd6 (`bitbake -S lockedsigs`, sorted): Neptune
+10419 unchanged (the Neptune image has no HelixScreen). AD5X: 29 tasks change, all from the
+helixscreen recipe change (gc settings in do_kiln_helix_git_init, -F0 in do_kiln_helix_patch):
+helixscreen do_kiln_helix_git_init, do_patch, do_kiln_helix_patch, do_configure, do_compile,
+do_install, do_populate_sysroot, do_package, do_packagedata, do_package_qa,
+do_package_write_ipk, do_populate_lic, do_deploy_source_date_epoch, do_create_spdx,
+do_create_package_spdx (15), and the kiln-image-ad5x tasks after them (14: do_rootfs,
+do_flush_pseudodb, do_kiln_rootfs_smoke, do_image, do_image_qa, do_image_squashfs_lzo,
+do_image_tar, do_image_complete, do_populate_lic_deploy, do_create_rootfs_spdx,
+do_create_image_spdx, do_create_image_sbom_spdx, do_create_package_spdx, do_build). AD5X
+recovery and boot loader unchanged. Same patched tree expected (the AD5X series applied
+without fuzz before), not built here.
+
+Round 2 (`bitbake -k`, the three targets): **all 8305 tasks succeeded**, 1007 s (72 run,
+8233 from sstate/current).
+
+| | |
+|---|---|
+| main squashfs-lzo | 96,387,072 B 2452d999; slot 104,857,600 B: 8,470,528 B left; content ID 2fd09509c801af0c |
+| main ext4 | 805,306,368 B (768 MiB) 244b6dc1, label CREATOR5ROOT |
+| recovery squashfs | 14,438,400 B 8327aa9d, ID d0a47f721fdb9562 (the copy in the main image the same), hwrevision "creator5 1.0", 6.6 source-id ba0f4c2fdca6ad67 |
+| kernel 6.6 | 6.6.164-rt86-c5, xImage 6,103,104 B (8 MiB limit), creator5-mcu.dts; chainload.ko 10,900 B; in main and recovery |
+| boards' firmware | v0.13.0-822-g37d3df6ef, heater 508f2884, eboard 2a5477c6, level 1af2f756, mainboard.bin f1960c95 (= laptop build_mcu.sh); stage A, no SimpleFOC |
+| rootfs smoke | main PASS (44 start scripts, 134 programs, 71 binaries), recovery PASS (19, 72, 28) |
+| device files | device.json creator5 / flashforge-creator5; chainload.conf fbcon=rotate:3, STOCK_RUNS_MAIN=false; recovery kernel.conf STOCK_RUNS_RECOVERY=false; health CONFIRM=ssh; 7 rtl_nic files in both; no ad5x-system, no 7.3; return-stock/restore-stock/bootloader-install = Kiln's ad5x-only refusal; SPL table userdata 11935744 |
+| Klipper | creator5: 9 configs, defaults printer.cfg unit.cfg, 15 creator5_* extras; 209/209 .py compile with the image's python3 (qemu-mipsel -cpu P5600) |
+| HelixScreen | Creator 5 / 5 Pro pictures, no unit images, 89 patches |
+| ABI (readelf -A) | helix-screen, python3, kiln-host, nginx, swupdate, ad5x-recovery-ui: MIPS32r5, FP64, nan2008 |
+| vendor-free (rc6-stock, 8077 files) | CLEAN: main + recovery, 6205 files |
+| licences | legal-info PASS (0 copyleft recipes without full source), 104 archives 1,036,202,599 B, licenses.tar.gz 1,068,237 B |
+| web/SSH smoke | 11/11 (Kiln's test_webui_nginx.sh 25/0 with the image's nginx), in a throwaway container of kiln-builder:rc4 (bwrap) |
+
+Not done: Kiln's Creator 5 tool tests on these images, a release kas file, reproducibility,
+Buildroot-vs-Yocto file compare, any printer test.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
