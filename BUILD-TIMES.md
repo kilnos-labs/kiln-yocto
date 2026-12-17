@@ -41,7 +41,7 @@ kiln-builder run 20261214-145921 (master cd1fcffe), minutes from its start at 14
 | Neptune 4 Max recovery, system, U-Boot, image (build-master-neptune4max*.log, 17:08:18) | 129.0 |
 | whole run with tests (summary.txt, 17:21:05) | 141.7 |
 
-## Every build job (183)
+## Every build job (188)
 
 Tasks: run / attempted (from sstate), summed over the job's bitbake runs; recorded since 2026-12-16.
 
@@ -230,3 +230,8 @@ Tasks: run / attempted (from sstate), summed over the job's bitbake runs; record
 | 2026-12-17 07:10 | ad5x | release-rc6 | shell | 0 | 81 s (1:21) | 0/0 (299) | kiln-testbuild:5>kiln-testbuild:4 | - |
 | 2026-12-17 07:12 | neptune4max | release-rc6 | shell | 0 | 58 s | 0/0 (298) | kiln-testbuild:4>kiln-testbuild:6 | - |
 | 2026-12-17 07:32 | creator5 | trial-creator5 | shell | 0 | 1012 s (16:52) | 72/8305 (378) | kiln-testbuild:5>kiln-testbuild:4 | - |
+| 2026-12-17 07:38 | creator5 | trial-creator5 | shell | 0 | 39 s | - | kiln-testbuild:3>kiln-testbuild:5 | - |
+| 2026-12-17 10:02 | ad5x | master-check | shell | 0 | 157 s (2:37) | 237/8374 (297) | none | - |
+| 2026-12-17 10:08 | neptune4max | master-check | shell | 0 | 250 s (4:10) | 28/9336 (298) | none | - |
+| 2026-12-17 10:23 | creator5 | trial-creator5 | shell | 0 | 822 s (13:42) | 340/8305 (378) | none | - |
+| 2026-12-17 10:40 | neptune4max | master-check | shell | 0 | 856 s (14:16) | 50/1176 (1) | none | - |

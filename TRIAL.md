@@ -1390,6 +1390,50 @@ Round 2 (`bitbake -k`, the three targets): **all 8305 tasks succeeded**, 1007 s 
 Not done: Kiln's Creator 5 tool tests on these images, a release kas file, reproducibility,
 Buildroot-vs-Yocto file compare, any printer test.
 
+## Main line: Creator 5 in, every printer on Kiln master 4179c8c0 (2026-12-17)
+
+Branch rc6-bumps (kas/release-rc6.yml's branch; main is still rc5): creator5 merged
+(fast-forward), commit 9c6c3ac. kas/common.yml pins Kiln master 4179c8c0 (rc6 5effd625 + 3
+CHANGELOG commits; the Creator 5 parts of PR #123's first 39 commits, creator5 HelixScreen
+0122-0129, no 0130-0132). kas/master-check.yml = kas/release-rc6.yml with Kiln master, for the
+compare with the published rc6 files. Kiln mirror: refs/heads/master added (kas needs the
+branch; the commit was there). HelixScreen at fuzz 0 on master's tree (dry run): AD5X 130/130,
+Neptune 78/78, Creator 5 86/86.
+
+Round 1 (one round, `bitbake -k` per printer):
+
+| | result | wall |
+|---|---|---|
+| AD5X (main, recovery, boot loader) | **1 failed**: helixscreen do_kiln_helix_git_init ("git init in lib/lvgl failed"): no main image | 155 s |
+| Neptune 4 Max (kiln-neptune4max-emmc) | all 9336 succeeded | 247 s |
+| Creator 5 (3 targets) | all 8305 succeeded | 820 s |
+
+AD5X failure: do_kiln_helix_git_init is not repeatable on a tree it already ran on. Its
+signature changed (gc settings, 397357e) but do_unpack's did not (the AD5X patch set is the
+same), so it ran again on rc6's unpacked, git-initialised and patched tree: lib/lvgl/.git is a
+directory there (the step only removes the top .git and the submodule .git files), `git commit`
+finds nothing to commit and exits 1. The Creator 5 unpacked again (its patch set changed), so
+round 2 and this round passed. Proposed fix: `do_unpack[vardeps] += "do_kiln_helix_git_init
+do_kiln_helix_patch"` in helixscreen_git.bb (a changed git-init or patch step unpacks a fresh
+tree first, as the patch files already do); AD5X helixscreen from do_unpack on re-runs.
+
+Compare with the published rc6 files (rc6 = Kiln 5effd625; master's only change is CHANGELOG.md):
+no image from master can be byte-identical: every rootfs file time is the Kiln commit date
+(REPRODUCIBLE_TIMESTAMP_ROOTFS = KILN_DATE_EPOCH): 5effd625 04:43:13 UTC, 4179c8c0 09:50:38 UTC.
+
+| | rc6 | master | what differs |
+|---|---|---|---|
+| AD5X main | 96,010,240 B f50f6d37 | not built (failure above) | HelixScreen binary not comparable this round |
+| AD5X recovery | 8,544,256 B 1efdec39, ID c60d8833f52e92c2 | 8,544,256 B e011d93f, ID c60d8833f52e92c2 | all 635 files identical in content, mode, owner, size; only the file times (commit date) |
+| Neptune system | 68,288,512 B 115af5c3, content ID abeeac1e1a154c77 | 68,288,512 B 81c696cf, content ID 8b641cbd301f1225 | 6734 files: 5 differ, all from the Kiln commit: /etc/kiln-version (COMMIT=), /etc/kiln-content-id (over kiln-version), recovery/neptune-release (SOURCE_DATE=), recovery/uInitrd (915 files, only etc/neptune-release differs, plus header time/CRC; 52 B smaller), recovery/SHA256SUMS; plus every file time |
+
+Tests (the AD5X set needs the main image: not run):
+
+| | |
+|---|---|
+| Neptune | rootfs smoke PASS (main 41 start scripts, recovery 14); qemu-image-test 117/1 (the known display_connector check, as rc6), 788 s; vendor-free CLEAN (6099 files) |
+| Creator 5 | smoke PASS both; squashfs 96,317,440 B (8,540,160 B left), recovery 14,438,400 B ID d0a47f721fdb9562 (= round 2), ext4 768 MiB CREATOR5ROOT; 6.6.164-rt86-c5 6,103,104 B; content ID 254152bc3c775374; vendor-free CLEAN (6203); legal-info PASS (helixscreen 86 patches); Klipper 208/208 .py; ABI MIPS32r5/FP64/nan2008 |
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
