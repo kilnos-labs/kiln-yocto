@@ -11,10 +11,11 @@ repos:
   # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
-    # Kiln master (v1.3.0-rc6 + CHANGELOG commits); a release's kas file
+    # Kiln master (v1.3.0-rc6 + CHANGELOG commits + HelixScreen 0133, sorted
+    # build order); a release's kas file
     # (kas/release-*.yml) pins its own
     branch: master
-    commit: 4179c8c055b57682baf881e4abf1656b035aefb0
+    commit: 461a972258502bf40b793c7328aedda8e19e14c4
     layers:
       .: disabled
 
