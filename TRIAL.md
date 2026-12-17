@@ -1235,6 +1235,46 @@ archive, .gitattributes export-ignore) leaves out this file, BUILD-TIMES.md, the
 notes, the build machine's helpers and the trial kas variants. Scan before archiving: no
 private addresses, keys, tokens, private emails or vendor files.
 
+## v1.3.0-rc6 base-system bumps (branch rc6-bumps, 2026-12-16)
+
+On rc5 (merged in). One commit per bump: OpenSSL 3.6.2 version recipe -> Wrynose's own
+openssl 3.5.9 (3.5 LTS; the 3.6 line is out of support and 3.6.2 misses CVE-2026-45447 and
+CVE-2026-84782, both High; `PE:pn-openssl = "1"` because 3.5.9 < 3.6.2 tripped insane's
+version-going-backwards against the old pkgdata), nginx 1.30.2 -> 1.30.9 (the 28 backport
+patches dropped, all in 1.30.9), dropbear 2026.91 -> 2026.95, mbedTLS 3.6.7 -> 3.6.8 (AD5X
+recovery), ustreamer 6.52 -> 6.67, Neptune kernel 7.3.4 -> 7.3.9 (no Kiln 7.3 patches),
+display-connector beff19fb, Fluidd 1.38.2 + Klipper 9ef7a5b0 (Kiln rc6-apps), HelixScreen
+v1.2.0-alpha.12 (Kiln rc6-helix: .hxtr language packs), release file names (Kiln
+release-names) + kas/release-rc6.yml (Kiln commit still a placeholder). Skipped: LVGL 9.6.1
+(recovery UI renders differently: 65/65 screenshots differ, disabled buttons not greyed) and
+Neptune U-Boot 2026.10 (Kiln 0001 applies only with fuzz; no rk3328 hardware test).
+
+Found on the way: HelixScreen's Kiln patches (applied outside do_patch, as Buildroot does)
+were not in its source archive (rc5 too: "0 patches"); kiln-legal.bbclass's
+KILN_LEGAL_EXTRA_PATCHES puts them there with series.kiln (130 patches). Layer heads
+re-checked 2026-12-16: no new wrynose commits (openssl 3.5.10 and python3 3.14.11 are in
+stable/wrynose-nut only).
+
+Built at Kiln 170cf141 without a release overlay, with test overlays (not committed): Klipper
+and display-connector at their rc5 commits (Kiln 170cf141's patches) and, for HelixScreen,
+the Kiln rc6-helix tree (8f1d0aad). The Klipper source archive is then labelled 0.14.0+git17
+though it holds the rc5 commit: the integration build with Kiln rc6 is the real test of the
+pins.
+
+| | rc5 | rc6-bumps |
+|---|---|---|
+| AD5X main squashfs | 95,064,064 B | 95,047,680 B (bumps only), 95,932,416 B with HelixScreen alpha.12 (7cf01e29); slot 104,857,600 B: 8,925,184 B left |
+| helix-screen (MIPS) | 29,482,256 B | 31,256,748 B; /usr/lib/helixscreen 40,611,753 B; translations _keys.hxtr ru.hxtr |
+| AD5X recovery | 8,540,160 B | 8,544,256 B (3e794ef1), ID c60d8833f52e92c2 |
+| Neptune system | 68,198,400 B | 68,210,688 B (195b2b27) |
+| versions in the images | | OpenSSL 3.5.9, nginx/1.30.9, Dropbear 2026.95, ustreamer 6.67, mbedTLS 3.6.8 libs (recovery); MIPS32r5 / FP64 / nan2008 (readelf -A) |
+| AD5X tests | 8/8, 1569 s | 8/8, 1602 s (bumps), 1418 s (with alpha.12) |
+| Kiln tool tests | 8/8, 1443 s | 8/8, 1411 s (with alpha.12; mcu, boot_logo, fb_show, recovery, install, kernel_fallback, printer_health, recovery_memrecord) |
+| web/SSH smoke (scripts/web-ssh-smoke.sh) | | AD5X 11/11, Neptune 11/11 (Kiln's test_webui_nginx.sh 25/0 with each image's nginx) |
+| Neptune qemu-image-test | 117/1, 864 s | 117/1 (the same display_connector check), 792 s |
+| licences (legal-info.py) | PASS | PASS, 130 archives; helixscreen 130 patches |
+| vendor-free | CLEAN | CLEAN: main 6043 files, recovery 237 (names and types: no stock tree in the stage) |
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
