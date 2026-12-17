@@ -14,10 +14,10 @@ header:
 # kas/common.yml's (scripts/tower-build.sh reads it from here too).
 repos:
   kiln-os:
-    # PLACEHOLDER: the merged release commit of Kiln OS (40 hex digits) and
-    # its branch; tower-build.sh refuses a job until it is filled in
-    branch: master
-    commit: KILN-RC6-COMMIT-PLACEHOLDER
+    # Kiln rc6: master + release-names, rc6-apps, rc6-neptune, rc6-helix,
+    # rc6-kernel-ad5x, the CHANGELOG security entry and the plugin-list pins
+    branch: rc6
+    commit: 5effd6258a780b33a2c1788b5359a6a731c59430
 
 local_conf_header:
   release: |
