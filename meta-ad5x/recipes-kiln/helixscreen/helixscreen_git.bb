@@ -66,6 +66,11 @@ do_kiln_helix_patch() {
 	fi
 }
 do_kiln_helix_patch[file-checksums] = "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
+# A changed patch set unpacks a fresh tree first (as patches in SRC_URI do
+# through do_fetch): patching runs on the tree it was written for, never on
+# one an earlier set already patched ("would create the file ..., which
+# already exists" and failed hunks after a Kiln change)
+do_unpack[file-checksums] += "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
 addtask kiln_helix_patch after do_patch before do_configure
 # In the release's source archive too (kiln-legal.bbclass)
 KILN_LEGAL_EXTRA_PATCHES = "${KILN_HELIX_PATCHES}"
