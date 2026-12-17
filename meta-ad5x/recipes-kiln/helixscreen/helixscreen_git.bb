@@ -12,9 +12,11 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # HELIXSCREEN_VERSION / HELIXSCREEN_COMMIT (the tag's commit), with the
 # submodules the superproject pins
-HELIXSCREEN_VERSION = "v1.2.0-alpha.5"
-PV = "1.2.0~alpha.5"
-SRCREV = "0f519ff667a03b61fdcbc33fd2c3f1ffde407b01"
+HELIXSCREEN_VERSION = "v1.2.0-alpha.12"
+PV = "1.2.0~alpha.12"
+SRCREV = "fef016b2fd3e6565603843a1c504ea0666442aea"
+# (alpha.12's new lib/libyuv submodule comes with gitsm: only Android's
+# build and the tests compile it, not the MIPS target)
 SRC_URI = "gitsm://github.com/prestonbrown/helixscreen.git;protocol=https;nobranch=1"
 S = "${UNPACKDIR}/${BP}"
 
@@ -192,7 +194,11 @@ do_install() {
 	find ${H}/assets/images/units -mindepth 1 -maxdepth 1 \
 		! -name '${HELIX_UNIT_IMAGES}' -exec rm -rf {} +
 	rm -rf ${H}/assets/fonts/cjk
-	find ${H}/ui_xml/translations -name '*.xml' ! -name en.xml ! -name ru.xml -delete
+	# The compact language packs (since 1.2.0-alpha.12; the XML is only
+	# their source): the key table and Russian; English needs no pack
+	find ${H}/ui_xml/translations \( -name '*.xml' -o \( -name '*.hxtr' ! -name _keys.hxtr ! -name ru.hxtr ! -name _keys.ru.hxtr \) \) -delete
+	test -f ${H}/ui_xml/translations/_keys.hxtr
+	test -f ${H}/ui_xml/translations/ru.hxtr
 	find ${H}/assets/images/flags -name 'flag_*' ! -name 'flag_en.*' ! -name 'flag_ru.*' -delete
 	rm -f ${H}/assets/images/helixscreen-logo-3d-*.png
 	install -d ${D}/usr/bin
