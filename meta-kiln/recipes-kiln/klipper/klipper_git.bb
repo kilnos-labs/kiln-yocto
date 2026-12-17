@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # package/klipper/klipper.mk: KLIPPER_VERSION and its sha256
 # KLIPPER_COMMIT, KLIPPER_DESCRIBE: meta-kiln conf/distro/include/kiln-pins.inc
-PV = "0.13.0+git827"
+PV = "0.14.0+git17"
 SRC_URI = "git://github.com/Klipper3d/klipper.git;protocol=https;nobranch=1 \
            file://klipper/;subdir=kiln"
 SRCREV = "${KLIPPER_COMMIT}"
