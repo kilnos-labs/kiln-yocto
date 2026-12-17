@@ -31,7 +31,7 @@ inherit python3native pkgconfig
 #    patches go in with `git -C <submodule> apply` at build time)
 # 2. its patch step: BR2_GLOBAL_PATCH_DIR's folders in order (patches/shared,
 #    then patches/<printer>), each folder's *.patch sorted, by
-#    support/scripts/apply-patches.sh (patch -g0 -p1 -E -t -N
+#    support/scripts/apply-patches.sh (patch -F0 -g0 -p1 -E -t -N
 #    --no-backup-if-mismatch; any .rej fails)
 KILN_HELIX_PATCH_DIRS = "shared ${KILN_PRINTER}"
 def kiln_helix_patches(d):
@@ -43,6 +43,8 @@ def kiln_helix_patches(d):
     return ' '.join(out)
 KILN_HELIX_PATCHES = "${@kiln_helix_patches(d)}"
 
+# gc.auto=0, maintenance.auto=false: the commit starts no detached auto-gc,
+# which packed and deleted the loose objects while do_compile copied ${S}
 do_kiln_helix_git_init() {
 	cd ${S}
 	rm -rf .git
@@ -50,6 +52,7 @@ do_kiln_helix_git_init() {
 	for d in lib/lvgl lib/libhv lib/lua lib/libnl .; do
 		(cd ${S}/$d && git init -q && git add -A . &&
 		 git -c user.name=buildroot -c user.email=buildroot@localhost \
+			-c gc.auto=0 -c maintenance.auto=false \
 			commit -q --no-verify -m import) || bbfatal "git init in $d failed"
 	done
 }
@@ -58,7 +61,7 @@ addtask kiln_helix_git_init after do_unpack before do_patch
 do_kiln_helix_patch() {
 	for p in ${KILN_HELIX_PATCHES}; do
 		bbnote "Applying $p"
-		patch -g0 -p1 -E --no-backup-if-mismatch -d ${S} -t -N < $p ||
+		patch -F0 -g0 -p1 -E --no-backup-if-mismatch -d ${S} -t -N < $p ||
 			bbfatal "patch $p failed"
 	done
 	if [ -n "$(find ${S} -name '*.rej' -print -quit)" ]; then

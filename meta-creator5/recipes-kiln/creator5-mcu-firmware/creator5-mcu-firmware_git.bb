@@ -65,5 +65,7 @@ do_deploy() {
 	cp -R ${B}/out ${DEPLOYDIR}/mcu-firmware
 }
 addtask deploy after do_compile before do_build
-# No package: nothing of it goes into an image
-PACKAGES = ""
+# No package: nothing of it goes into an image (nopackages drops the
+# packaging tasks; PACKAGES = "" left do_package to buildhistory, which
+# fails on an empty packages-split)
+inherit nopackages

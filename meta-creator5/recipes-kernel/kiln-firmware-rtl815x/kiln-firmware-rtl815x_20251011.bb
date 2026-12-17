@@ -8,9 +8,10 @@ HOMEPAGE = "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmw
 # LICENCE.rtlwifi_firmware.txt for details." (Buildroot's
 # LINUX_FIRMWARE_ALL_LICENSE_FILES for RTL_815X; OE's linux-firmware has the
 # same licence under this name). The licence file as downloaded (its name
-# carries the commit), by its full path in both
+# carries the commit), relative to S (= UNPACKDIR) in both: license.bbclass
+# and SPDX 3 (create_spdx) join NO_GENERIC_LICENSE onto S
 LICENSE = "Firmware-rtlwifi_firmware"
-KILN_FW_LICENCE = "${UNPACKDIR}/LICENCE.rtlwifi_firmware-${KILN_FW_COMMIT}.txt"
+KILN_FW_LICENCE = "LICENCE.rtlwifi_firmware-${KILN_FW_COMMIT}.txt"
 NO_GENERIC_LICENSE[Firmware-rtlwifi_firmware] = "${KILN_FW_LICENCE}"
 LIC_FILES_CHKSUM = "file://${KILN_FW_LICENCE};md5=00d06cfd3eddd5a2698948ead2ad54a5"
 
