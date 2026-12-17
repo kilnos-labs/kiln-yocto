@@ -1275,6 +1275,45 @@ pins.
 | licences (legal-info.py) | PASS | PASS, 130 archives; helixscreen 130 patches |
 | vendor-free | CLEAN | CLEAN: main 6043 files, recovery 237 (names and types: no stock tree in the stage) |
 
+## v1.3.0-rc6: the integration build (Kiln rc6 5effd625, 2026-12-17)
+
+Kiln rc6 = master + release-names, rc6-apps, rc6-neptune, rc6-helix, rc6-kernel-ad5x, the
+CHANGELOG security entry and plugin-list pins. kas/release-rc6.yml (KILN_VERSION v1.3.0-rc6
++ the archiver), no test overlays. The AD5X 6.6 kernel moves to 6.6.164-rt86 (kilnos-labs/
+ingenic-sdk-6.6 3a6ee6b5; this recipe's vDSO patch 0001 dropped: in 6.6.164).
+
+First pass (-k): 2 + 2 failures, both from the rc6-bumps test rounds in this build tree:
+HelixScreen's patch step ran again on a tree an earlier patch set had patched (recipe fix:
+the patch files in do_unpack's file-checksums), and klipper / neptune4max-mcu-firmware
+version-going-backwards against the pkgdata of a test overlay that built the rc5 Klipper
+commit under the new PV (cleansstate of those recipes before the rebuild; no recipe change).
+One rebuild (owner's go): all clean.
+
+| | |
+|---|---|
+| AD5X main | squashfs 96,010,240 B f50f6d37; content ID c063b724a10cb7c6; slot 104,857,600 B: 8,847,360 B left |
+| AD5X recovery | 8,544,256 B 1efdec39, ID c60d8833f52e92c2 |
+| AD5X kernel 6.6 | 6.6.164-rt86-ad5x, xImage 5,939,264 B (8 MiB limit) |
+| helix-screen | 31,256,348 B; translations _keys.hxtr ru.hxtr |
+| Neptune system | 68,288,512 B 115af5c3; content ID abeeac1e1a154c77 |
+| flashforge-ad5x-update.zip | 96,011,070 B 7ebe8fd8506b5d51bb1992a9a27a3c21b9aea2df6693330651e8c77a37ccd37e |
+| flashforge-ad5x-update.swu | 96,018,944 B e750318966cd344ab6f29c4007c4cc3751b7ad39bd4069a8eead112c7dcc964d |
+| flashforge-ad5x-install.zip | 106,517,791 B 2c1b57872391823dfae0fc8e4b7f825230c195050ecaff3e7e1f18d9a07cdfbf |
+| flashforge-ad5x-rescue.zip | 308,198 B d684c69ad7c2c8da30a611d67418465f137c327041e3d361e56cc3a385d618ed |
+| elegoo-neptune4max-update.squashfs | 68,288,512 B 115af5c38f41498675b90d6b2d4bfa2ba9e1f7b6a074c95aa5c9f9d773be861b |
+| old-name copies | update.zip, update.swu, neptune4max-update.squashfs: byte-identical to the new names |
+| licenses.tar.gz | 1,968,911 B cfc61b2888db9a66d8f3157ad7087c444282a2e8ce0f061e6f322ac2fc1040f5 |
+| sources/ | 135 archives, 2,246,405,817 B; linux-kiln-x2600 6.6.164 with 16 patches, helixscreen with 130 |
+| licences | legal-info PASS (0 copyleft recipes without full source) |
+| vendor-free (stock reference, 8077 files) | CLEAN: main 6040, recovery 237, Neptune system 6099 (in release.sh and on its own), rescue.zip 12 |
+| AD5X tests | 8/8 PASS, 1401 s |
+| Kiln tool + release tests | 11/11 PASS, 1405 s: mcu, boot_logo, fb_show, recovery, install, kernel_fallback, printer_health, recovery_memrecord, release_process, kiln_names, stage_publish |
+| web/SSH smoke | AD5X 11/11, Neptune 11/11 |
+| Neptune qemu-image-test | 117/1 (the known display_connector check), 781 s; its vendor-free step CLEAN |
+| reproducibility | empty TMPDIRs (kas/repro.yml), 6.6.164 kernel compiled again (-C compile): xImage, main and recovery squashfs byte-identical |
+| staged files | carry the built and tested images (rc6-staged-check PASS) |
+| stage | <build root>/staged/v1.3.0-rc6, copied to kiln-builder's staged/v1.3.0-rc6, sha256sum -c OK (9 files, sources 135); publish_staged simulation PASS with REF=rc6 |
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
