@@ -1434,6 +1434,55 @@ Tests (the AD5X set needs the main image: not run):
 | Neptune | rootfs smoke PASS (main 41 start scripts, recovery 14); qemu-image-test 117/1 (the known display_connector check, as rc6), 788 s; vendor-free CLEAN (6099 files) |
 | Creator 5 | smoke PASS both; squashfs 96,317,440 B (8,540,160 B left), recovery 14,438,400 B ID d0a47f721fdb9562 (= round 2), ext4 768 MiB CREATOR5ROOT; 6.6.164-rt86-c5 6,103,104 B; content ID 254152bc3c775374; vendor-free CLEAN (6203); legal-info PASS (helixscreen 86 patches); Klipper 208/208 .py; ABI MIPS32r5/FP64/nan2008 |
 
+### Main line rebuild (owner's go): helixscreen fix 4e758b6
+
+Fix: `do_unpack[vardeps] += "do_kiln_helix_git_init do_kiln_helix_patch"` and each
+git-init folder's own .git removed first. Task hashes against 397357e (`bitbake -S
+lockedsigs`, kas/release-rc6.yml): Neptune 10419 unchanged (no rebuild); AD5X: helixscreen
+from do_unpack on (19 tasks, with do_ar_original, do_kiln_legal, do_deploy_archives) and the
+14 kiln-image-ad5x tasks; AD5X recovery and boot loader unchanged. The recipe is the Creator
+5's too: rebuilt.
+
+Note: a `bitbake -S` dump with another kas file (kas/release-rc6.yml, Kiln 5effd625) removes
+the deploy files of the master builds as stale sstate outputs (the Neptune system image of
+round 1 went at 11:00; its copy in work/m1-ncmp, 81c696cf, was used for the tests).
+
+| | result | wall |
+|---|---|---|
+| AD5X (main, recovery, boot loader) | all 8404 succeeded; smoke PASS (main 42 start scripts, recovery 20) | 736 s |
+| Creator 5 | all 8305 succeeded; smoke PASS | 762 s |
+
+AD5X against the published rc6 files:
+
+| | rc6 | master | |
+|---|---|---|---|
+| main squashfs | 96,010,240 B f50f6d37, content ID c063b724a10cb7c6 | 96,014,336 B 9e5405ff, content ID 041388b3ab1efaa0; slot: 8,843,264 B left | 6942 files, none added or removed; mode/owner/size the same but helix-screen's; 5 contents differ (below); every file time = commit date |
+| recovery | 8,544,256 B 1efdec39, ID c60d8833f52e92c2 | 8,544,256 B e011d93f, ID c60d8833f52e92c2 | 635 files identical in content, mode, owner, size; only file times |
+| kernel 6.6 | 6.6.164-rt86-ad5x, 5,939,264 B | the same, byte-identical | |
+
+Main squashfs, the 5 files: /etc/kiln-version (COMMIT=), /etc/kiln-content-id (over it),
+/usr/share/ad5x/recovery/rootfs.squashfs and rootfs.sha256 (the recovery above: file times
+only), and **/usr/lib/helixscreen/bin/helix-screen: not byte-identical** (rc6 31,256,348 B
+0f474157, master 31,256,956 B 3cabbd76). Same 1379 dynamic symbols, same NEEDED, same 43,065
+strings; code layout differs (.text -0x5a0, .got +0x260, .MIPS.stubs -0x180, .rodata +0x60,
+.eh_frame, build ID). Cause: HelixScreen's build is not reproducible from one build to the
+next, not -F0 or the gc settings: the Creator 5's two builds of the same sources
+(Kiln master, same patches; between them only this commit's vardeps and .git removal, which
+change no source) differ too: sstate ef70 (round 1) 30,994,924 B 7a45514d, d459 (this
+rebuild) 30,994,636 B c3054e92. The published rc6 binary is sstate b8d6 (rc6 build).
+Not fixed (owner's call): find the non-deterministic step (LTO partitioning with
+-flto=auto, or link order from the build tree).
+
+AD5X tests: rootfs smoke PASS; vendor-free CLEAN (main + recovery, 6277 files); legal-info
+PASS (AD5X main + recovery, 106 archives, licenses.tar.gz 1,087,298 B); web/SSH smoke AD5X
+11/11, Neptune (81c696cf) 11/11. Kiln's AD5X tests 8/8 PASS (1555 s: boot-smoke, image,
+moonraker, moonraker-py, wizard, mcu, recovery, root-password-images); tool tests 11/11 PASS
+(test_install.sh's part B failed first with "bwrap: Can't create file /usr/prog/config:
+Permission denied": the test copy of the stock firmware was uid 1000's, rc6's root's; again
+with a root-owned copy, 761 s: part A 41+41, B 90, C 55 passed; the other ten in 811 s). Run
+in a throwaway privileged container of the kiln-builder:rc4 image (as kiln-testbuild:
+binfmt_misc mounted inside it, no network), not in kiln-testbuild.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
