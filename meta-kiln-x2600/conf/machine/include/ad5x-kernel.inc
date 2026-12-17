@@ -7,7 +7,7 @@ PREFERRED_PROVIDER_virtual/kernel = "linux-kiln-x2600"
 PREFERRED_VERSION_linux-kiln-x2600 ?= "6.6%"
 
 # build.sh's BOARD: device tree, config fragments, patches/<board> and the
-# release suffix (ad5x: 6.6.18-rt23-ad5x; creator5: 6.6.18-rt23-c5).
+# release suffix (ad5x: 6.6.164-rt86-ad5x; creator5: 6.6.164-rt86-c5).
 # KILN_KERNEL_MCU = "1": the Creator 5 tree with the MCU boards' serial
 # ports (creator5-mcu.dts), as ad5x-kernel66.mk sets for the Creator 5.
 KILN_KERNEL_BOARD ??= "ad5x"

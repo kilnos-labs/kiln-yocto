@@ -10,15 +10,17 @@ inherit kernel
 COMPATIBLE_MACHINE = "^(ad5x|creator5)$"
 
 # The SDK (Kiln buildroot/PINS INGENIC_SDK_URL / INGENIC_SDK_COMMIT; checked
-# against PINS at parse time below). One commit, about 680 MB; only its
-# kernel/kernel-6.6 tree is checked out.
-KILN_SDK_COMMIT = "a98c2e1f22e4263ddd4153a4eca4db4dcfd2777b"
+# against PINS at parse time below): Kiln's copy, whose kernel/kernel-6.6 is
+# Linux 6.6.164-rt86 (linux-stable-rt v6.6.164-rt86) with the SDK's X2600
+# changes (Kiln rc6-kernel-ad5x d7e58aa4). Only kernel/kernel-6.6 is
+# checked out.
+KILN_SDK_COMMIT = "3a6ee6b5d13a30e3743120f290b7204a0166ce75"
 SRCREV = "${KILN_SDK_COMMIT}"
-SRC_URI = "git://github.com/Llixuma/ingenic-linux-kernel6.6-x2000-v1.0-20250221.git;protocol=https;branch=main;subpath=kernel/kernel-6.6;destsuffix=kernel-6.6"
+SRC_URI = "git://github.com/kilnos-labs/ingenic-sdk-6.6.git;protocol=https;branch=kiln-6.6.164-rt86;subpath=kernel/kernel-6.6;destsuffix=kernel-6.6"
 # kernel.bbclass moves this to STAGING_KERNEL_DIR (do_symlink_kernsrc)
 S = "${UNPACKDIR}/kernel-6.6"
 
-LINUX_VERSION = "6.6.18"
+LINUX_VERSION = "6.6.164"
 PV = "${LINUX_VERSION}+git"
 
 # The Wi-Fi firmware build.sh builds in (CONFIG_EXTRA_FIRMWARE), from the
@@ -51,7 +53,7 @@ KILN_KERNEL_FRAGMENTS = "${@'ad5x.config creator5.config' if d.getVar('KILN_KERN
 KILN_KERNEL_DTS = "${@'x2600/creator5-mcu.dts' if d.getVar('KILN_KERNEL_BOARD') == 'creator5' and d.getVar('KILN_KERNEL_MCU') == '1' else 'x2600/%s.dts' % d.getVar('KILN_KERNEL_BOARD')}"
 KILN_KERNEL_SERIES = "6.6"
 # build.sh EXPECT_RELEASE: what S00ad5x-kernel records and compares
-KILN_KERNEL_RELEASE = "${LINUX_VERSION}-rt23-${KILN_KERNEL_TAG}"
+KILN_KERNEL_RELEASE = "${LINUX_VERSION}-rt86-${KILN_KERNEL_TAG}"
 KILN_KERNEL_XIMAGE = "xImage-${KILN_KERNEL_BOARD}-${KILN_KERNEL_SERIES}"
 KILN_KERNEL_LOADADDR ??= "0x80f00000"
 KILN_KERNEL_MAX_BYTES ??= "8388608"
@@ -75,20 +77,13 @@ def kiln_kernel66_uris(d):
     return ' '.join('file://%s;subdir=kiln' % r for r in rel)
 SRC_URI += "${@kiln_kernel66_uris(d)}"
 
-# GCC 15 (Wrynose; Buildroot has GCC 14), after Kiln's patches:
-# - 0001: upstream 0f4ae7c6 (mainline 6.16, marked for stable): the MIPS vDSO
-#   builds without the kernel's -std=gnu11 and fails under GCC 15's C23
-#   default (bool/false keywords). The rest of the 6.6 tree that builds
-#   for this config takes -std from KBUILD_CFLAGS (boot/compressed and the
-#   SDK's boot/zcompressed filter it, host tools get -std=gnu11 in
-#   HOSTCFLAGS); efi/libstub and hid-bpf, which set their own flags, are
-#   not built for MIPS / this config.
+# GCC 15 (Wrynose; Buildroot has GCC 14), after Kiln's patches (the MIPS
+# vDSO -std fix, upstream 0f4ae7c6, was this recipe's 0001: in 6.6.164):
 # - 0002: no -Werror for the SDK's module_drivers, so a warning GCC 15 adds
 #   can't stop the build (same object code).
 # - 0003: the SDK's zImage stores vmlinux.bin's build time in its gzip
 #   header (gzip -v9f); with this, SOURCE_DATE_EPOCH's (reproducible xImage)
-SRC_URI += "file://0001-mips-Add-std-flag-specified-in-KBUILD_CFLAGS-to-vdso-CFLAGS.patch \
-            file://0002-module_drivers-warnings-are-not-errors.patch \
+SRC_URI += "file://0002-module_drivers-warnings-are-not-errors.patch \
             file://0003-MIPS-zcompressed-gzip-header-time-from-SOURCE_DATE_EPOCH.patch"
 
 # Kiln's patches carry no Upstream-Status (Buildroot doesn't ask for one):
@@ -135,7 +130,7 @@ KERNEL_OUTPUT_DIR = "arch/mips/boot/compressed"
 # REPRODUCIBLE_TIMESTAMP_ROOTFS, which is in the task signature: pinned here
 # to the same date, so a Kiln-derived value set elsewhere can never rebuild
 # the kernel (TRIAL.md, Neptune: kernel rebuilt at each Kiln commit).
-REPRODUCIBLE_TIMESTAMP_ROOTFS = "1766285606"
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "1797422400"
 
 # Start ${B} empty on every configure, as autotools/cmake/meson do with
 # do_configure[cleandirs]. kernel.bbclass cleans ${B} only in do_unpack and
