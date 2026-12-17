@@ -1314,6 +1314,39 @@ One rebuild (owner's go): all clean.
 | staged files | carry the built and tested images (rc6-staged-check PASS) |
 | stage | <build root>/staged/v1.3.0-rc6, copied to kiln-builder's staged/v1.3.0-rc6, sha256sum -c OK (9 files, sources 135); publish_staged simulation PASS with REF=rc6 |
 
+## Part C: Creator 5, round 1 (Kiln c5-rc6 fa77867f, 2026-12-17)
+
+Machine `creator5` (meta-kiln-x2600) and layer `meta-creator5` (commit 0a69fee), built with
+kas/creator5.yml:kas/trial-creator5.yml (Kiln branch c5-rc6 = rc6 + PR #123, archiver on).
+One round with `bitbake -k kiln-image-creator5 mc:creator5-recovery:kiln-image-creator5-recovery
+creator5-mcu-firmware`: 804 s, 795 of 8261 tasks run, 4 failed (runs.log shows rc=0: the
+wrapper script's exit, bitbake's was 1). No image was made; nothing was fixed after the round.
+
+AD5X and Neptune unchanged: `bitbake -S lockedsigs` of kiln-image-ad5x + the AD5X recovery and
+boot loader (9544 task hashes) and of kiln-neptune4max-emmc (10419), at rc6-bumps 24bdbd6 and
+with this branch: identical once sorted (the files differ in the order of equal lines only).
+
+| Failure | Cause | Proposed fix | AD5X/N4M signatures |
+|---|---|---|---|
+| helixscreen do_compile (`cp: cannot stat .git/objects/...`, 239 lines) | `git commit` in do_kiln_helix_git_init starts git's detached auto-gc; it packed the top tree's loose objects (pack written 06:51:30) while do_compile (06:51:16) copied `${S}` | `git -c gc.auto=0 -c maintenance.auto=false commit ...` (or `gc.autoDetach=false`) in do_kiln_helix_git_init | AD5X helixscreen re-runs from git_init on; same image expected (.git is not shipped) |
+| kiln-firmware-rtl815x do_create_spdx (main and mc:creator5-recovery) | NO_GENERIC_LICENSE given as an absolute path; SPDX 3 joins it onto `${S}` | `NO_GENERIC_LICENSE[...] = "LICENCE.rtlwifi_firmware-${KILN_FW_COMMIT}.txt"` and `file://LICENCE...` in LIC_FILES_CHKSUM, both relative to S (= UNPACKDIR) | none (Creator 5 only) |
+| creator5-mcu-firmware do_package (buildhistory_list_pkg_files: no packages-split/*) | `PACKAGES = ""` with buildhistory | `inherit nopackages` instead of `PACKAGES = ""` (deploy-only recipe) | none |
+
+Blocked by these: kiln-image-creator5 (waits for helixscreen and the firmware) and the recovery's
+image step after do_image_qa (the firmware's SPDX). Built and checked by hand:
+
+| | |
+|---|---|
+| Creator 5 kernel 6.6 | 6.6.164-rt86-c5, xImage 6,103,104 B (8 MiB limit), DT x2600/creator5-mcu.dts |
+| recovery rootfs (do_rootfs PASS, tree 25,373,541 B) | kernel66 + S00ad5x-recovery-kernel, kernel.conf CHAINLOAD_CMDLINE='fbcon=rotate:3' STOCK_RUNS_RECOVERY=false, hwrevision "creator5 1.0", recovery ID e73cfff1035ea8f7, 7 rtl_nic files |
+| boards' firmware (deployed, do_package failed after) | v0.13.0-822-g37d3df6ef; heaterboard.hex 508f2884, eboard.hex 2a5477c6, levelboard.hex 1af2f756, mainboard.bin f1960c95: same as build_mcu.sh on the laptop |
+
+HelixScreen patches: Yocto's do_kiln_helix_patch runs `patch` with its default fuzz (2), and
+Buildroot's apply-patches.sh with `-F0`. Kiln's 0131-creator5-fbdev-page-flip.patch hunk 5
+applied here with fuzz 2 (after alpha.12's `apply_render_scale();`) where Buildroot refuses it.
+Proposed: add `-F0` to do_kiln_helix_patch (Buildroot's flags; AD5X helixscreen signature
+changes, its patches apply at fuzz 0 in Buildroot); the fixed 0131 comes from Kiln.
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |
