@@ -1,0 +1,8 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Goal 1: proves the container, the scratch folders and warms sstate.
+machine: qemuarm64
+target: core-image-minimal

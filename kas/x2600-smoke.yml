@@ -1,0 +1,16 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Goal 2: X2600 compiler smoke test (gcc, glibc, BusyBox, a C program;
+# core-image-minimal's rootfs runs postinsts in qemu-user).
+machine: x2600-smoke
+target:
+  - kiln-hello
+  - busybox
+  - core-image-minimal
+
+local_conf_header:
+  20-smoke: |
+    IMAGE_INSTALL:append:pn-core-image-minimal = " kiln-hello"

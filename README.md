@@ -1,0 +1,54 @@
+# kiln-yocto
+
+The Yocto (OpenEmbedded) build of Kiln OS for the Flashforge AD5X and the
+Elegoo Neptune 4 Max (and, experimental, the Flashforge Creator 5): the
+distro, the board support and the images, built from one pinned commit of
+the Kiln OS repository
+(https://github.com/kilnos-labs/kiln-os), which holds Kiln's own code.
+
+## Layers
+
+- `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages and the
+  image classes (`kiln-image`, the boot and content checks)
+- `meta-kiln-x2600`: the Ingenic X2600 kernels and boot loader, and the
+  X2600 machines (`ad5x`, `creator5`)
+- `meta-ad5x`: the AD5X images (main and recovery) and the recipes the
+  Flashforge X2600 printers share
+- `meta-creator5`: the Creator 5 / 5 Pro images (main and recovery), its
+  boards' Klipper firmware and its USB Ethernet firmware (experimental:
+  `kas/creator5.yml`, no release files yet)
+- `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
+  and eMMC image
+
+Upstream layers (pinned in `kas/common.yml`): bitbake, openembedded-core,
+meta-openembedded, meta-swupdate.
+
+## Building
+
+With kas (https://kas.readthedocs.io):
+
+    kas build kas/ad5x.yml
+    kas build kas/neptune4max.yml
+    kas build kas/creator5.yml        # experimental
+
+`kas/common.yml` pins every layer and the Kiln OS commit (branch
+`development` of https://github.com/kilnos-labs/kiln-os). Its
+`10-tower` section is the build machine's: folders under `/scratch`
+(`DL_DIR`, `SSTATE_DIR`, `TMPDIR`, `KILN_SRC` = kas's checkout of
+`kiln-os`) and its hash server (`BB_HASHSERVE`). Elsewhere, override that
+section in a kas file of your own after the machine's, with your folders
+and your own hash server or no `BB_HASHSERVE`. The release kas files
+(`kas/release-rc6.yml`) and `kas/master-check.yml` pin the build
+machine's own Kiln commits; the public tree of a release is its tag in
+the Kiln OS repository (`v1.3.0-rc6`). `scripts/rc-release.sh` makes
+a release's files from the two builds with Kiln's own `tools/release.sh`
+(see its header); `scripts/legal-info.py` makes the licences file and the
+source archives from OE's archiver (`kas/legal-info.yml`).
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE), the same as Kiln OS. Upstream
+layers, recipes and patches keep their own licences; every package in the
+images is listed with its licence and source in a release's
+`kiln-os-<version>-licenses.tar.gz`. The images contain no Flashforge
+files.

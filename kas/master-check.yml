@@ -1,0 +1,19 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln master built as v1.3.0-rc6 (kas/ad5x.yml:kas/master-check.yml,
+# kas/neptune4max.yml:kas/master-check.yml): kas/release-rc6.yml with
+# Kiln master in place of rc6's 5effd625. Master is rc6 plus CHANGELOG
+# commits and HelixScreen 0133 (sorted build order), so its images are
+# compared with the published rc6 ones. A test,
+# not a release: nothing from it is staged
+repos:
+  kiln-os:
+    branch: master
+    commit: 461a972258502bf40b793c7328aedda8e19e14c4
+
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0-rc6"

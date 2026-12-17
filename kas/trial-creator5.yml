@@ -1,0 +1,15 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# The Creator 5's builds (test only, nothing published):
+# kas/creator5.yml:kas/trial-creator5.yml, with kas/common.yml's Kiln commit
+# (Kiln master: the Creator 5 parts of PR #123's first 39 commits; branch
+# c5-rc6 has the newer ones). The archiver for the licence and source check
+# (kas/legal-info.yml). KILN_VERSION stays the trial's default
+# (v1.3.0-yocto-trial): not a release
+local_conf_header:
+  91-creator5-trial: |
+    # Kept after the build for the tests and the Buildroot compare
+    RM_WORK_EXCLUDE += "kiln-image-creator5 kiln-image-creator5-recovery creator5-mcu-firmware kiln-firmware-rtl815x"

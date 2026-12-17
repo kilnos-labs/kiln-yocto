@@ -1,0 +1,83 @@
+header:
+  version: 23
+
+# Kiln OS on Yocto: trial (2026-12-14). Yocto 6.0 "Wrynose" (LTS to April 2030),
+# every layer pinned to a commit.
+distro: kiln
+
+repos:
+  # The Kiln OS tree the recipes read (KILN_SRC): one commit of the public
+  # repository. Not a layer. The build machine replaces url, branch and
+  # commit with its own mirror's in a local kas file that is not in this
+  # repository (scripts/tower-build.sh, KILN_TOWER_KAS)
+  kiln-os:
+    url: "https://github.com/kilnos-labs/kiln-os.git"
+    # Kiln development (v1.3.0-rc6 + CHANGELOG commits + HelixScreen 0133,
+    # sorted build order); a release's kas file (kas/release-*.yml) pins
+    # its own
+    branch: development
+    commit: f67c38dd2348b6420546aba21c08acb03f13feec
+    layers:
+      .: disabled
+
+  kiln-yocto:
+    layers:
+      meta-kiln:
+      meta-kiln-rk3328:
+      meta-neptune4max:
+      meta-kiln-x2600:
+
+  bitbake:
+    url: https://git.openembedded.org/bitbake
+    branch: "2.18"
+    commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+    layers:
+      .: disabled
+
+  openembedded-core:
+    url: https://git.openembedded.org/openembedded-core
+    branch: wrynose
+    commit: 1dc4b90903b014a610c753ce0cc65b343a17796b
+    layers:
+      meta:
+
+  meta-openembedded:
+    url: https://git.openembedded.org/meta-openembedded
+    branch: wrynose
+    commit: e720cf76b3437f106682805e21e9dfcd0558d6ea
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+      meta-webserver:
+
+local_conf_header:
+  10-tower: |
+    # The build machine (16 threads, shared with other builds): a cap of 12,
+    # and no new task while the load average is above 1.0 per CPU (16): it
+    # has no /proc/pressure, so BB_PRESSURE_MAX_* can't be used
+    BB_NUMBER_THREADS = "12"
+    PARALLEL_MAKE = "-j 12"
+    BB_LOADFACTOR_MAX = "1.0"
+    DL_DIR = "/scratch/downloads"
+    SSTATE_DIR = "/scratch/sstate"
+    TMPDIR = "/scratch/tmp/${DISTRO}"
+    BB_SIGNATURE_HANDLER = "OEEquivHash"
+    # The build machine's own hash server (container kiln-yocto-hashserv,
+    # read-write, on the build's docker networks). Elsewhere: your own hash
+    # server, or no BB_HASHSERVE (README.md)
+    BB_HASHSERVE = "kiln-yocto-hashserv:8686"
+    BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},1G,100K STOPTASKS,${DL_DIR},1G,100K STOPTASKS,${SSTATE_DIR},1G,100K HALT,${TMPDIR},100M,1K"
+    INHERIT += "rm_work buildstats buildhistory"
+    BUILDHISTORY_DIR = "/scratch/tmp/buildhistory"
+    # A git commit per build in BUILDHISTORY_DIR: buildhistory-diff between
+    # builds, and the file-list compare with Buildroot
+    BUILDHISTORY_COMMIT = "1"
+    CONF_VERSION = "2"
+    # Kiln OS sources: the kas checkout of repo kiln-os
+    KILN_SRC = "/scratch/work/kiln-os"
+    # Offline-capable: every git source also as a tarball in DL_DIR, and the
+    # source mirror (storage pool, mounted at /mirror) tried before upstream
+    BB_GENERATE_MIRROR_TARBALLS = "1"
+    INHERIT += "own-mirrors"
+    SOURCE_MIRROR_URL = "file:///mirror/"

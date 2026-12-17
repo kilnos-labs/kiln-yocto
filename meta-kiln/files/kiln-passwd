@@ -1,0 +1,4 @@
+klipper:x:1000:1000:Klipper:/home/klipper:/bin/sh
+chrony:x:100:101:Time daemon:/run/chrony:/bin/false
+messagebus:x:101:102::/var/lib/dbus:/bin/false
+www:x:998:998::/var/www/localhost:/sbin/nologin

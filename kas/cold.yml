@@ -1,0 +1,18 @@
+header:
+  version: 23
+  includes:
+    - kas/offline.yml
+
+# Clean cold build, offline: empty sstate, TMPDIR and DL_DIR, sources only from the storage
+# pool mirror, no network (kas/offline.yml; run on the kiln-yocto-offline network). Measures
+# the cold build time and proves that the mirror holds every source of the Neptune image
+# and its recovery (a fetch-all with sstate present skips the fetch of anything sstate covers).
+#   KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh build kas/neptune4max.yml:kas/cold.yml
+# (an overlay: any machine file before it)
+# The hash server is still the shared one (it keeps hashes, not outputs).
+local_conf_header:
+  91-cold: |
+    SSTATE_DIR = "/scratch/sstate-cold"
+    DL_DIR = "/scratch/dl-cold"
+    TMPDIR = "/scratch/tmp/cold"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/cold-recovery"

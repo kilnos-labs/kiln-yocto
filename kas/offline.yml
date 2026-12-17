@@ -1,0 +1,18 @@
+header:
+  version: 23
+
+# An overlay for any machine: kas/<machine>.yml:kas/offline.yml (kas joins them).
+
+# Owner item 4, the proof: no network for the fetcher (BB_NO_NETWORK), an
+# empty DL_DIR and TMPDIR, sources only from the mirror on the storage pool
+# (/mirror, own-mirrors). tower-build.sh runs it on the internal docker
+# network kiln-yocto-offline (the hash server only, no route out):
+#   KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh build kas/neptune4max.yml:kas/offline.yml \
+#       -- --runall=fetch kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
+#   KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh build kas/neptune4max.yml:kas/offline.yml
+local_conf_header:
+  90-offline: |
+    BB_NO_NETWORK = "1"
+    DL_DIR = "/scratch/dl-offline"
+    TMPDIR = "/scratch/tmp/offline"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/offline-recovery"

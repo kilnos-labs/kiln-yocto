@@ -1,0 +1,14 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln OS v1.3.0-rc5, the first release built with Yocto (AD5X and the
+# Elegoo Neptune 4 Max): kas/ad5x.yml:kas/release-rc5.yml and
+# kas/neptune4max.yml:kas/release-rc5.yml. The version every image and
+# update file names (/etc/kiln-version, /etc/ad5x-release, the
+# recovery's), with the archiver for the release's licences and sources
+# (kas/legal-info.yml). Staged by scripts/rc-release.sh.
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0-rc5"

@@ -1,0 +1,25 @@
+# Left out of the source archive (git archive: a release's
+# src-kiln-yocto-*-yocto.tar.gz): not needed to build the images. Trial
+# notes and timings, the build machine's own helpers (its folders, its
+# test container, its mirror), trial and benchmark kas variants
+TRIAL.md export-ignore
+BUILD-TIMES.md export-ignore
+docs/ad5x-survey.md export-ignore
+scripts/tower-build.sh export-ignore
+scripts/bench-log.sh export-ignore
+scripts/build-times.py export-ignore
+scripts/fill-mirror.sh export-ignore
+scripts/ad5x-test.sh export-ignore
+scripts/reaper.py export-ignore
+scripts/shcheck.py export-ignore
+kas/trial-files export-ignore
+kas/trial-*.yml export-ignore
+kas/repro.yml export-ignore
+kas/repro-kept.yml export-ignore
+kas/cold.yml export-ignore
+kas/offline.yml export-ignore
+kas/populate-mirror.yml export-ignore
+kas/x2600-smoke.yml export-ignore
+kas/qemuarm64.yml export-ignore
+kas/TEST-ONLY-* export-ignore
+.gitattributes export-ignore
