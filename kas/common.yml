@@ -15,10 +15,10 @@ repos:
     # report #15, Neptune fan, boot loader date, HelixScreen 0135-0137,
     # nozzle guard 1.2.0, kiln-host 6699eb8 with the kiln-agent fix: "off"
     # makes the .off marker, PR #126: more than four IFS channels with
-    # kiln-host ac8bde6); a release's kas file (kas/release-*.yml) pins
-    # its own
+    # kiln-host ac8bde6, plugin list serial 2026121800); a release's kas
+    # file (kas/release-*.yml) pins its own
     branch: master
-    commit: d9a297f4344033ea2db717b9804d7a72c4001f66
+    commit: bcd5a31f0c9354219524b2c4e7f5dca3ee2a47b5
     layers:
       .: disabled
 

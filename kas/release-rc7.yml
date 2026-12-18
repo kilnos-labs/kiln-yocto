@@ -17,9 +17,9 @@ repos:
     # Kiln rc7: master (rc6 + the rc7 fixes: HelixScreen 0133-0137, #121,
     # report #15, Neptune fan, boot loader date rule, nozzle guard 1.2.0,
     # kiln-host 6699eb8 with the kiln-agent fix, PR #126: more than four
-    # IFS channels with kiln-host ac8bde6)
+    # IFS channels with kiln-host ac8bde6, plugin list serial 2026121800)
     branch: master
-    commit: d9a297f4344033ea2db717b9804d7a72c4001f66
+    commit: bcd5a31f0c9354219524b2c4e7f5dca3ee2a47b5
 
 local_conf_header:
   release: |
