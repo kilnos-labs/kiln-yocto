@@ -20,13 +20,13 @@ LICENSE:kiln-agent = "GPL-3.0-only & (MIT | Apache-2.0) & MIT & Apache-2.0-with-
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://THIRD-PARTY.md;md5=dcd36772855f6651fbdd3819ef902c2e"
 
-# buildroot/package/kiln-host/kiln-host.mk and kiln-agent.mk (Kiln 57cfe517):
-# the same commit for both, the export of Kiln OS's bleeding-edge 24bfc7e6.
+# buildroot/package/kiln-host/kiln-host.mk and kiln-agent.mk (Kiln d9a297f4):
+# the same commit for both, the export of Kiln OS's bleeding-edge d6ee42ec.
 # To update: the new commit here (both programs), then
 # `bitbake -c update_crates kiln-host` for kiln-host-crates.inc.
 PV = "0.1.0+git"
 SRC_URI = "git://github.com/djvalic/kiln-host.git;protocol=https;branch=main"
-SRCREV = "6699eb806b17da2f1eac7d2936d1d87ce09b39c2"
+SRCREV = "ac8bde681fef7e7ddf920851765522d5bc820929"
 
 require ${BPN}-crates.inc
 
