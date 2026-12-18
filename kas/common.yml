@@ -12,10 +12,11 @@ repos:
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
     # Kiln master (v1.3.0-rc6 + the rc7 fixes so far: 0133/0134, #121,
-    # report #15, Neptune fan, boot loader date); a release's kas file
+    # report #15, Neptune fan, boot loader date, HelixScreen 0135-0137,
+    # nozzle guard 1.2.0, kiln-host 0164893); a release's kas file
     # (kas/release-*.yml) pins its own
     branch: master
-    commit: 2ae3e8935cc00c578806373fa711d02e007741ed
+    commit: 6d1c23f3f561d9fb947c311a9825defe7ea29fe2
     layers:
       .: disabled
 
