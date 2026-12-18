@@ -12,7 +12,7 @@ header:
 repos:
   kiln-os:
     branch: master
-    commit: 6d1c23f3f561d9fb947c311a9825defe7ea29fe2
+    commit: 57cfe517e371e20005e119fc8a7760da2bc83408
 
 local_conf_header:
   release: |
