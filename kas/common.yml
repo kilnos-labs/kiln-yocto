@@ -11,14 +11,14 @@ repos:
   # a clone of kilnos-labs/kiln-os works the same way). Not a layer
   kiln-os:
     url: "file:///scratch/kiln-mirror/kiln-os.git"
-    # Kiln master (v1.3.0-rc6 + the rc7 fixes so far: 0133/0134, #121,
-    # report #15, Neptune fan, boot loader date, HelixScreen 0135-0137,
-    # nozzle guard 1.2.0, kiln-host 6699eb8 with the kiln-agent fix: "off"
-    # makes the .off marker, PR #126: more than four IFS channels with
-    # kiln-host ac8bde6, plugin list serial 2026121800); a release's kas
-    # file (kas/release-*.yml) pins its own
+    # Kiln master (v1.3.0-rc7 + the rc8 changes: Update all ordering,
+    # KILN_CUT_CALIBRATE (#120) with its safety fixes, the lis2dw axes fix
+    # (PR #129), plugin list serial 2026121801, make_logo --size, the brand
+    # and README, recovery UI panel sizes, the release credit tool, kernel
+    # 6.6.165-rt87, HelixScreen v1.2.0-beta.1); a release's kas file
+    # (kas/release-*.yml) pins its own
     branch: master
-    commit: bcd5a31f0c9354219524b2c4e7f5dca3ee2a47b5
+    commit: cb21fb05c29a6af73ebbdb9283118201f49fd560
     layers:
       .: disabled
 
