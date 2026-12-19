@@ -18,9 +18,10 @@ repos:
     # (#120) with its safety fixes, the lis2dw axes fix (PR #129), plugin
     # list serial 2026121801, make_logo --size, the brand and README,
     # recovery UI panel sizes, the release credit tool, kernel
-    # 6.6.165-rt87, HelixScreen v1.2.0-beta.1)
+    # 6.6.165-rt87, HelixScreen v1.2.0-beta.1, the ad5x-fb-show panel size
+    # read from a character device only)
     branch: master
-    commit: cb21fb05c29a6af73ebbdb9283118201f49fd560
+    commit: 1129576891df5d77fc40c9d111f2911a31e8dbf4
 
 local_conf_header:
   release: |
