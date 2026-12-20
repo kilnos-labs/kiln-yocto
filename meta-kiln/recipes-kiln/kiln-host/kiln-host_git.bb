@@ -25,6 +25,13 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
 # To update: the new commit here (both programs), then
 # `bitbake -c update_crates kiln-host` for kiln-host-crates.inc.
 PV = "0.1.0+git"
+# The package version ends in the commit hash (0.1.0+git0+HASH), which
+# sorts as text: a new commit whose hash sorts lower (9631bcf8 after
+# ac8bde68) failed do_packagedata with version-going-backwards, for every
+# package of this recipe, kiln-agent included. PE 1 puts every version
+# from 9631bcf8 on above those built before it (as PE:pn-openssl in
+# kiln.conf); a later lower hash needs PE raised again
+PE = "1"
 SRC_URI = "git://github.com/djvalic/kiln-host.git;protocol=https;branch=main"
 SRCREV = "9631bcf8ceb022d2f9b2dff05b539bf3b7ce42ee"
 
