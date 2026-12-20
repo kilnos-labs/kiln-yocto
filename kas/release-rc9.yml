@@ -1,0 +1,27 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln OS v1.3.0-rc9 (pre-release), the fifth release built with Yocto
+# (AD5X and the Elegoo Neptune 4 Max): kas/ad5x.yml:kas/release-rc9.yml
+# and kas/neptune4max.yml:kas/release-rc9.yml. The version every image
+# and update file names (/etc/kiln-version, /etc/ad5x-release, the
+# recovery's), with the archiver for the release's licences and sources
+# (kas/legal-info.yml). Staged by scripts/rc-release.sh (pre-release:
+# Kiln's tools/release_version.py pre for an -rcN version). The Kiln
+# commit below replaces kas/common.yml's (scripts/tower-build.sh reads it
+# from here too).
+repos:
+  kiln-os:
+    # Kiln rc9: master (rc8 + the "Timer too close" fixes: ad5x_resume
+    # writes the resume point in a thread, ad5x_sound's player stopped and
+    # started in a thread, plugin install/update/catalog refused during a
+    # print; kiln-host and kiln-agent from kiln-host 9631bcf, bleeding-edge
+    # f6d0c2e2, with the same fixes)
+    branch: master
+    commit: 0871c22637b66281be10f27594a71cdf716650fe
+
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0-rc9"

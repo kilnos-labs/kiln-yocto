@@ -6,14 +6,13 @@ header:
 # Kiln master built as v1.3.0-rc6 (kas/ad5x.yml:kas/master-check.yml,
 # kas/neptune4max.yml:kas/master-check.yml): kas/release-rc6.yml with
 # Kiln master in place of rc6's 5effd625. The pin follows master: now
-# 11295768, v1.3.0-rc8's commit (rc7 plus the rc8 changes listed in
-# kas/release-rc8.yml: HelixScreen v1.2.0-beta.1, kernel 6.6.165-rt87,
-# KILN_CUT_CALIBRATE, ...). A test,
+# 0871c226, v1.3.0-rc9's commit (rc8 plus the "Timer too close" fixes
+# listed in kas/release-rc9.yml). A test,
 # not a release: nothing from it is staged
 repos:
   kiln-os:
     branch: master
-    commit: 1129576891df5d77fc40c9d111f2911a31e8dbf4
+    commit: 0871c22637b66281be10f27594a71cdf716650fe
 
 local_conf_header:
   release: |

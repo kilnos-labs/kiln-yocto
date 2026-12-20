@@ -16,10 +16,12 @@ repos:
     # (PR #129), plugin list serial 2026121801, make_logo --size, the brand
     # and README, recovery UI panel sizes, the release credit tool, kernel
     # 6.6.165-rt87, HelixScreen v1.2.0-beta.1, the ad5x-fb-show panel size
-    # read from a character device only); a release's kas file
+    # read from a character device only; rc9: the "Timer too close"
+    # fixes, resume save and sound player in threads, plugin jobs refused
+    # mid-print, in klippy and kiln-host 9631bcf); a release's kas file
     # (kas/release-*.yml) pins its own
     branch: master
-    commit: 1129576891df5d77fc40c9d111f2911a31e8dbf4
+    commit: 0871c22637b66281be10f27594a71cdf716650fe
     layers:
       .: disabled
 
