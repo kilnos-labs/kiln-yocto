@@ -222,6 +222,56 @@ folder with that licence.
   requests on GitHub get parse-only checks: no builds, no secrets, no
   self-hosted runners.
 
+## Checks
+
+Both are report-only: they print what they find and exit 0, so they never
+stop a build or a pull request. They become required after the batch fixes
+what they report today.
+
+### check/layer-scope.py
+
+Reads the layer files (no BitBake, no network) and lists overrides at the
+wrong level, as in [Override names by level](#override-names-by-level):
+machine confs outside their printer layer, machine names in core, SoC or
+family layers (overrides, `COMPATIBLE_MACHINE`, comparisons), another
+printer's name in a printer layer, and SoC overrides in core or in a printer
+layer.
+
+```sh
+check/layer-scope.py                       # every meta-* layer here
+check/layer-scope.py meta-kiln ../meta-creator5/meta-creator5
+check/layer-scope.py meta-kiln --machine creator5=meta-creator5
+check/layer-scope.py --strict              # exit 1 on findings (later)
+```
+
+It finds machines from `conf/machine/*.conf`, SoC and family overrides from
+`MACHINEOVERRIDES =.` in the layers' conf files, and a printer layer by its
+collection being named after a machine. Give it the whole layer set, or
+name the machines that aren't in it with `--machine`.
+
+### check/sametune.sh
+
+Compares `bitbake -S none` task signatures across machines, for the tasks
+they share: the tune's package arch, `allarch` and native. A difference
+there means a printer value reached a recipe every machine of the tune
+shares (oe-selftest's `test_sstate_sametune_samesigs` idea).
+
+```sh
+# in a kas shell, one machine per TMPDIR; no task runs, nothing is fetched
+check/sametune.sh dump /out/ad5x.sigs kiln-image-ad5x
+check/sametune.sh dump /out/creator5.sigs kiln-image-creator5 creator5-mcu-firmware
+# or from sigdata an earlier build or dump left (newest per task)
+check/sametune.sh list /out/ad5x.sigs /path/to/TMPDIR recovery=/path/to/recovery-TMPDIR
+# the report; a file's name is its machine
+check/sametune.sh compare /out/ad5x.sigs /out/creator5.sigs /out/neptune4max.sigs
+```
+
+`dump` also keeps BitBake's `locked-sigs.inc` next to the list. Use
+`BB_SIGNATURE_HANDLER = "OEBasicHash"` and no `BB_HASHSERVE` for these
+runs: the sigdata file names then carry the task hash, which doesn't depend
+on a hash server's state. For each recipe with differences the report gives
+the first differing task and a `bitbake-diffsigs` command for it.
+
 ## Changes
 
 - Interface 1 (this file's first version): today's layers, written down.
