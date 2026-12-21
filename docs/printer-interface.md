@@ -272,6 +272,13 @@ runs: the sigdata file names then carry the task hash, which doesn't depend
 on a hash server's state. For each recipe with differences the report gives
 the first differing task and a `bitbake-diffsigs` command for it.
 
+### GitHub
+
+`.github/workflows/parse.yml` runs on pull requests: `kas dump` of each
+printer's kas file in the kas container the build machine uses, and the
+`layer-scope.py` report in the job summary. No BitBake build, no secrets,
+GitHub's own runners.
+
 ## Changes
 
 - Interface 1 (this file's first version): today's layers, written down.
