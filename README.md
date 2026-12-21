@@ -31,8 +31,8 @@ With kas (https://kas.readthedocs.io):
     kas build kas/neptune4max.yml
     kas build kas/creator5.yml        # experimental
 
-`kas/common.yml` pins every layer and the Kiln OS commit (branch
-`development` of https://github.com/kilnos-labs/kiln-os). Its
+`kas/common.yml` pins every layer and the Kiln OS commit (the v1.3.0
+tag on branch `main` of https://github.com/kilnos-labs/kiln-os). Its
 `10-tower` section is the build machine's: folders under `/scratch`
 (`DL_DIR`, `SSTATE_DIR`, `TMPDIR`, `KILN_SRC` = kas's checkout of
 `kiln-os`) and its hash server (`BB_HASHSERVE`). Elsewhere, override that

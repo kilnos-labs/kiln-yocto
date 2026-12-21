@@ -12,11 +12,11 @@ repos:
   # repository (scripts/tower-build.sh, KILN_TOWER_KAS)
   kiln-os:
     url: "https://github.com/kilnos-labs/kiln-os.git"
-    # Kiln development (v1.3.0-rc6 + CHANGELOG commits + HelixScreen 0133,
-    # sorted build order); a release's kas file (kas/release-*.yml) pins
-    # its own
-    branch: development
-    commit: f67c38dd2348b6420546aba21c08acb03f13feec
+    # Kiln OS v1.3.0 (the public tag; the export of master e2843810, which
+    # kas/release-v1.3.0.yml pins); a release's kas file (kas/release-*.yml)
+    # pins its own
+    branch: main
+    commit: 7277b8a8c46e5687785d534825786aa3b99a19fd
     layers:
       .: disabled
 

@@ -47,19 +47,21 @@ PATCHTOOL = "patch"
 ERROR_QA:remove = "patch-status"
 WARN_QA:append = " patch-status"
 
-# The SPL's banner and the uImage header carry the build time: the last
-# commit to u-boot/ in the Kiln tree, as Buildroot's ad5x-bootloader.mk and a
-# laptop build.sh take it (1797264743 at Kiln 78cf80d5); build.sh's own
-# fallback without git
+# The SPL's banner and the uImage header carry the build time: the boot
+# loader content's date from Kiln's u-boot/epoch.sh (the last commit to the
+# patches, build.sh, the tools it runs and the Containerfile, never before
+# v1.3.0-rc6's 1797426040), as Buildroot's ad5x-bootloader.mk and a laptop
+# build.sh take it. Kiln's tools/test_bootloader_epoch.py checks this
+# function against the .mk. Empty if the script can't run: build.sh then
+# runs it itself (its copy has no git: the floor).
 def ad5x_uboot_epoch(d):
-    import subprocess
+    import os, subprocess
     try:
-        out = subprocess.run(['git', '-C', d.getVar('KILN_SRC'), 'log', '-1',
-                              '--format=%ct', '--', 'u-boot'],
+        out = subprocess.run(['sh', os.path.join(d.getVar('KILN_SRC'), 'u-boot', 'epoch.sh')],
                              check=True, capture_output=True, text=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError, TypeError):
         out = ''
-    return out or '1791504000'
+    return out if out.isdigit() else ''
 KILN_UBOOT_EPOCH := "${@ad5x_uboot_epoch(d)}"
 
 # The bare cross compiler, without OE's TUNE_CCARGS (as u-boot.inc: only

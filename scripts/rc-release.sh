@@ -51,7 +51,7 @@ mkdir -p "$LOGS"
 git -c safe.directory='*' clone -q --no-checkout "$MIRROR" "$W/kiln"
 R=$W/kiln
 git -C "$R" -c advice.detachedHead=false checkout -q "$KILN_COMMIT"
-git -C "$R" switch -q -c "$BRANCH"	# release.sh names the branch in messages only
+git -C "$R" switch -q -C "$BRANCH"	# release.sh names the branch in messages only
 echo "rc-release: Kiln $(git -C "$R" rev-parse --short=12 HEAD), previous release $(git -C "$R" describe --tags --abbrev=0 --match 'v[0-9]*')"
 
 # Buildroot's output folders, as links to the Yocto images

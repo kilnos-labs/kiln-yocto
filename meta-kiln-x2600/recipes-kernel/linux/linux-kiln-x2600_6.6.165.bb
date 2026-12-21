@@ -11,16 +11,17 @@ COMPATIBLE_MACHINE = "^(ad5x|creator5)$"
 
 # The SDK (Kiln buildroot/PINS INGENIC_SDK_URL / INGENIC_SDK_COMMIT; checked
 # against PINS at parse time below): Kiln's copy, whose kernel/kernel-6.6 is
-# Linux 6.6.164-rt86 (linux-stable-rt v6.6.164-rt86) with the SDK's X2600
-# changes (Kiln rc6-kernel-ad5x d7e58aa4). Only kernel/kernel-6.6 is
+# Linux 6.6.165-rt87 with the SDK's X2600 changes (6.6.164-rt86 from Kiln
+# rc6-kernel-ad5x d7e58aa4, moved on by the 6.6.164-rt86 to 6.6.165-rt87
+# difference; Kiln kernel-ingenic66/README.md). Only kernel/kernel-6.6 is
 # checked out.
-KILN_SDK_COMMIT = "3a6ee6b5d13a30e3743120f290b7204a0166ce75"
+KILN_SDK_COMMIT = "db1d5012a9fff2e99d8a2b31bf2c79c3c6621ea4"
 SRCREV = "${KILN_SDK_COMMIT}"
-SRC_URI = "git://github.com/kilnos-labs/ingenic-sdk-6.6.git;protocol=https;branch=kiln-6.6.164-rt86;subpath=kernel/kernel-6.6;destsuffix=kernel-6.6"
+SRC_URI = "git://github.com/kilnos-labs/ingenic-sdk-6.6.git;protocol=https;branch=kiln-6.6.165-rt87;subpath=kernel/kernel-6.6;destsuffix=kernel-6.6"
 # kernel.bbclass moves this to STAGING_KERNEL_DIR (do_symlink_kernsrc)
 S = "${UNPACKDIR}/kernel-6.6"
 
-LINUX_VERSION = "6.6.164"
+LINUX_VERSION = "6.6.165"
 PV = "${LINUX_VERSION}+git"
 
 # The Wi-Fi firmware build.sh builds in (CONFIG_EXTRA_FIRMWARE), from the
@@ -53,7 +54,7 @@ KILN_KERNEL_FRAGMENTS = "${@'ad5x.config creator5.config' if d.getVar('KILN_KERN
 KILN_KERNEL_DTS = "${@'x2600/creator5-mcu.dts' if d.getVar('KILN_KERNEL_BOARD') == 'creator5' and d.getVar('KILN_KERNEL_MCU') == '1' else 'x2600/%s.dts' % d.getVar('KILN_KERNEL_BOARD')}"
 KILN_KERNEL_SERIES = "6.6"
 # build.sh EXPECT_RELEASE: what S00ad5x-kernel records and compares
-KILN_KERNEL_RELEASE = "${LINUX_VERSION}-rt86-${KILN_KERNEL_TAG}"
+KILN_KERNEL_RELEASE = "${LINUX_VERSION}-rt87-${KILN_KERNEL_TAG}"
 KILN_KERNEL_XIMAGE = "xImage-${KILN_KERNEL_BOARD}-${KILN_KERNEL_SERIES}"
 KILN_KERNEL_LOADADDR ??= "0x80f00000"
 KILN_KERNEL_MAX_BYTES ??= "8388608"
@@ -130,7 +131,7 @@ KERNEL_OUTPUT_DIR = "arch/mips/boot/compressed"
 # REPRODUCIBLE_TIMESTAMP_ROOTFS, which is in the task signature: pinned here
 # to the same date, so a Kiln-derived value set elsewhere can never rebuild
 # the kernel (TRIAL.md, Neptune: kernel rebuilt at each Kiln commit).
-REPRODUCIBLE_TIMESTAMP_ROOTFS = "1797422400"
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "1797681600"
 
 # Start ${B} empty on every configure, as autotools/cmake/meson do with
 # do_configure[cleandirs]. kernel.bbclass cleans ${B} only in do_unpack and

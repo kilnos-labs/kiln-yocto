@@ -1,0 +1,28 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln OS v1.3.0-rc8 (pre-release), the fourth release built with Yocto
+# (AD5X and the Elegoo Neptune 4 Max): kas/ad5x.yml:kas/release-rc8.yml
+# and kas/neptune4max.yml:kas/release-rc8.yml. The version every image
+# and update file names (/etc/kiln-version, /etc/ad5x-release, the
+# recovery's), with the archiver for the release's licences and sources
+# (kas/legal-info.yml). Staged by scripts/rc-release.sh (pre-release:
+# Kiln's tools/release_version.py pre for an -rcN version). The Kiln
+# commit below replaces kas/common.yml's (scripts/tower-build.sh reads it
+# from here too).
+repos:
+  kiln-os:
+    # Kiln rc8: master (rc7 + Update all ordering, KILN_CUT_CALIBRATE
+    # (#120) with its safety fixes, the lis2dw axes fix (PR #129), plugin
+    # list serial 2026121801, make_logo --size, the brand and README,
+    # recovery UI panel sizes, the release credit tool, kernel
+    # 6.6.165-rt87, HelixScreen v1.2.0-beta.1, the ad5x-fb-show panel size
+    # read from a character device only)
+    branch: master
+    commit: 1129576891df5d77fc40c9d111f2911a31e8dbf4
+
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0-rc8"

@@ -33,6 +33,12 @@ do_install() {
 	install -d $L/docs && cp --no-preserve=ownership ${S}/docs/*.md $L/docs/
 	# KLIPPER_INSTALL_KILN
 	install -D -m 0644 ${K}/common/kiln-print.cfg ${D}/usr/share/ad5x/config/kiln-print.cfg
+	# Hotend temperatures for printers with more than one hotend
+	# ([kiln_tools]; the Creator 5's print.cfg includes it). In the Kiln
+	# tree from PR #125 on; an older KILN_SRC has none
+	if [ -f ${K}/common/kiln-tools.cfg ]; then
+		install -D -m 0644 ${K}/common/kiln-tools.cfg ${D}/usr/share/ad5x/config/kiln-tools.cfg
+	fi
 	install -d ${D}/usr/share/ad5x/plugins ${D}/usr/share/ad5x/sounds
 	cp -R --no-preserve=ownership ${K}/plugins/. ${D}/usr/share/ad5x/plugins/
 	chmod -R u=rwX,go=rX ${D}/usr/share/ad5x/plugins

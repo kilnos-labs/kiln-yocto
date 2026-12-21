@@ -12,9 +12,9 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464"
 
 # HELIXSCREEN_VERSION / HELIXSCREEN_COMMIT (the tag's commit), with the
 # submodules the superproject pins
-HELIXSCREEN_VERSION = "v1.2.0-alpha.12"
-PV = "1.2.0~alpha.12"
-SRCREV = "fef016b2fd3e6565603843a1c504ea0666442aea"
+HELIXSCREEN_VERSION = "v1.2.0-beta.1"
+PV = "1.2.0~beta.1"
+SRCREV = "8d81c725831507aa4f5c40be29a9a5343d570d82"
 # (alpha.12's new lib/libyuv submodule comes with gitsm: only Android's
 # build and the tests compile it, not the MIPS target)
 SRC_URI = "gitsm://github.com/prestonbrown/helixscreen.git;protocol=https;nobranch=1"
@@ -170,10 +170,16 @@ do_compile() {
 		printf '#!/bin/sh\nexec %s %s "$@"\n' "$real" "${HOST_CC_ARCH}${TOOLCHAIN_OPTIONS}" > $w/${TARGET_PREFIX}$t
 		chmod 0755 $w/${TARGET_PREFIX}$t
 	done
-	# Buildroot runs it with TARGET_MAKE_ENV only: no CC/CFLAGS from the
-	# environment (the Makefile and its submodule builds set their own)
+	# Buildroot runs it with TARGET_MAKE_ENV and, as helixscreen.mk since
+	# 1.2.0-beta.1, the build host's CC and CXX in the environment: no
+	# CFLAGS from the environment (the Makefile and its submodule builds set
+	# their own). With no CC/CXX there, beta.1's Makefile takes clang/clang++
+	# wherever the build host has them and adds clang-only flags the MIPS
+	# g++ refuses; mk/cross.mk's own assignments of the cross compilers
+	# ($(CROSS_COMPILE)gcc/g++, the wrappers below) still win over these
 	(
 		unset CC CXX CPP CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
+		export CC="${BUILD_CC}" CXX="${BUILD_CXX}"
 		export PATH=$w:$PATH
 		oe_runmake -C ${B}
 	)

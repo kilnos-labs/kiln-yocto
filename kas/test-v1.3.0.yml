@@ -1,0 +1,13 @@
+header:
+  version: 23
+
+# Kiln master as v1.3.0, a test only (owner 2026-12-20: "Make it 1.3 then
+# revert back to rc9 after test"): kas/master-check.yml's pin (6dd62525)
+# under the final's name, since release candidates stop at -rc9. Put last:
+# kas/ad5x.yml:kas/master-check.yml:kas/test-v1.3.0.yml,
+# kas/neptune4max.yml:kas/master-check.yml:kas/test-v1.3.0.yml. Staged
+# for the install check on the owner's printers, which then go back to
+# v1.3.0-rc9; never published
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.0"
