@@ -1,0 +1,227 @@
+# Printer interface
+
+The contract between Kiln's core layer, the SoC and family layers, and the
+printer layers. It is what a printer layer may rely on, and what it has to
+provide, once each printer lives in a repository of its own (issue #1).
+Anything in core that this file doesn't name is internal: a printer that
+needs more asks for it in core instead of bbappending core's recipes.
+
+Interface version: **1** (`LAYERVERSION_kiln = "1"`, `LAYERVERSION_kilnx2600 = "1"`).
+
+Status: the layout below is the target. Today every layer is still in this
+repository, and several things break the rules (the checks list them, see
+[Checks](#checks)). Fixing those moves task signatures, so it happens in one
+batch after v1.3.1-rc1, checked for identical output on all three printers.
+Then the repositories split, each layer moving with its history.
+
+## Repositories and maintainers
+
+| Repository | Holds | Maintainers |
+|---|---|---|
+| `kiln-yocto` (core) | `meta-kiln` (distro `kiln`, Kiln's apps, classes), the shared kas files, the checks, the release tooling | djvalic |
+| `kiln-x2600` | `meta-kiln-x2600` (SoC: tune, kernels, SPL and U-Boot, chainload) and `meta-flashforge-x2600` (family: what the Flashforge X2600 printers share) | djvalic, jolting |
+| `meta-ad5x` | the Flashforge AD5X: the reference printer that core changes are checked against | djvalic |
+| `meta-neptune4max` | the Elegoo Neptune 4 Max (with display-connector and the ZNP-K1 board files until a second Neptune model) | djvalic |
+| `meta-creator5` | the Flashforge Creator 5 / 5 Pro | jolting |
+| FLSUN (T1, S1, V400) | later; the shape is the FLSUN maintainers' call | DIEHARDave |
+
+Every printer repository is GPL like kiln-os, carries no vendor files, and
+builds its firmware from source. The Neptune's boot loader still packs
+Rockchip's rkbin binaries (accepted for that printer only, in its kas file);
+a source-built TPL and TF-A replaces them once tested on a printer.
+`meta-kiln-rk3328` stays in core until a second RK3328 printer or another
+decision.
+
+## Levels
+
+Dependencies point down only.
+
+| Level | Layers | Depends on |
+|---|---|---|
+| core | `meta-kiln` | oe-core, meta-openembedded |
+| SoC | `meta-kiln-x2600`, `meta-kiln-rk3328` | core |
+| family | `meta-flashforge-x2600` (planned) | core and its SoC layer, when all its printers share one SoC |
+| printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max` | core, its SoC layer, its family layer if any |
+
+A printer repository never depends on another printer's. A file two
+printers need moves down a level (family, SoC or core). Today
+`meta-creator5` depends on `meta-ad5x` for the shared Flashforge recipes;
+that ends when the family layer exists.
+
+## Override names by level
+
+| Level | May use | Must not use |
+|---|---|---|
+| core | none | machine, SoC or family overrides; `COMPATIBLE_MACHINE`; comparisons with a machine name |
+| SoC | its own SoC override (`:x2600`, `:rk3328`, set by `MACHINEOVERRIDES` in its machine include) | machine names |
+| family | its family override (`:ffx2600`, planned) and its SoC's | machine names |
+| printer | its own machine (`:ad5x`, `:creator5`, `:neptune4max`) | another printer's machine; SoC or family overrides (a value every printer of the SoC needs goes once into the SoC or family layer) |
+
+The same holds for `COMPATIBLE_MACHINE` values and for Python or shell code
+that compares a value with a machine name (`d.getVar('KILN_KERNEL_BOARD') ==
+'creator5'`): the machine conf supplies the value, the SoC recipe only uses
+or checks it.
+
+**Same tune.** A recipe whose package arch is the tune's (or `allarch`, or
+native) has one signature for every machine that builds it. So a printer
+layer doesn't bbappend such a recipe with its own values. A recipe whose
+output depends on the printer sets `PACKAGE_ARCH = "${MACHINE_ARCH}"`, in
+the layer that owns it, for every printer.
+
+Installed names stay as they are in 1.x (`/usr/lib/ad5x`, `S##ad5x-*`,
+recipe and package names): renaming them is not part of this interface.
+
+## What a printer layer provides
+
+`conf/layer.conf`:
+- `BBFILE_COLLECTIONS` named after the machine (`ad5x`), `BBFILE_PRIORITY` 10;
+- `LAYERVERSION_<machine>`, `LAYERSERIES_COMPAT_<machine> = "wrynose"`;
+- `LAYERDEPENDS_<machine>` with exact versions of core and its SoC and
+  family layers (see [LAYERVERSION](#layerversion)).
+
+`conf/machine/<machine>.conf` (today the X2600 machine confs are in
+`meta-kiln-x2600`; they move to their printer layers):
+- `require` of the SoC include (`conf/machine/include/x2600.inc`,
+  `conf/machine/include/rk3328.inc`), and the family include once it exists;
+- `KILN_PRINTER`: the printer's folder in kiln-os (`buildroot/board/<printer>`,
+  `klipper/<printer>`);
+- users: `KILN_KLIPPER_UID`, `KILN_KLIPPER_GID`, and `USERADD_UID_TABLES` /
+  `USERADD_GID_TABLES` when the printer's ids aren't core's default tables
+  (`meta-kiln/files/kiln-passwd`, klipper 1000:1000);
+- the image: `IMAGE_FSTYPES`, `KILN_SLOT_FSTYPE` (the image file the slot
+  check reads), `KILN_SLOT_MAX_BYTES` when the slot differs from the SoC's
+  default (X2600: 100 MiB);
+- `KILN_BUSYBOX_FRAGMENTS` with `?=` (the multiconfig file is parsed first
+  and sets the recovery's own);
+- consoles: `SERIAL_CONSOLES`, `USE_VT`;
+- kernel and boot loader values: X2600 `KILN_KERNEL_BOARD`,
+  `KILN_KERNEL_MCU`, `KILN_UBOOT_BOARD` (then `ad5x-kernel.inc`,
+  `ad5x-bootloader.inc`); RK3328 `PREFERRED_PROVIDER_virtual/kernel`,
+  `KERNEL_DEVICETREE` and the printer's own kernel and U-Boot recipes.
+
+`conf/multiconfig/<machine>-recovery.conf` (see [Multiconfig names](#multiconfig-names)):
+`TMPDIR = "${KILN_RECOVERY_TMPDIR}"`, `KILN_VARIANT = "recovery"`, the
+recovery's BusyBox fragments and package choices.
+
+Recipes, all with `COMPATIBLE_MACHINE = "<machine>"` or under `:<machine>`:
+- `kiln-image-<machine>` (`inherit kiln-image`) and
+  `kiln-image-<machine>-recovery`;
+- the printer's system recipe (`<machine>-system`: device.toml, overlay,
+  init scripts), its MCU firmware, and its boot files;
+- bbappends of core or SoC recipes only for `MACHINE_ARCH` recipes, under
+  `:<machine>`.
+
+Outside the layer, in the same repository:
+- `kas/<machine>.yml`: includes core's `kas/common.yml` (kas repo include),
+  names the machine and targets, pins core, `kiln-x2600` (X2600 printers)
+  and kiln-os ([Pins](#pins)), and sets `BBMULTICONFIG = "<machine>-recovery"`
+  and `KILN_RECOVERY_TMPDIR` in its `20-<machine>` section;
+- a release script that writes the printer's release files into a folder
+  (today `scripts/ad5x-release-files.sh`, `scripts/n4m-release-files.sh`),
+  file names with maker and model (`flashforge-ad5x`, `elegoo-neptune4max`);
+- `docs/`, and its tests.
+
+## What core provides
+
+Classes a printer layer may inherit: `kiln-image`, `kiln-skel`, `kiln-src`,
+`kiln-patches`, `kiln-legal`, `kiln-rootfs-smoke`, `kiln_cargo`.
+
+Variables a printer layer may read or set: the machine values above,
+`KILN_SRC` (the kiln-os checkout; read only), `KILN_VARIANT`,
+`KILN_PATCH_PKG` and `KILN_PATCH_DIRS` ([Patch folders](#patch-folders)),
+and `kiln-image`'s `KILN_OVERLAYS`, `KILN_POST_BUILD`,
+`KILN_POST_BUILD_ENV`, `KILN_BR2_CONFIG`, `KILN_PYC_ONLY`,
+`KILN_PYTHON3_DROP`, `KILN_VERSION`.
+
+Planned with the batch: a `KILN_RM_WORK_EXCLUDE` hook instead of printer
+recipe names in `kiln.conf`'s `RM_WORK_EXCLUDE`, and the mbedTLS / SWUpdate
+version pins moving from `kiln.conf` to the family layer.
+
+## LAYERVERSION
+
+- Every layer sets `LAYERVERSION_<collection>`; all are `1` today.
+- A layer that depends on another states the version it was written for,
+  as an exact match:
+  `LAYERDEPENDS_creator5 = "core kiln (=1) kilnx2600 (=1) flashforge-x2600 (=1)"`.
+  BitBake stops at parse time when the version differs ("Layer 'creator5'
+  depends on version = 1 of layer 'kiln', but version 2 is currently
+  enabled"), so an old printer layer refuses a core it doesn't fit instead
+  of building something odd.
+- Because the match is exact, `LAYERVERSION` goes up **only for a breaking
+  change** to this interface: a variable, class, include, hook, override or
+  multiconfig name removed or renamed, or its meaning changed. Additions
+  don't change it.
+- A bump comes with an entry in [Changes](#changes) saying what a printer
+  layer has to do. Each printer repository moves its `LAYERDEPENDS` when it
+  moves its pin to that core.
+
+## Patch folders
+
+Kiln's patches to upstream packages are in kiln-os today, at the pinned
+commit (`KILN_SRC`):
+- `buildroot/patches/<folder>/<package>/*.patch` through
+  `kiln-patches.bbclass`: `KILN_PATCH_PKG` names the package's folder,
+  `KILN_PATCH_DIRS` the folders in apply order (files sorted inside each).
+  The default is `"shared ${KILN_PRINTER}"` (Buildroot's order: shared, then
+  the printer's). It becomes `"shared"` in the batch, so a recipe that
+  applies a printer's folder sets it itself: klipper and moonraker
+  (`"shared"`), the Creator 5's klipper bbappend (`"shared creator5"`),
+  display-connector and neptune4max-mcu-firmware (`"shared ${KILN_PRINTER}"`,
+  only built for the Neptune). HelixScreen has its own
+  `KILN_HELIX_PATCH_DIRS`.
+- A recipe whose patch list has `${KILN_PRINTER}` in it must be
+  `MACHINE_ARCH` (see "Same tune").
+- Kernels: `kernel-ingenic66/patches/{shared,<board>}`,
+  `kernel-mainline/patches/{shared,ad5x}`. U-Boot: one series,
+  `u-boot/patches`. MCU firmware: `klipper/mcu-patches/{shared,<printer>}`,
+  applied merged in number order, because the firmware's version is
+  `git describe` of that chain.
+
+Moving patches out of kiln-os: a printer's patches move to its repository
+after its Yocto image has passed on the printer and its Buildroot build
+retires. Each patch has one home at a time, moves with its history, and the
+patched source tree must stay identical. Generic U-Boot and MCU patches stay
+where they're used until a second user appears. Patch files in a layer
+carry an `Upstream-Status` line and a public (noreply) author address;
+patches under another licence (SimpleFOC's MIT patches) go in their own
+folder with that licence.
+
+## Multiconfig names
+
+- A printer's recovery OS is the multiconfig `<machine>-recovery`, in
+  `conf/multiconfig/<machine>-recovery.conf`, with its own TMPDIR
+  (`KILN_RECOVERY_TMPDIR`, on the build machine
+  `/scratch/tmp/kiln-<machine>-recovery`).
+- Names come from `MACHINE` because BitBake finds a multiconfig file through
+  `BBPATH`, first match wins, and a printer repository can't see which names
+  the others took. No printer takes a generic name.
+- The Neptune's multiconfig is still called `recovery` (TMPDIR
+  `kiln-recovery`). Both names are in its task signatures, so it is renamed
+  to `neptune4max-recovery` in the batch.
+
+## Pins
+
+- Every kas repository entry has a `commit:` (with its `branch:`), and the
+  kas container is pinned by digest.
+- A printer repository pins the core and `kiln-x2600` commits it was tested
+  with, and kiln-os, for its own work and checks. It moves them itself after
+  testing a newer one; core doesn't move a printer's pins.
+- A release pins each printer repository's commit (and the core,
+  `kiln-x2600` and kiln-os commits) in one release kas file in core, and
+  builds them together. A printer whose `LAYERDEPENDS` doesn't match the
+  release's core doesn't parse, and is fixed or left out.
+
+## Releases
+
+- One release is one kiln-os commit for all its printers: every shipped
+  printer's files are in the one kiln-os release, under one `SHA256SUMS`.
+  Installed printers look for their update only in kiln-os's latest release.
+- A printer that isn't ready can be left out of a release on purpose. Its
+  printers then see no update in that release.
+- Builds and releases run only on the maintainer's build machine. Pull
+  requests on GitHub get parse-only checks: no builds, no secrets, no
+  self-hosted runners.
+
+## Changes
+
+- Interface 1 (this file's first version): today's layers, written down.
