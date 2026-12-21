@@ -27,13 +27,20 @@ meta-openembedded, meta-swupdate.
 
 With kas (https://kas.readthedocs.io):
 
-    kas build kas/ad5x.yml:kas/release-rc5.yml
-    kas build kas/neptune4max.yml:kas/release-rc5.yml
+    kas build kas/ad5x.yml
+    kas build kas/neptune4max.yml
+    kas build kas/creator5.yml        # experimental
 
-`kas/common.yml` pins every layer and the Kiln OS commit; its `url` for
-`kiln-os` and the hash server (`BB_HASHSERVE`) name the build machine's
-own mirror and server: point them at a clone of the Kiln OS repository and
-your own hash server, or drop `BB_HASHSERVE`. `scripts/rc-release.sh` makes
+`kas/common.yml` pins every layer and the Kiln OS commit (the v1.3.0
+tag on branch `main` of https://github.com/kilnos-labs/kiln-os). Its
+`10-tower` section is the build machine's: folders under `/scratch`
+(`DL_DIR`, `SSTATE_DIR`, `TMPDIR`, `KILN_SRC` = kas's checkout of
+`kiln-os`) and its hash server (`BB_HASHSERVE`). Elsewhere, override that
+section in a kas file of your own after the machine's, with your folders
+and your own hash server or no `BB_HASHSERVE`. The release kas files
+(`kas/release-rc6.yml`) and `kas/master-check.yml` pin the build
+machine's own Kiln commits; the public tree of a release is its tag in
+the Kiln OS repository (`v1.3.0-rc6`). `scripts/rc-release.sh` makes
 a release's files from the two builds with Kiln's own `tools/release.sh`
 (see its header); `scripts/legal-info.py` makes the licences file and the
 source archives from OE's archiver (`kas/legal-info.yml`).

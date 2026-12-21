@@ -6,22 +6,17 @@ header:
 distro: kiln
 
 repos:
-  # The Kiln OS tree the recipes read (KILN_SRC): one commit, checked out by
-  # kas from the bare mirror on the scratch pool (file://, no credentials;
-  # a clone of kilnos-labs/kiln-os works the same way). Not a layer
+  # The Kiln OS tree the recipes read (KILN_SRC): one commit of the public
+  # repository. Not a layer. The build machine replaces url, branch and
+  # commit with its own mirror's in a local kas file that is not in this
+  # repository (scripts/tower-build.sh, KILN_TOWER_KAS)
   kiln-os:
-    url: "file:///scratch/kiln-mirror/kiln-os.git"
-    # Kiln master (v1.3.0-rc7 + the rc8 changes: Update all ordering,
-    # KILN_CUT_CALIBRATE (#120) with its safety fixes, the lis2dw axes fix
-    # (PR #129), plugin list serial 2026121801, make_logo --size, the brand
-    # and README, recovery UI panel sizes, the release credit tool, kernel
-    # 6.6.165-rt87, HelixScreen v1.2.0-beta.1, the ad5x-fb-show panel size
-    # read from a character device only; rc9: the "Timer too close"
-    # fixes, resume save and sound player in threads, plugin jobs refused
-    # mid-print, in klippy and kiln-host 9631bcf); a release's kas file
-    # (kas/release-*.yml) pins its own
-    branch: master
-    commit: 0871c22637b66281be10f27594a71cdf716650fe
+    url: "https://github.com/kilnos-labs/kiln-os.git"
+    # Kiln OS v1.3.0 (the public tag; the export of master e2843810, which
+    # kas/release-v1.3.0.yml pins); a release's kas file (kas/release-*.yml)
+    # pins its own
+    branch: main
+    commit: 7277b8a8c46e5687785d534825786aa3b99a19fd
     layers:
       .: disabled
 
