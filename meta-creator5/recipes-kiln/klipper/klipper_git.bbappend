@@ -15,6 +15,12 @@ do_install:append:creator5() {
 		bbfatal "klipper: no creator5_toolchange.py from klipper/creator5/extras"
 	[ -f ${D}/usr/share/kiln/defaults/creator5/printer.cfg ] ||
 		bbfatal "klipper: no first-boot printer.cfg from klipper/creator5"
+	# print.cfg's includes from /usr/share/ad5x/config (kiln-print.cfg,
+	# kiln-tools.cfg from PR #125 on) are all installed
+	for inc in $(sed -n 's|^\[include /usr/share/ad5x/config/\([^]]*\)\]$|\1|p' ${K}/creator5/print.cfg); do
+		[ -f ${D}/usr/share/ad5x/config/$inc ] ||
+			bbfatal "klipper: creator5/print.cfg includes $inc, not installed"
+	done
 }
 # The content depends on the printer (KILN_PRINTER): one package per machine
 PACKAGE_ARCH:creator5 = "${MACHINE_ARCH}"
