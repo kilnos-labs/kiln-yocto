@@ -13,9 +13,7 @@ SRC_URI = "git://github.com/Klipper3d/klipper.git;protocol=https;nobranch=1;dest
 SRC_URI[armtc.sha256sum] = "6cd1bbc1d9ae57312bcd169ae283153a9572bd6a8e4eeae2fedfbc33b115fdbb"
 SRCREV = "${KLIPPER_COMMIT}"
 KILN_PATCH_PKG = "neptune4max-mcu-firmware"
-# Explicit: the Neptune's folder stays in when kiln-patches.bbclass's
-# default becomes "shared". Written as the default is, unexpanded, so the
-# task signatures stay the same (BitBake hashes the unexpanded value)
+# The Neptune's folder too (kiln-patches.bbclass's default is "shared")
 KILN_PATCH_DIRS = "shared ${KILN_PRINTER}"
 inherit kiln-src kiln-patches python3native pkgconfig
 S = "${UNPACKDIR}/${BP}"

@@ -1,7 +1,11 @@
-# Kiln's patches to an upstream package, buildroot/patches/<dir>/<package>/
-# (BR2_GLOBAL_PATCH_DIR's order: shared, then the printer's), as file://
-# URIs: KILN_PATCH_PKG names the folder (Buildroot's package name).
-KILN_PATCH_DIRS ??= "shared ${KILN_PRINTER}"
+# Kiln's patches to an upstream package, buildroot/patches/<dir>/<package>/,
+# as file:// URIs: KILN_PATCH_PKG names the folder (Buildroot's package
+# name), KILN_PATCH_DIRS the <dir>s in apply order. The default is the
+# shared one only: with ${KILN_PRINTER} in it, a recipe every machine of a
+# tune shares would have another signature for each printer. A recipe that
+# applies a printer's folder too (BR2_GLOBAL_PATCH_DIR's order: shared, then
+# the printer's) sets it itself and is MACHINE_ARCH.
+KILN_PATCH_DIRS ??= "shared"
 def kiln_patch_uris(d):
     import glob, os
     src = d.getVar('KILN_SRC')

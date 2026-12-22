@@ -9,9 +9,7 @@ SRC_URI = "git://github.com/OpenNeptune3D/display_connector.git;protocol=https;n
 # neptune4max/display-connector) from Kiln branch rc6-neptune d3b40fe7 on
 SRCREV = "beff19fb73f12292e53a964d923c51749e636e38"
 KILN_PATCH_PKG = "display-connector"
-# Explicit: the Neptune's folder stays in when kiln-patches.bbclass's
-# default becomes "shared". Written as the default is, unexpanded, so the
-# task signatures stay the same (BitBake hashes the unexpanded value)
+# The Neptune's folder too (kiln-patches.bbclass's default is "shared")
 KILN_PATCH_DIRS = "shared ${KILN_PRINTER}"
 inherit kiln-src kiln-patches python3native
 S = "${UNPACKDIR}/${BP}"
