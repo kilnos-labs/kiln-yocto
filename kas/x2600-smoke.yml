@@ -1,7 +1,7 @@
 header:
   version: 23
   includes:
-    - kas/common.yml
+    - kas/x2600.yml
 
 # Goal 2: X2600 compiler smoke test (gcc, glibc, BusyBox, a C program;
 # core-image-minimal's rootfs runs postinsts in qemu-user).

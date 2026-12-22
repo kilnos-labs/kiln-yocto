@@ -61,5 +61,5 @@ do_install() {
 FILES:${PN} = "/usr/bin /usr/sbin /usr/lib/ad5x ${sysconfdir}/init.d ${sysconfdir}/kiln"
 # chainload.conf comes from the printer's device.toml
 PACKAGE_ARCH = "${MACHINE_ARCH}"
-COMPATIBLE_MACHINE = "ad5x"
+COMPATIBLE_MACHINE = "ffx2600"
 RDEPENDS:${PN} = "busybox kiln-system python3-core python3-pyserial"

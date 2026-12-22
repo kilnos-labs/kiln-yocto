@@ -1,5 +1,5 @@
 # Kiln's buildroot/package/kiln-recovery/swupdate/swupdate.config for
-# SWUpdate 2026.05 (meta-ad5x). Differences, nothing else (do_configure checks):
+# SWUpdate 2026.05 (meta-flashforge-x2600). Differences, nothing else (do_configure checks):
 # - no CROSS_COMPILE, SYSROOT, EXTRA_CFLAGS/LDFLAGS/LDLIBS lines: their empty
 #   values would replace the toolchain flags meta-swupdate puts first
 # - SSL_IMPL_OPENSSL off: in 2026.05 the SSL back ends are separate

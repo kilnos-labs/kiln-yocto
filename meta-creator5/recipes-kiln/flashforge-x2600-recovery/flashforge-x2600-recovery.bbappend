@@ -3,8 +3,8 @@
 # FLASHFORGE_X2600_RECOVERY_INSTALL_KERNEL66 applies: S00ad5x-recovery-kernel
 # (chainloads the 6.6 from p1's stock 5.10 first thing), the main OS's
 # lib/chainload.sh, and usr/lib/ad5x-recovery/kernel.conf from the printer's
-# device.toml (chainload_cmdline, vendor_kernel_runs_recovery). meta-ad5x's
-# recipe is the AD5X's (no 6.6 in its recovery): this adds the step for the
+# device.toml (chainload_cmdline, vendor_kernel_runs_recovery). The family
+# layer's recipe is the AD5X's (no 6.6 in its recovery): this adds the step for the
 # Creator 5 only
 SRC_URI:append:creator5 = " file://buildroot/board/common/kiln_device.py \
 	file://buildroot/board/${KILN_PRINTER}/device.toml \

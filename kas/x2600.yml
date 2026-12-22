@@ -1,0 +1,19 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# What the Ingenic X2600 machines' kas files (ad5x, creator5, x2600-smoke)
+# share: the SoC and the Flashforge family layer, and SWUpdate for the
+# recovery OS. No machine or target of its own
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-x2600:
+      meta-flashforge-x2600:
+
+  # SWUpdate for the recovery OS (wrynose branch)
+  meta-swupdate:
+    url: https://github.com/sbabic/meta-swupdate.git
+    branch: wrynose
+    commit: ec31ac37a0819446419f7d43f4468c2a40caa344

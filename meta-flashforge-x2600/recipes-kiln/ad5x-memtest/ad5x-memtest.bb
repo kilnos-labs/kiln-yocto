@@ -12,6 +12,6 @@ do_install() {
 	install -D -m 0755 ${B}/ad5x-memtest-high ${D}/usr/sbin/ad5x-memtest-high
 	install -D -m 0755 ${P_}/S05ad5x-memtest ${D}${sysconfdir}/init.d/S05ad5x-memtest
 }
-COMPATIBLE_MACHINE = "x2600"
+COMPATIBLE_MACHINE = "ffx2600"
 # A static program on purpose (ad5x-memtest.mk): glibc's libc.a is in the
 # recipe sysroot (glibc-staticdev's files), nothing to add

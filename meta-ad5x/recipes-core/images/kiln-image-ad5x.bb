@@ -76,7 +76,7 @@ kiln_ad5x_system() {
 	R=${IMAGE_ROOTFS}
 	echo ad5x > $R/etc/hostname
 	echo "Kiln OS" > $R/etc/issue
-	install -m 0644 ${KILN_AD5X_INITTAB} $R/etc/inittab
+	install -m 0644 ${KILN_FFX2600_DIR}/files/inittab $R/etc/inittab
 	ln -sf bin/busybox $R/linuxrc
 	# BR2_TARGET_LOCALTIME="Etc/UTC"
 	ln -sf ../usr/share/zoneinfo/Etc/UTC $R/etc/localtime
@@ -105,10 +105,7 @@ kiln_zoneinfo_layout() {
 }
 # Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
 # from Buildroot's own image (image recipes don't unpack: by path)
-KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
-# The path is this checkout's; the content is in do_rootfs's file-checksums
-KILN_AD5X_INITTAB[vardepvalue] = "inittab"
-do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
+do_rootfs[file-checksums] += "${KILN_FFX2600_DIR}/files/inittab:True"
 # util-linux's flock came only for run-postinsts, which a read-only root
 # drops: BusyBox's flock (CONFIG_FLOCK), as Buildroot's image
 ROOTFS_RO_UNNEEDED:append = " util-linux-flock"

@@ -186,12 +186,14 @@ do_compile() {
 }
 
 H = "${D}/usr/lib/helixscreen"
-# HELIXSCREEN_PRINTER_IMAGES / HELIXSCREEN_UNIT_IMAGES (the Creator 5: its
-# own pictures, no filament unit)
-HELIX_PRINTER_IMAGES = "flashforge-adventurer-5x*"
-HELIX_UNIT_IMAGES = "ad5x_ifs"
-HELIX_PRINTER_IMAGES:creator5 = "flashforge-creator-5*"
-HELIX_UNIT_IMAGES:creator5 = "none"
+# HELIXSCREEN_PRINTER_IMAGES / HELIXSCREEN_UNIT_IMAGES: the pictures kept
+# (find -name patterns; "none": no filament unit), from the printer's
+# bbappend. Without them the clean-up below would keep the wrong ones
+python () {
+    for v in ('HELIX_PRINTER_IMAGES', 'HELIX_UNIT_IMAGES'):
+        if not d.getVar(v):
+            raise bb.parse.SkipRecipe('%s not set: the printer layer has no helixscreen bbappend' % v)
+}
 
 # HELIXSCREEN_INSTALL_TARGET_CMDS, step by step (comments there)
 do_install() {
@@ -232,4 +234,4 @@ do_install() {
 FILES:${PN} = "/usr/lib/helixscreen /usr/bin/helix-screen"
 # Built for one printer (HELIX_KILN_<printer>, its pictures)
 PACKAGE_ARCH = "${MACHINE_ARCH}"
-COMPATIBLE_MACHINE = "x2600"
+COMPATIBLE_MACHINE = "ffx2600"

@@ -22,10 +22,8 @@ repos:
 
   kiln-yocto:
     layers:
+      # core only: a machine's kas file adds its SoC, family and printer layers
       meta-kiln:
-      meta-kiln-rk3328:
-      meta-neptune4max:
-      meta-kiln-x2600:
 
   bitbake:
     url: https://git.openembedded.org/bitbake

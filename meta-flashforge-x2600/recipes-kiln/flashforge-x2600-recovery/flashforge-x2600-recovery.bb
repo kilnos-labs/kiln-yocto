@@ -38,5 +38,5 @@ do_install() {
 	install -D -m 0755 ${F_}/init.d/S06ad5x-modules ${D}${sysconfdir}/init.d/S06ad5x-modules
 }
 FILES:${PN} = "/usr/bin /usr/lib/ad5x /usr/lib/ad5x-recovery ${sysconfdir}/init.d"
-COMPATIBLE_MACHINE = "x2600"
+COMPATIBLE_MACHINE = "ffx2600"
 RDEPENDS:${PN} = "busybox kiln-recovery"

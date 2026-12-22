@@ -29,4 +29,4 @@ do_compile() {
 do_install() {
 	install -D -m 0755 ${B}/out/ad5x-recovery-ui ${D}/usr/bin/ad5x-recovery-ui
 }
-COMPATIBLE_MACHINE = "x2600"
+COMPATIBLE_MACHINE = "ffx2600"

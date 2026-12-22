@@ -8,6 +8,12 @@ header:
 machine: neptune4max
 target: kiln-neptune4max-emmc
 
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-rk3328:
+      meta-neptune4max:
+
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,
   # then the overlays' 90-*/91-*, so an overlay's TMPDIR/DL_DIR wins

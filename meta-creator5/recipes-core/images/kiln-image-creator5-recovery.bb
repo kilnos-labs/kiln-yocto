@@ -8,7 +8,7 @@ inherit image kiln-skel
 
 # creator5_recovery_defconfig = ad5x_recovery_defconfig with
 # board/creator5-recovery/defconfig.fragment: kiln-image-ad5x-recovery's
-# packages (meta-ad5x) with the Creator 5's 6.6 (BR2_PACKAGE_AD5X_KERNEL66:
+# packages with the Creator 5's 6.6 (BR2_PACKAGE_AD5X_KERNEL66:
 # S00ad5x-recovery-kernel chainloads it from p1's stock 5.10), the RTL815x
 # firmware (BR2_PACKAGE_LINUX_FIRMWARE_RTL_815X) and no Kiln boot loader
 # (BR2_PACKAGE_AD5X_BOOTLOADER off)
@@ -34,15 +34,9 @@ IMAGE_LINGUAS = ""
 IMAGE_FSTYPES = "squashfs-lzo tar"
 KILN_VERSION ??= "v1.3.0-yocto-trial"
 COMPATIBLE_MACHINE = "creator5"
-# Buildroot's skeleton inittab with the ttyS0 getty, by path; Buildroot's
-# skeleton users (meta-ad5x's buildroot-skeleton-users, found in BBPATH)
-KILN_C5_INITTAB := "${THISDIR}/files/inittab"
-KILN_C5_SKEL_USERS := "${@os.path.dirname(bb.utils.which(d.getVar('BBPATH'), 'recipes-core/buildroot-skeleton-users/files/passwd') or '/nonexistent/passwd')}"
-# (a comparison only: the files come from the package buildroot-skeleton-users)
-KILN_C5_SKEL_USERS[vardepvalue] = "buildroot-skeleton-users"
-# The path is this checkout's; the content is in do_rootfs's file-checksums
-KILN_C5_INITTAB[vardepvalue] = "inittab"
-do_rootfs[file-checksums] += "${KILN_C5_INITTAB}:True"
+# Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
+# from Buildroot's own image (image recipes don't unpack: by path)
+do_rootfs[file-checksums] += "${KILN_FFX2600_DIR}/files/inittab:True"
 
 KILN_REC = "${KILN_SRC}/buildroot/board"
 do_rootfs[file-checksums] += "${KILN_REC}/common/recovery:True ${KILN_REC}/creator5-recovery:True \
@@ -60,13 +54,13 @@ kiln_passwd() {
 do_rootfs[depends] += "python3-native:do_populate_sysroot openssl-native:do_populate_sysroot"
 kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
-	cmp -s $R/etc/passwd ${KILN_C5_SKEL_USERS}/passwd ||
+	cmp -s $R/etc/passwd ${KILN_FFX2600_DIR}/recipes-core/buildroot-skeleton-users/files/passwd ||
 		bbfatal "recovery /etc/passwd is not Buildroot's (base-passwd installed?)"
 	# Buildroot's system settings and skeleton (BR2_TARGET_GENERIC_HOSTNAME
 	# "creator5-recovery")
 	echo creator5-recovery > $R/etc/hostname
 	echo "Kiln OS recovery" > $R/etc/issue
-	install -m 0644 ${KILN_C5_INITTAB} $R/etc/inittab
+	install -m 0644 ${KILN_FFX2600_DIR}/files/inittab $R/etc/inittab
 	mkdir -p $R/etc/cron/crontabs $R${datadir}/udhcpc/default.script.d
 	rm -rf $R/etc/dropbear && ln -s /var/run/dropbear $R/etc/dropbear
 	[ -e $R/etc/resolv.conf ] || ln -sf ../run/resolv.conf $R/etc/resolv.conf

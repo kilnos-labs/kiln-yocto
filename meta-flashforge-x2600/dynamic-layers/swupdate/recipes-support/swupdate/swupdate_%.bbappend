@@ -12,7 +12,7 @@ do_configure:prepend:x2600() {
 	grep -vE '^CONFIG_(CROSS_COMPILE|SYSROOT|EXTRA_CFLAGS|EXTRA_LDFLAGS|EXTRA_LDLIBS)=' ${KILN_SWU_CONFIG} |
 	while IFS= read -r l; do
 		grep -qxF -- "$l" ${UNPACKDIR}/defconfig ||
-			bbfatal "meta-ad5x swupdate defconfig lacks Kiln's line: $l"
+			bbfatal "meta-flashforge-x2600 swupdate defconfig lacks Kiln's line: $l"
 	done
 }
 do_configure:append:x2600() {
