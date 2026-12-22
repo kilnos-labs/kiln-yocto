@@ -252,9 +252,9 @@ folder with that licence.
 
 ## Checks
 
-Both are report-only: they print what they find and exit 0, so they never
-stop a build or a pull request. `layer-scope.py --strict` can be required
-now that it reports nothing.
+`layer-scope.py --strict` fails a pull request that puts an override at the
+wrong level. `sametune.sh` is report-only: it prints what it finds and exits
+0.
 
 ### check/layer-scope.py
 
@@ -304,8 +304,8 @@ the first differing task and a `bitbake-diffsigs` command for it.
 
 `.github/workflows/parse.yml` runs on pull requests: `kas dump` of each
 printer's kas file in the kas container the build machine uses, and the
-`layer-scope.py` report in the job summary. No BitBake build, no secrets,
-GitHub's own runners.
+`layer-scope.py --strict` result, also in the job summary. No BitBake
+build, no secrets, GitHub's own runners.
 
 ## Changes
 
