@@ -63,8 +63,8 @@ KILN_PYTHON3_DROP = "lib-dynload/_bz2.* lib-dynload/_lzma.* lib-dynload/_zstd.* 
 	lib-dynload/_decimal.* lib-dynload/_uuid.* pydoc_data"
 
 # The recovery this image carries (board/neptune4max/post-build.sh,
-# N4M_RECOVERY): built first, in multiconfig recovery
-do_rootfs[mcdepends] = "mc::recovery:kiln-image-neptune4max-recovery:do_image_complete"
+# N4M_RECOVERY): built first, in multiconfig neptune4max-recovery
+do_rootfs[mcdepends] = "mc::${MACHINE}-recovery:kiln-image-neptune4max-recovery:do_image_complete"
 KILN_POST_BUILD_ENV = "N4M_RECOVERY=${WORKDIR}/kiln-recovery-shim"
 ROOTFS_POSTPROCESS_COMMAND:prepend = "kiln_recovery_shim "
 kiln_recovery_shim() {

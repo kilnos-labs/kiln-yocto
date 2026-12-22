@@ -20,7 +20,7 @@ KILN_BOARD = "${KILN_SRC}/buildroot/board/neptune4max"
 # Buildroot's order: custom config, then the fragments (defconfig line:
 # tuning, wifi, kernel-7.3)
 KILN_KCONFIG = "${KILN_BOARD}/linux/neptune.config"
-# The recovery (multiconfig recovery) leaves wifi.config out, as
+# The recovery (multiconfig neptune4max-recovery) leaves wifi.config out, as
 # neptune4max_recovery_defconfig
 KILN_KFRAGMENT_NAMES ??= "tuning wifi kernel-7.3"
 KILN_KFRAGMENTS = "${@' '.join('${KILN_BOARD}/linux/%s.config' % n for n in d.getVar('KILN_KFRAGMENT_NAMES').split())}"

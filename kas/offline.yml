@@ -8,7 +8,7 @@ header:
 # (/mirror, own-mirrors). tower-build.sh runs it on the internal docker
 # network kiln-yocto-offline (the hash server only, no route out):
 #   KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh build kas/neptune4max.yml:kas/offline.yml \
-#       -- --runall=fetch kiln-neptune4max-emmc mc:recovery:kiln-image-neptune4max-recovery
+#       -- --runall=fetch kiln-neptune4max-emmc mc:neptune4max-recovery:kiln-image-neptune4max-recovery
 #   KILN_YOCTO_NET=kiln-yocto-offline scripts/tower-build.sh build kas/neptune4max.yml:kas/offline.yml
 local_conf_header:
   90-offline: |

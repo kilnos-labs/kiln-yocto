@@ -12,7 +12,7 @@ DEPENDS = "genimage-native dosfstools-native mtools-native e2fsprogs-native zstd
 	util-linux-native u-boot-tools-native"
 do_deploy[depends] += "kiln-image-neptune4max:do_image_complete u-boot-kiln-neptune4max:do_deploy \
 	neptune4max-mcu-firmware:do_deploy"
-do_deploy[mcdepends] = "mc::recovery:kiln-image-neptune4max-recovery:do_image_complete"
+do_deploy[mcdepends] = "mc::${MACHINE}-recovery:kiln-image-neptune4max-recovery:do_image_complete"
 do_deploy[file-checksums] += "${KILN_SRC}/buildroot/board/neptune4max/image:True ${KILN_SRC}/buildroot/board/neptune4max/boot.cmd:True"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
@@ -36,7 +36,7 @@ do_deploy() {
 		p=$(command -v $t) || bbfatal "no $t"
 		ln -s $p $SYS/host/sbin/$t
 	done
-	# The recovery bundle (multiconfig recovery)
+	# The recovery bundle (multiconfig neptune4max-recovery)
 	cp -R ${KILN_RECOVERY_TMPDIR}/deploy/images/${MACHINE}/neptune-recovery $REC/images/neptune-recovery
 	# The boot loader
 	cp -R $D_/bootloader $OUT/bootloader
@@ -53,4 +53,4 @@ addtask deploy after do_compile before do_build
 # (do_populate_lic_deploy, image SBOM) run before each one's do_build
 do_build[depends] += "kiln-image-neptune4max:do_build u-boot-kiln-neptune4max:do_build \
 	neptune4max-mcu-firmware:do_build"
-do_build[mcdepends] += "mc::recovery:kiln-image-neptune4max-recovery:do_build"
+do_build[mcdepends] += "mc::${MACHINE}-recovery:kiln-image-neptune4max-recovery:do_build"

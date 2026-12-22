@@ -2,7 +2,7 @@ SUMMARY = "Kiln OS recovery for the Neptune 4 Max (neptune4max_recovery_defconfi
 DESCRIPTION = "A module-free initramfs (cpio.zst, and the same wrapped for U-Boot as \
 uInitrd) with the recovery's kernel and device tree, bundled as Buildroot's \
 board/neptune4max-recovery/post-image.sh does (neptune-recovery/). Built in \
-multiconfig recovery."
+multiconfig neptune4max-recovery."
 LICENSE = "MIT"
 inherit image kiln-skel
 
