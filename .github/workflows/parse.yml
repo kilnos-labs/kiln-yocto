@@ -1,0 +1,49 @@
+# Parse-only checks on pull requests (docs/printer-interface.md, "Checks"):
+# kas dump of each printer's kas file (kas resolves the includes and checks
+# out every pinned repository) and the report-only check/layer-scope.py.
+# No BitBake build, no secrets, GitHub's own runners; builds and releases
+# run on the maintainer's build machine only.
+name: parse
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parse-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  kas-dump:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ad5x, creator5, neptune4max]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: kas dump kas/${{ matrix.machine }}.yml
+        env:
+          # The kas container the build machine uses (scripts/tower-build.sh), kas 5.5
+          KAS_IMAGE: ghcr.io/siemens/kas/kas@sha256:4b210b0be3c887875973c4f4c35470b4ecf3edd2346c9de1bdd33feae5b86e94
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/kas"
+          docker run --rm --user root -e USER_ID="$(id -u)" -e GROUP_ID="$(id -g)" \
+            -e KAS_WORK_DIR=/work -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/kas:/work" -w /repo \
+            "$KAS_IMAGE" dump "kas/$MACHINE.yml"
+
+  layer-scope:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: check/layer-scope.py (report only)
+        run: |
+          python3 check/layer-scope.py | tee layer-scope.txt
+          { echo '### layer-scope (report only)'; echo '```'; cat layer-scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
