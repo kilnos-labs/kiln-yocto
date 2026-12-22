@@ -15,6 +15,7 @@ SRCREV = "${KLIPPER_COMMIT}"
 KILN_PATCH_PKG = "neptune4max-mcu-firmware"
 # The Neptune's folder too (kiln-patches.bbclass's default is "shared")
 KILN_PATCH_DIRS = "shared ${KILN_PRINTER}"
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 inherit kiln-src kiln-patches python3native pkgconfig
 S = "${UNPACKDIR}/${BP}"
 DEPENDS = "libusb1"

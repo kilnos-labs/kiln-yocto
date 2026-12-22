@@ -11,6 +11,7 @@ SRCREV = "beff19fb73f12292e53a964d923c51749e636e38"
 KILN_PATCH_PKG = "display-connector"
 # The Neptune's folder too (kiln-patches.bbclass's default is "shared")
 KILN_PATCH_DIRS = "shared ${KILN_PRINTER}"
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 inherit kiln-src kiln-patches python3native
 S = "${UNPACKDIR}/${BP}"
 KSCR = "${UNPACKDIR}/kiln/display-connector/kiln_screen"

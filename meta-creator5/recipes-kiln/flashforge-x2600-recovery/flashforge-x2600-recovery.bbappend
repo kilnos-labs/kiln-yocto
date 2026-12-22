@@ -25,6 +25,3 @@ do_install:append:creator5() {
 	[ "$c" = "fbcon=rotate:3" ] && [ "$r" = false ] ||
 		bbfatal "kernel.conf: '$c' '$r', board/creator5/device.toml has fbcon=rotate:3 and false"
 }
-# The content depends on the printer: one package per machine (the
-# recipe's tune-arch package stays the AD5X's)
-PACKAGE_ARCH:creator5 = "${MACHINE_ARCH}"

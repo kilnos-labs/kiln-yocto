@@ -64,6 +64,8 @@ do_install() {
 	find ${D} -name __pycache__ -prune -exec rm -rf {} +
 }
 FILES:${PN} = "/usr/lib/klipper /usr/share/ad5x /usr/share/kiln"
+# The content depends on the printer (KILN_PRINTER): one package per machine
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 RDEPENDS:${PN} = "python3-core python3-cffi python3-greenlet python3-jinja2 python3-markupsafe \
 	python3-pyserial python3-numpy python3-can python3-ctypes python3-json python3-logging \
 	python3-math python3-io python3-threading python3-multiprocessing python3-compression \

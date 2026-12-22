@@ -42,5 +42,7 @@ do_install() {
 	fi
 }
 FILES:${PN} = "/"
+# health.conf comes from the printer's device.toml
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 # S98printer-health runs kiln-system's /usr/libexec/kiln/printer-health
 RDEPENDS:${PN} = "busybox util-linux-sfdisk util-linux-partx e2fsprogs-e2fsck e2fsprogs-resize2fs python3-core kiln-system"

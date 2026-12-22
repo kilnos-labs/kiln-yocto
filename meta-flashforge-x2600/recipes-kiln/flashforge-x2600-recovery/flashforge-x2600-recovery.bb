@@ -38,5 +38,8 @@ do_install() {
 	install -D -m 0755 ${F_}/init.d/S06ad5x-modules ${D}${sysconfdir}/init.d/S06ad5x-modules
 }
 FILES:${PN} = "/usr/bin /usr/lib/ad5x /usr/lib/ad5x-recovery ${sysconfdir}/init.d"
+# A printer's bbappend may add to it (the Creator 5: the 6.6's start, from its
+# device.toml): one package per machine
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 COMPATIBLE_MACHINE = "ffx2600"
 RDEPENDS:${PN} = "busybox kiln-recovery"
