@@ -38,6 +38,10 @@ COMPATIBLE_MACHINE = "creator5"
 # skeleton users (meta-ad5x's buildroot-skeleton-users, found in BBPATH)
 KILN_C5_INITTAB := "${THISDIR}/files/inittab"
 KILN_C5_SKEL_USERS := "${@os.path.dirname(bb.utils.which(d.getVar('BBPATH'), 'recipes-core/buildroot-skeleton-users/files/passwd') or '/nonexistent/passwd')}"
+# (a comparison only: the files come from the package buildroot-skeleton-users)
+KILN_C5_SKEL_USERS[vardepvalue] = "buildroot-skeleton-users"
+# The path is this checkout's; the content is in do_rootfs's file-checksums
+KILN_C5_INITTAB[vardepvalue] = "inittab"
 do_rootfs[file-checksums] += "${KILN_C5_INITTAB}:True"
 
 KILN_REC = "${KILN_SRC}/buildroot/board"

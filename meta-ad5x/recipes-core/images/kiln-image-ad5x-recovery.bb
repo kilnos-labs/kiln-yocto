@@ -38,6 +38,10 @@ COMPATIBLE_MACHINE = "ad5x"
 # from Buildroot's own image (image recipes don't unpack: by path)
 KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
 KILN_AD5X_SKEL_USERS := "${THISDIR}/../buildroot-skeleton-users/files"
+# (a comparison only: the files come from the package buildroot-skeleton-users)
+KILN_AD5X_SKEL_USERS[vardepvalue] = "buildroot-skeleton-users"
+# The path is this checkout's; the content is in do_rootfs's file-checksums
+KILN_AD5X_INITTAB[vardepvalue] = "inittab"
 do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
 
 KILN_REC = "${KILN_SRC}/buildroot/board"

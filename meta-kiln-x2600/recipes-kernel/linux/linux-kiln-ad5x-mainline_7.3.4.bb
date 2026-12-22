@@ -25,6 +25,12 @@ SRC_URI = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${PV}.tar.xz"
 SRC_URI[sha256sum] = "b11b6df8295e8e991ff040b71aaa4994a8b55caa23b6b092907f195b5840fd1f"
 S = "${UNPACKDIR}/linux-${PV}"
 LINUX_VERSION = "${PV}"
+# For a kernel under another package name kernel.bbclass sets both to
+# expanded paths under TMPDIR (oe-core's own values are hashed unexpanded,
+# without TMPDIR): with them in the signature this kernel was rebuilt in
+# every other TMPDIR
+STAGING_KERNEL_DIR[vardepvalue] = "kernel-source"
+STAGING_KERNEL_BUILDDIR[vardepvalue] = "kernel-build-artifacts"
 
 # The rtw8821c firmware: the same pin as the 6.6 kernel and build.sh
 KILN_RTW8821C_FW_COMMIT = "07338f9d33089aba6853cb7b3a1d9a8676c83580"

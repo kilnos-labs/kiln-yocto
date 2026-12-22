@@ -108,6 +108,8 @@ kiln_zoneinfo_layout() {
 # Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY;
 # the same file as meta-ad5x's), by path (image recipes don't unpack)
 KILN_C5_INITTAB := "${THISDIR}/files/inittab"
+# The path is this checkout's; the content is in do_rootfs's file-checksums
+KILN_C5_INITTAB[vardepvalue] = "inittab"
 do_rootfs[file-checksums] += "${KILN_C5_INITTAB}:True"
 # util-linux's flock came only for run-postinsts, which a read-only root
 # drops: BusyBox's flock (CONFIG_FLOCK), as Buildroot's image
