@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
 inherit kernel
 
-COMPATIBLE_MACHINE = "^(ad5x|creator5)$"
+COMPATIBLE_MACHINE = "x2600"
 
 # The SDK (Kiln buildroot/PINS INGENIC_SDK_URL / INGENIC_SDK_COMMIT; checked
 # against PINS at parse time below): Kiln's copy, whose kernel/kernel-6.6 is
@@ -47,11 +47,9 @@ DEPENDS += "gzip-native"
 # file by file: a Kiln commit that doesn't touch them doesn't rebuild the
 # kernel.
 FILESEXTRAPATHS:prepend := "${KILN_SRC}/kernel-ingenic66:${KILN_SRC}:"
-KILN_KERNEL_BOARD ??= "ad5x"
-KILN_KERNEL_MCU ??= "0"
-KILN_KERNEL_TAG = "${@'c5' if d.getVar('KILN_KERNEL_BOARD') == 'creator5' else ('ad5x' if d.getVar('KILN_KERNEL_BOARD') == 'ad5x' else '')}"
-KILN_KERNEL_FRAGMENTS = "${@'ad5x.config creator5.config' if d.getVar('KILN_KERNEL_BOARD') == 'creator5' else 'ad5x.config'}"
-KILN_KERNEL_DTS = "${@'x2600/creator5-mcu.dts' if d.getVar('KILN_KERNEL_BOARD') == 'creator5' and d.getVar('KILN_KERNEL_MCU') == '1' else 'x2600/%s.dts' % d.getVar('KILN_KERNEL_BOARD')}"
+# The board, from the machine conf (conf/machine/include/ad5x-kernel.inc
+# lists them): KILN_KERNEL_BOARD, KILN_KERNEL_TAG, KILN_KERNEL_FRAGMENTS,
+# KILN_KERNEL_DTS
 KILN_KERNEL_SERIES = "6.6"
 # build.sh EXPECT_RELEASE: what S00ad5x-kernel records and compares
 KILN_KERNEL_RELEASE = "${LINUX_VERSION}-rt87-${KILN_KERNEL_TAG}"
@@ -65,6 +63,8 @@ def kiln_kernel66_uris(d):
     shared ones), the panel driver, the fragments, patches/shared then
     patches/<board>, and Kiln's mkuimage.py."""
     import glob, os
+    if not d.getVar('KILN_KERNEL_BOARD') or not d.getVar('KILN_KERNEL_FRAGMENTS'):
+        return ''		# skipped below; SRC_URI is expanded before that
     top = os.path.join(d.getVar('KILN_SRC') or '', 'kernel-ingenic66')
     rel = []
     for pat in ('*.dts', '*.dtsi'):
@@ -97,8 +97,9 @@ python __anonymous() {
     src = d.getVar('KILN_SRC')
     if not src or not os.path.isdir(os.path.join(src, 'kernel-ingenic66')):
         raise bb.parse.SkipRecipe('KILN_SRC has no kernel-ingenic66 (the Kiln tree)')
-    if not d.getVar('KILN_KERNEL_TAG'):
-        raise bb.parse.SkipRecipe('KILN_KERNEL_BOARD "%s": not ad5x or creator5' % d.getVar('KILN_KERNEL_BOARD'))
+    for v in ('KILN_KERNEL_BOARD', 'KILN_KERNEL_TAG', 'KILN_KERNEL_FRAGMENTS', 'KILN_KERNEL_DTS'):
+        if not d.getVar(v):
+            raise bb.parse.SkipRecipe('%s not set: the machine conf names no board for this kernel' % v)
     # The pins must be Kiln's: a Kiln bump skips this recipe (with this
     # reason) until the recipe follows, instead of building another kernel
     def kv(path, key):

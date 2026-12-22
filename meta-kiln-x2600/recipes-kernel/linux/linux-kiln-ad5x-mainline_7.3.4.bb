@@ -17,7 +17,8 @@ inherit kernel
 # to be built"), and 6.6 is the machine's virtual/kernel
 PROVIDES:remove = "virtual/kernel"
 
-COMPATIBLE_MACHINE = "^ad5x$"
+# A machine without KILN_MAINLINE_BOARD (no mainline device tree) skips it
+COMPATIBLE_MACHINE = "x2600"
 
 # build.sh KVER/KSHA256 (checked at parse time below); the Neptune's
 # kernel uses the same tarball
@@ -45,7 +46,7 @@ DEPENDS += "gzip-native"
 
 # Kiln's files (KILN_SRC/kernel-mainline), checksummed file by file
 FILESEXTRAPATHS:prepend := "${KILN_SRC}/kernel-mainline:"
-KILN_MAINLINE_BOARD = "ad5x"
+# KILN_MAINLINE_BOARD: from the machine conf
 KILN_K = "${UNPACKDIR}/kiln"
 KILN_MAINLINE_RELEASE = "${PV}-${KILN_MAINLINE_BOARD}"
 KILN_MAINLINE_XIMAGE = "xImage-${KILN_MAINLINE_BOARD}-mainline"
@@ -59,6 +60,8 @@ def kiln_mainline_uris(d):
     """build.sh's inputs: patches/shared/*.patch, then patches/<board>
     (git am order), kiln.config and tools/mkuimage.py."""
     import glob, os
+    if not d.getVar('KILN_MAINLINE_BOARD'):
+        return ''		# skipped below; SRC_URI is expanded before that
     top = os.path.join(d.getVar('KILN_SRC') or '', 'kernel-mainline')
     rel = []
     for sub in ('shared', d.getVar('KILN_MAINLINE_BOARD')):
@@ -74,6 +77,8 @@ WARN_QA:append = " patch-status"
 
 python __anonymous() {
     import os, re
+    if not d.getVar('KILN_MAINLINE_BOARD'):
+        raise bb.parse.SkipRecipe('KILN_MAINLINE_BOARD not set: no mainline kernel for this machine')
     src = d.getVar('KILN_SRC')
     buildsh = os.path.join(src or '', 'kernel-mainline/build.sh')
     if not src or not os.path.isfile(buildsh):
