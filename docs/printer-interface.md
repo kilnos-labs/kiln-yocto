@@ -67,7 +67,10 @@ SoC's include (`x2600:ffx2600:ad5x`).
 native) has one signature for every machine that builds it. So a printer
 layer doesn't bbappend such a recipe with its own values: they go once into
 the SoC layer, every line under its override (`meta-kiln-x2600`'s
-wpa-supplicant, sqlite3, glibc and e2fsprogs bbappends). A recipe whose
+wpa-supplicant, sqlite3, glibc and e2fsprogs bbappends), or a small
+`MACHINE_ARCH` recipe of the printer's does its part (`kiln-firmware-ap6212`
+stages the Neptune's Wi-Fi firmware for its kernel; `linux-firmware` stays as
+it is). A recipe whose
 output depends on the printer sets `PACKAGE_ARCH = "${MACHINE_ARCH}"`, in
 the layer that owns it, for every printer.
 
@@ -294,8 +297,9 @@ Reads the layer files (no BitBake, no network) and lists overrides at the
 wrong level, as in [Override names by level](#override-names-by-level):
 machine confs outside their printer layer, machine names in core, SoC or
 family layers (overrides, `COMPATIBLE_MACHINE`, comparisons), another
-printer's name in a printer layer, and SoC overrides in core or in a printer
-layer.
+printer's name in a printer layer, SoC overrides in core or in a printer
+layer, and a printer layer's bbappend of a recipe that isn't `MACHINE_ARCH`
+([Same tune](#override-names-by-level)).
 
 ```sh
 check/layer-scope.py                       # every meta-* layer here
