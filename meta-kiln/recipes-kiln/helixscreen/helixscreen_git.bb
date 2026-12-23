@@ -1,6 +1,6 @@
 SUMMARY = "HelixScreen touch screen UI with Kiln OS's patches (package/helixscreen)"
-DESCRIPTION = "Upstream's unified MIPS target built as Kiln's helixscreen.mk builds it: \
-dynamic against the image's glibc, Kiln's ISA flags, the packaging build (no mocks, no \
+DESCRIPTION = "Upstream's build for the printer's SoC as Kiln's helixscreen.mk runs it: \
+dynamic against the image's glibc, the tune's ISA flags, the packaging build (no mocks, no \
 remote control, no diagnostic uploads), DRM with fbdev beside it, no libinput; \
 installed under /usr/lib/helixscreen with helixscreen.mk's trims."
 HOMEPAGE = "https://github.com/prestonbrown/helixscreen"
@@ -16,11 +16,24 @@ HELIXSCREEN_VERSION = "v1.2.0-beta.1"
 PV = "1.2.0~beta.1"
 SRCREV = "8d81c725831507aa4f5c40be29a9a5343d570d82"
 # (alpha.12's new lib/libyuv submodule comes with gitsm: only Android's
-# build and the tests compile it, not the MIPS target)
+# build and the tests compile it, not the printers' targets)
 SRC_URI = "gitsm://github.com/prestonbrown/helixscreen.git;protocol=https;nobranch=1"
 S = "${UNPACKDIR}/${BP}"
 
 inherit python3native pkgconfig
+
+# What this recipe needs from the layers above core; without either one it
+# is skipped (docs/printer-interface.md, "HelixScreen"):
+# - HELIX_PLATFORM, from the SoC layer's bbappend: upstream's PLATFORM_TARGET
+#   (mk/cross.mk), which picks the sources and the build folder. Upstream's
+#   compiler flags for it are not used: HELIX_CFLAGS below replaces them
+# - HELIX_PRINTER_IMAGES and HELIX_UNIT_IMAGES, from the printer's bbappend:
+#   the pictures kept (find -name patterns; "none": no filament unit)
+python () {
+    for v, who in (('HELIX_PLATFORM', 'SoC'), ('HELIX_PRINTER_IMAGES', 'printer'), ('HELIX_UNIT_IMAGES', 'printer')):
+        if not d.getVar(v):
+            raise bb.parse.SkipRecipe('%s not set: the %s layer has no helixscreen bbappend' % (v, who))
+}
 
 # Kiln's patches as Buildroot applies them, not through OE's patch step:
 # OE (quilt or patch) keeps its copies and series in ${S}/patches, which is
@@ -33,7 +46,16 @@ inherit python3native pkgconfig
 #    then patches/<printer>), each folder's *.patch sorted, by
 #    support/scripts/apply-patches.sh (patch -F0 -g0 -p1 -E -t -N
 #    --no-backup-if-mismatch; any .rej fails)
-KILN_HELIX_PATCH_DIRS = "shared ${KILN_PRINTER}"
+# Then the patches in SRC_URI, in its order, the same way: a printer layer's
+# own files.
+#
+# A printer adds patches in its bbappend, both kinds after the shared ones:
+#   KILN_HELIX_PATCH_DIRS:<machine> = "shared <printer>"
+#       kiln-os's buildroot/patches/<printer>/helixscreen
+#   FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+#   SRC_URI:append:<machine> = " file://0001-....patch"
+#       files in the printer's layer, as for any recipe
+KILN_HELIX_PATCH_DIRS ?= "shared"
 def kiln_helix_patches(d):
     import glob, os
     src = d.getVar('KILN_SRC') or ''
@@ -42,6 +64,22 @@ def kiln_helix_patches(d):
         out += sorted(glob.glob(os.path.join(src, 'buildroot/patches', sub, 'helixscreen', '*.patch')))
     return ' '.join(out)
 KILN_HELIX_PATCHES = "${@kiln_helix_patches(d)}"
+
+def kiln_helix_layer_patches(d):
+    out = []
+    for p in src_patches(d):
+        _, _, local, _, _, parm = bb.fetch.decodeurl(p)
+        if parm.get('striplevel', '1') != '1' or parm.get('patchdir'):
+            bb.fatal('helixscreen: %s: only -p1 patches against the top folder (no striplevel, no patchdir)' % local)
+        out.append(local)
+    return ' '.join(out)
+KILN_HELIX_LAYER_PATCHES = "${@kiln_helix_layer_patches(d)}"
+
+# OE's own patch step applies nothing (above); its QA of SRC_URI's patches
+# (Upstream-Status) still runs after it
+python do_patch() {
+    bb.note('SRC_URI patches are applied by do_kiln_helix_patch')
+}
 
 # gc.auto=0, maintenance.auto=false: the commit starts no detached auto-gc,
 # which packed and deleted the loose objects while do_compile copied ${S}.
@@ -61,7 +99,7 @@ do_kiln_helix_git_init() {
 addtask kiln_helix_git_init after do_unpack before do_patch
 
 do_kiln_helix_patch() {
-	for p in ${KILN_HELIX_PATCHES}; do
+	for p in ${KILN_HELIX_PATCHES} ${KILN_HELIX_LAYER_PATCHES}; do
 		bbnote "Applying $p"
 		patch -F0 -g0 -p1 -E --no-backup-if-mismatch -d ${S} -t -N < $p ||
 			bbfatal "patch $p failed"
@@ -74,14 +112,16 @@ do_kiln_helix_patch[file-checksums] = "${@' '.join(p + ':True' for p in d.getVar
 # A changed patch set unpacks a fresh tree first (as patches in SRC_URI do
 # through do_fetch): patching runs on the tree it was written for, never on
 # one an earlier set already patched ("would create the file ..., which
-# already exists" and failed hunks after a Kiln change)
+# already exists" and failed hunks after a Kiln change). SRC_URI's patches
+# do the same through do_fetch
 do_unpack[file-checksums] += "${@' '.join(p + ':True' for p in d.getVar('KILN_HELIX_PATCHES').split())}"
 # The same for a changed git-init or patch step: both run once, on the tree
 # do_unpack made (a re-run on a git-initialised, patched tree fails)
 do_unpack[vardeps] += "do_kiln_helix_git_init do_kiln_helix_patch"
 addtask kiln_helix_patch after do_patch before do_configure
-# In the release's source archive too (kiln-legal.bbclass)
-KILN_LEGAL_EXTRA_PATCHES = "${KILN_HELIX_PATCHES}"
+# In the release's source archive too (kiln-legal.bbclass): the whole list in
+# the order applied (OE's own series there has only SRC_URI's)
+KILN_LEGAL_EXTRA_PATCHES = "${KILN_HELIX_PATCHES} ${KILN_HELIX_LAYER_PATCHES}"
 
 # helixscreen.mk's HELIXSCREEN_DEPENDENCIES (host-pkgconf: pkgconfig.bbclass)
 DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-native \
@@ -90,15 +130,22 @@ DEPENDS = "openssl zlib libdrm python3-pyyaml-native autoconf-native automake-na
 # patch stamps in mk/patches.mk), from coreutils-native. git (its own
 # submodule patches), nproc, find, sed, tar are HOSTTOOLS
 
-HELIX_PRINTER_DEFINE = "${@'HELIX_KILN_' + (d.getVar('KILN_PRINTER') or '').upper()}"
+def kiln_helix_define(prefix, name):
+    return prefix + (name or '').upper().replace('-', '_')
+HELIX_PRINTER_DEFINE = "${@kiln_helix_define('HELIX_KILN_', d.getVar('KILN_PRINTER'))}"
+# Upstream's platform key at run time (src/platform/platform_table.cpp)
+HELIX_PLATFORM_DEFINE = "${@kiln_helix_define('HELIX_PLATFORM_', d.getVar('HELIX_PLATFORM'))}"
+# The CPU's flags: the compiler wrappers below pass the tune's (HOST_CC_ARCH
+# has TUNE_CCARGS), so a SoC layer only sets this to repeat some
+HELIX_CPU_CFLAGS ?= ""
 # HELIXSCREEN_CFLAGS, plus OE's prefix maps (no build paths in the binary's
 # debug info and __FILE__ strings)
-HELIX_CFLAGS = "-march=mips32r5 -mnan=2008 -mfp64 \
+HELIX_CFLAGS = "${HELIX_CPU_CFLAGS} \
 	-D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 \
 	-Os -flto=auto -ffunction-sections -fdata-sections \
 	-fno-omit-frame-pointer -funwind-tables -fmerge-all-constants -fno-ident \
 	-Wno-error=conversion -Wno-error=sign-conversion \
-	-DHELIX_RELEASE_BUILD -DHELIX_PLATFORM_MIPS -DHELIX_KILN -D${HELIX_PRINTER_DEFINE} \
+	-DHELIX_RELEASE_BUILD -D${HELIX_PLATFORM_DEFINE} -DHELIX_KILN -D${HELIX_PRINTER_DEFINE} \
 	-I${STAGING_INCDIR}/libdrm -DHELIX_NO_LIBINPUT ${DEBUG_PREFIX_MAP}"
 HELIX_LDFLAGS = "-Wl,--gc-sections -Wl,-O2 -Wl,--as-needed -flto=auto"
 # One line, single spaces: the Makefile writes each compile command into a
@@ -114,12 +161,12 @@ HELIX_CFLAGS_ARG = "${@' '.join(d.getVar('HELIX_CFLAGS').split())}"
 # built static with its own LDFLAGS= and links no program
 HELIX_LDFLAGS_ARG = "${@' '.join((d.getVar('LDFLAGS') + ' ' + d.getVar('HELIX_LDFLAGS')).split())}"
 
-# HELIXSCREEN_MAKE_OPTS
+# HELIXSCREEN_MAKE_OPTS. TARGET_ARCH only names the target in the build's log
 EXTRA_OEMAKE = " \
-	PLATFORM_TARGET=mips \
+	PLATFORM_TARGET=${HELIX_PLATFORM} \
 	CROSS_COMPILE=${TARGET_PREFIX} \
 	TARGET_TRIPLE=${TARGET_SYS} \
-	TARGET_ARCH=mips32r5 \
+	TARGET_ARCH=${TUNE_ARCH} \
 	'TARGET_CFLAGS=${HELIX_CFLAGS_ARG}' \
 	'TARGET_LDFLAGS=${HELIX_LDFLAGS_ARG}' \
 	STRIP_BINARY=no \
@@ -138,7 +185,7 @@ EXTRA_OEMAKE = " \
 "
 
 # Each compile starts from a fresh copy of the patched source in B: the
-# Makefile builds in its tree (build/mips with the objects and the
+# Makefile builds in its tree (build/<platform> with the objects and the
 # .patches-applied stamps, upstream's patches applied into the submodules'
 # git trees, libnl's configure and objects) and relinks nothing when only
 # flags change. Buildroot gets the same from a fresh extract per build.
@@ -186,18 +233,9 @@ do_compile() {
 }
 
 H = "${D}/usr/lib/helixscreen"
-# HELIXSCREEN_PRINTER_IMAGES / HELIXSCREEN_UNIT_IMAGES: the pictures kept
-# (find -name patterns; "none": no filament unit), from the printer's
-# bbappend. Without them the clean-up below would keep the wrong ones
-python () {
-    for v in ('HELIX_PRINTER_IMAGES', 'HELIX_UNIT_IMAGES'):
-        if not d.getVar(v):
-            raise bb.parse.SkipRecipe('%s not set: the printer layer has no helixscreen bbappend' % v)
-}
-
 # HELIXSCREEN_INSTALL_TARGET_CMDS, step by step (comments there)
 do_install() {
-	install -D -m 0755 ${B}/build/mips/bin/helix-screen ${H}/bin/helix-screen
+	install -D -m 0755 ${B}/build/${HELIX_PLATFORM}/bin/helix-screen ${H}/bin/helix-screen
 	cp -R --no-preserve=ownership ${B}/ui_xml ${B}/config ${H}/
 	find ${H}/ui_xml \( -name '*.c' -o -name '*.h' \) -delete
 	rm -f ${H}/ui_xml/glyphs_panel.xml
@@ -226,7 +264,7 @@ do_install() {
 	rm -f ${H}/assets/images/helixscreen-logo-3d-*.png
 	install -d ${D}/usr/bin
 	ln -sf ../lib/helixscreen/bin/helix-screen ${D}/usr/bin/helix-screen
-	printf '{"project_name": "helixscreen", "project_owner": "prestonbrown", "version": "%s", "asset_name": "helixscreen-mips.zip"}\n' \
+	printf '{"project_name": "helixscreen", "project_owner": "prestonbrown", "version": "%s", "asset_name": "helixscreen-${HELIX_PLATFORM}.zip"}\n' \
 		'${HELIXSCREEN_VERSION}' > ${H}/release_info.json
 	chmod -R u=rwX,go=rX ${H}
 	chmod 0755 ${H}/bin/helix-screen
@@ -234,4 +272,3 @@ do_install() {
 FILES:${PN} = "/usr/lib/helixscreen /usr/bin/helix-screen"
 # Built for one printer (HELIX_KILN_<printer>, its pictures)
 PACKAGE_ARCH = "${MACHINE_ARCH}"
-COMPATIBLE_MACHINE = "ffx2600"

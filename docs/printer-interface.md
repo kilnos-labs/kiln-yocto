@@ -122,8 +122,7 @@ Recipes, all with `COMPATIBLE_MACHINE = "<machine>"` or under `:<machine>`:
 - the printer's system recipe (`<machine>-system`: device.toml, overlay,
   init scripts), its MCU firmware, and its boot files;
 - bbappends of core, SoC or family recipes only for `MACHINE_ARCH` recipes,
-  under `:<machine>` (klipper, HelixScreen's pictures
-  `HELIX_PRINTER_IMAGES` and `HELIX_UNIT_IMAGES`,
+  under `:<machine>` (klipper, [HelixScreen](#helixscreen),
   flashforge-x2600-recovery).
 
 Outside the layer, in the same repository:
@@ -193,8 +192,8 @@ commit (`KILN_SRC`):
   (after the shared one, Buildroot's order) sets it itself: the Creator 5's
   klipper bbappend (`"shared creator5"`), display-connector and
   neptune4max-mcu-firmware (`"shared ${KILN_PRINTER}"`, only built for the
-  Neptune). HelixScreen has its own
-  `KILN_HELIX_PATCH_DIRS`.
+  Neptune). HelixScreen has its own `KILN_HELIX_PATCH_DIRS`
+  ([HelixScreen](#helixscreen)).
 - A recipe whose patch list has `${KILN_PRINTER}` in it must be
   `MACHINE_ARCH` (see "Same tune").
 - Kernels: `kernel-ingenic66/patches/{shared,<board>}`,
@@ -211,6 +210,32 @@ where they're used until a second user appears. Patch files in a layer
 carry an `Upstream-Status` line and a public (noreply) author address;
 patches under another licence (SimpleFOC's MIT patches) go in their own
 folder with that licence.
+
+## HelixScreen
+
+The recipe and Kiln's shared patches are core's; it is skipped for a machine
+until its SoC layer and its printer layer have a `helixscreen_git.bbappend`.
+
+The SoC layer, under its override:
+- `HELIX_PLATFORM`: upstream's `PLATFORM_TARGET` (X2600: `mips`);
+- `HELIX_CPU_CFLAGS`, optional: the tune's CPU flags are always passed.
+
+The printer layer, under `:<machine>`:
+- `HELIX_PRINTER_IMAGES`, `HELIX_UNIT_IMAGES`: the pictures the image keeps
+  (`none`: no filament unit);
+- its patches, applied after the shared ones: `KILN_HELIX_PATCH_DIRS =
+  "shared <printer>"` for a folder in kiln-os, and `SRC_URI` for files in the
+  layer, in the order listed (`-p1`, no fuzz, with an `Upstream-Status` line):
+
+```
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+HELIX_PRINTER_IMAGES:<machine> = "..."
+HELIX_UNIT_IMAGES:<machine> = "none"
+SRC_URI:append:<machine> = " file://0001-....patch"
+```
+
+`HELIX_KILN_<PRINTER>` (from `KILN_PRINTER`, upper case, `-` as `_`) is
+defined for code only one printer has.
 
 ## Multiconfig names
 
@@ -323,5 +348,5 @@ build, no secrets, GitHub's own runners.
   `KILN_KERNEL_TAG`, `KILN_KERNEL_FRAGMENTS`, `KILN_KERNEL_DTS` and
   `KILN_MAINLINE_BOARD` replace `KILN_KERNEL_MCU` and the kernel recipes' own
   board lists, `KILN_PATCH_DIRS` defaults to `"shared"`,
-  `KILN_RM_WORK_EXCLUDE` is new, `kas/common.yml` has `meta-kiln` only, and
+  the HelixScreen recipe is in core, `KILN_RM_WORK_EXCLUDE` is new, `kas/common.yml` has `meta-kiln` only, and
   the Neptune's multiconfig is `neptune4max-recovery`.
