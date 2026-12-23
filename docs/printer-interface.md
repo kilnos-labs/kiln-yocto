@@ -134,7 +134,9 @@ Outside the layer, in the same repository:
   and `KILN_RECOVERY_TMPDIR` in its `20-<machine>` section. It holds no
   `url:` or `commit:` of core or `kiln-x2600`: those are in
 - `kas/pins.yml`, for the repository's own work and checks
-  (`kas build kas/pins.yml:kas/<machine>.yml`, see [Pins](#pins));
+  (`kas build kas/pins.yml:kas/<machine>.yml`, see [Pins](#pins)). Not in
+  the tree yet: it comes with the repository split. Until then core and the
+  printer layers are one checkout, with nothing to pin between them;
 - a release script that writes the printer's release files into a folder
   (today `scripts/ad5x-release-files.sh`, `scripts/n4m-release-files.sh`),
   file names with maker and model (`flashforge-ad5x`, `elegoo-neptune4max`);
