@@ -25,7 +25,9 @@ next, each layer moving with its history.
 
 Every printer repository is GPL like kiln-os, carries no vendor files, and
 builds its firmware from source. The Neptune's boot loader still packs
-Rockchip's rkbin binaries (accepted for that printer only, in its kas file);
+Rockchip's rkbin binaries (accepted for the Neptune and the FLSUN T1 only,
+each in its own kas file, fetched at a pinned commit and never stored in a
+repository, until a source-built replacement works on that SoC);
 a source-built TPL and TF-A replaces them once tested on a printer.
 `meta-kiln-rk3328` stays in core until a second RK3328 printer or another
 decision.
@@ -38,7 +40,7 @@ Dependencies point down only.
 |---|---|---|
 | core | `meta-kiln` | oe-core, meta-openembedded |
 | SoC | `meta-kiln-x2600`, `meta-kiln-rk3328` | core |
-| family | `meta-flashforge-x2600` | core and its SoC layer, when all its printers share one SoC |
+| family | `meta-flashforge-x2600` | core and its SoC layer, when all its printers share one SoC; core only, when they don't (`meta-flsun`: RV1126 and A133) |
 | printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max` | core, its SoC layer, its family layer if any |
 
 A printer repository never depends on another printer's. A file two
@@ -61,7 +63,10 @@ or checks it.
 The more specific name wins: SoC, then family, then printer. BitBake takes
 the rightmost override of `MACHINEOVERRIDES`, and each include prepends its
 own, so a family include prepends its override **before** it requires the
-SoC's include (`x2600:ffx2600:ad5x`).
+SoC's include (`x2600:ffx2600:ad5x`). A family with several SoCs can't
+require one: its include only prepends the family's override, and the
+machine conf requires the family's include first, then the SoC's
+(`flsun.inc`, then `rv1126.inc`: `rv1126:flsun:flsunt1`).
 
 **Same tune.** A recipe whose package arch is the tune's (or `allarch`, or
 native) has one signature for every machine that builds it. So a printer
@@ -70,6 +75,11 @@ the SoC layer, every line under its override (`meta-kiln-x2600`'s
 wpa-supplicant, sqlite3, glibc and e2fsprogs bbappends). A recipe whose
 output depends on the printer sets `PACKAGE_ARCH = "${MACHINE_ARCH}"`, in
 the layer that owns it, for every printer.
+
+A printer whose kernel needs older kernel headers than the others of its
+tune (glibc doesn't start on a kernel older than its headers) gets a tune
+name of its own: the same flags, another `TUNE_PKGARCH`, so its packages
+never mix with theirs (the FLSUN V400 on its 4.9 kernel).
 
 Installed names stay as they are in 1.x (`/usr/lib/ad5x`, `S##ad5x-*`,
 recipe and package names): renaming them is not part of this interface.
