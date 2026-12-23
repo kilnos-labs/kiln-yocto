@@ -25,7 +25,7 @@ V=$1
 OUT=$2
 T=/scratch/tmp/kiln
 TR=/scratch/tmp/kiln-ad5x-recovery
-TRN=/scratch/tmp/kiln-recovery
+TRN=/scratch/tmp/kiln-neptune4max-recovery
 MIRROR=/scratch/kiln-mirror/kiln-os.git
 HERE=$(dirname "$(realpath "$0")")
 : "${KILN_COMMIT:?}" "${GITHUB_REPO:?}"

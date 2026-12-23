@@ -22,5 +22,3 @@ do_install:append:creator5() {
 			bbfatal "klipper: creator5/print.cfg includes $inc, not installed"
 	done
 }
-# The content depends on the printer (KILN_PRINTER): one package per machine
-PACKAGE_ARCH:creator5 = "${MACHINE_ARCH}"

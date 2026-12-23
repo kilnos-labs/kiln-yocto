@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Report machine and SoC overrides used at the wrong layer level.
 
-Report-only: prints findings and exits 0 (--strict: exit 1 when there are
-findings). Reads the layer files only; no bitbake, no build, no network.
+Prints findings and exits 0; --strict, as the pull request check runs it:
+exit 1 when there are findings. Reads the layer files only; no bitbake, no build, no network.
 
   check/layer-scope.py                 every meta-* layer of this repository
   check/layer-scope.py meta-kiln ../meta-creator5/meta-creator5
@@ -206,7 +206,7 @@ def main():
         'soc-in-printer': 'SoC or family overrides in a printer layer (shared with the other printers of the SoC)',
         'soc-elsewhere': "a SoC or family override in another SoC's or family's layer",
     }
-    print('layer-scope: report only (docs/printer-interface.md, "Override names by level")')
+    print('layer-scope (docs/printer-interface.md, "Override names by level")')
     print('layers: ' + ', '.join('%s=%s' % (lname[l], level[l]) for l in layers))
     print('machines: ' + ', '.join('%s (%s)' % (m, printer_layer.get(m, 'no printer layer')) for m in sorted(machines)))
     print('SoC/family overrides: ' + (', '.join('%s (%s)' % (o, lname[l]) for o, l in sorted(socovr.items())) or 'none'))

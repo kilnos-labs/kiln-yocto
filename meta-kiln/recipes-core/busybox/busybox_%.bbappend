@@ -5,7 +5,9 @@
 # mdev) are merged after these by busybox's do_configure.
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 KILN_BUSYBOX_FRAGMENTS ??= "${KILN_SRC}/buildroot/board/common/busybox.fragment"
-do_prepare_config[file-checksums] += "${@' '.join(f + ':True' for f in d.getVar('KILN_BUSYBOX_FRAGMENTS').split()) if d.getVar('DISTRO') == 'kiln' else ''}"
+# On do_configure, the task: do_prepare_config is a shell function it calls,
+# and file-checksums on a function count for nothing
+do_configure[file-checksums] += "${@' '.join(f + ':True' for f in d.getVar('KILN_BUSYBOX_FRAGMENTS').split()) if d.getVar('DISTRO') == 'kiln' else ''}"
 do_prepare_config:append:kiln() {
 	# BusyBox's kconfig keeps the first of two lines for a symbol: drop the
 	# base config's line before appending the fragment's

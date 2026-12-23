@@ -10,13 +10,15 @@ the Kiln OS repository
 
 - `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages and the
   image classes (`kiln-image`, the boot and content checks)
-- `meta-kiln-x2600`: the Ingenic X2600 kernels and boot loader, and the
-  X2600 machines (`ad5x`, `creator5`)
-- `meta-ad5x`: the AD5X images (main and recovery) and the recipes the
-  Flashforge X2600 printers share
-- `meta-creator5`: the Creator 5 / 5 Pro images (main and recovery), its
-  boards' Klipper firmware and its USB Ethernet firmware (experimental:
-  `kas/creator5.yml`, no release files yet)
+- `meta-kiln-x2600`: the Ingenic X2600: tune, kernels, boot loader, and
+  the tune's packages set as on Buildroot
+- `meta-flashforge-x2600`: what Flashforge's X2600 printers share (start-up,
+  HelixScreen, the recovery OS)
+- `meta-ad5x`: the AD5X: machine, images (main and recovery), its own
+  start-up and boards' firmware
+- `meta-creator5`: the Creator 5 / 5 Pro: machine, images (main and
+  recovery), its boards' Klipper firmware and its USB Ethernet firmware
+  (experimental: `kas/creator5.yml`, no release files yet)
 - `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
   and eMMC image
 

@@ -4,16 +4,22 @@ header:
     - kas/common.yml
 
 # Goal 3: Kiln OS for the Neptune 4 Max: main image, recovery (multiconfig
-# recovery), boot loader, MCU firmware, eMMC image (kiln-neptune4max-emmc)
+# neptune4max-recovery), boot loader, MCU firmware, eMMC image (kiln-neptune4max-emmc)
 machine: neptune4max
 target: kiln-neptune4max-emmc
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-rk3328:
+      meta-neptune4max:
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,
   # then the overlays' 90-*/91-*, so an overlay's TMPDIR/DL_DIR wins
   20-neptune4max: |
-    BBMULTICONFIG = "recovery"
-    KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-recovery"
+    BBMULTICONFIG = "neptune4max-recovery"
+    KILN_RECOVERY_TMPDIR = "/scratch/tmp/kiln-neptune4max-recovery"
     # Rockchip's rkbin binaries in the Neptune's U-Boot (u-boot-kiln-neptune4max,
     # LICENSE "GPL-2.0-or-later & Proprietary"): accepted for this printer only
     LICENSE_FLAGS_ACCEPTED += "rockchip-rkbin"

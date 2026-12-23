@@ -20,5 +20,3 @@ do_install:append:ad5x() {
 	[ -f ${D}/usr/lib/klipper/klippy/extras/ad5x_weight.py ] ||
 		bbfatal "klipper: no ad5x_weight.py from klipper/ad5x/extras"
 }
-# The content depends on the printer (KILN_PRINTER): one package per machine
-PACKAGE_ARCH:ad5x = "${MACHINE_ARCH}"

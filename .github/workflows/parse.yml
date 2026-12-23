@@ -1,6 +1,7 @@
 # Parse-only checks on pull requests (docs/printer-interface.md, "Checks"):
 # kas dump of each printer's kas file (kas resolves the includes and checks
-# out every pinned repository) and the report-only check/layer-scope.py.
+# out every pinned repository) and check/layer-scope.py --strict, which fails
+# when an override is at the wrong layer level (the check "layer-scope").
 # No BitBake build, no secrets, GitHub's own runners; builds and releases
 # run on the maintainer's build machine only.
 name: parse
@@ -43,7 +44,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: check/layer-scope.py (report only)
+      - name: check/layer-scope.py --strict
         run: |
-          python3 check/layer-scope.py | tee layer-scope.txt
-          { echo '### layer-scope (report only)'; echo '```'; cat layer-scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rc=0; python3 check/layer-scope.py --strict > layer-scope.txt || rc=$?
+          cat layer-scope.txt
+          { echo '### layer-scope'; echo '```'; cat layer-scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

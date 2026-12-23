@@ -8,8 +8,7 @@ LICENSE = "MIT"
 inherit kiln-image
 
 # creator5_defconfig = ad5x_defconfig with board/creator5/defconfig.fragment:
-# kiln-image-ad5x's packages (meta-ad5x, the Buildroot-vs-Yocto file compare
-# there) less what only the AD5X has (BR2_PACKAGE_AD5X_SYSTEM: its eboard,
+# kiln-image-ad5x's packages (the Buildroot-vs-Yocto file compare there) less what only the AD5X has (BR2_PACKAGE_AD5X_SYSTEM: its eboard,
 # IFS and boards' firmware; BR2_PACKAGE_AD5X_KERNEL_MAINLINE: the 7.3 has
 # no Creator 5 device tree), plus BR2_PACKAGE_LINUX_FIRMWARE_RTL_815X
 # (kiln-firmware-rtl815x). Kiln's 6.6 is the Creator 5's (creator5.conf:
@@ -83,7 +82,7 @@ kiln_creator5_system() {
 	R=${IMAGE_ROOTFS}
 	echo creator5 > $R/etc/hostname
 	echo "Kiln OS" > $R/etc/issue
-	install -m 0644 ${KILN_C5_INITTAB} $R/etc/inittab
+	install -m 0644 ${KILN_FFX2600_DIR}/files/inittab $R/etc/inittab
 	ln -sf bin/busybox $R/linuxrc
 	# BR2_TARGET_LOCALTIME="Etc/UTC"
 	ln -sf ../usr/share/zoneinfo/Etc/UTC $R/etc/localtime
@@ -105,10 +104,9 @@ kiln_zoneinfo_layout() {
 	done
 	rm -f $z/tzdata.zi $z/leapseconds
 }
-# Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY;
-# the same file as meta-ad5x's), by path (image recipes don't unpack)
-KILN_C5_INITTAB := "${THISDIR}/files/inittab"
-do_rootfs[file-checksums] += "${KILN_C5_INITTAB}:True"
+# Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
+# from Buildroot's own image (image recipes don't unpack: by path)
+do_rootfs[file-checksums] += "${KILN_FFX2600_DIR}/files/inittab:True"
 # util-linux's flock came only for run-postinsts, which a read-only root
 # drops: BusyBox's flock (CONFIG_FLOCK), as Buildroot's image
 ROOTFS_RO_UNNEEDED:append = " util-linux-flock"

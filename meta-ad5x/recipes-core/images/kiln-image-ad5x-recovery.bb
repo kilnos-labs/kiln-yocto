@@ -36,9 +36,7 @@ KILN_VERSION ??= "v1.3.0-yocto-trial"
 COMPATIBLE_MACHINE = "ad5x"
 # Buildroot's skeleton inittab with the ttyS0 getty (BR2_TARGET_GENERIC_GETTY),
 # from Buildroot's own image (image recipes don't unpack: by path)
-KILN_AD5X_INITTAB := "${THISDIR}/files/inittab"
-KILN_AD5X_SKEL_USERS := "${THISDIR}/../buildroot-skeleton-users/files"
-do_rootfs[file-checksums] += "${KILN_AD5X_INITTAB}:True"
+do_rootfs[file-checksums] += "${KILN_FFX2600_DIR}/files/inittab:True"
 
 KILN_REC = "${KILN_SRC}/buildroot/board"
 do_rootfs[file-checksums] += "${KILN_REC}/common/recovery:True ${KILN_REC}/ad5x-recovery:True \
@@ -57,12 +55,12 @@ kiln_recovery_rootfs() {
 	R=${IMAGE_ROOTFS}
 	# Buildroot's skeleton users (buildroot-skeleton-users), not base-passwd's
 	# Debian list: one of base-passwd's or shadow's would show up here
-	cmp -s $R/etc/passwd ${@d.getVar('KILN_AD5X_SKEL_USERS')}/passwd ||
+	cmp -s $R/etc/passwd ${KILN_FFX2600_DIR}/recipes-core/buildroot-skeleton-users/files/passwd ||
 		bbfatal "recovery /etc/passwd is not Buildroot's (base-passwd installed?)"
 	# Buildroot's system settings and skeleton
 	echo ad5x-recovery > $R/etc/hostname
 	echo "Kiln OS recovery" > $R/etc/issue
-	install -m 0644 ${KILN_AD5X_INITTAB} $R/etc/inittab
+	install -m 0644 ${KILN_FFX2600_DIR}/files/inittab $R/etc/inittab
 	mkdir -p $R/etc/cron/crontabs $R${datadir}/udhcpc/default.script.d
 	rm -rf $R/etc/dropbear && ln -s /var/run/dropbear $R/etc/dropbear
 	[ -e $R/etc/resolv.conf ] || ln -sf ../run/resolv.conf $R/etc/resolv.conf

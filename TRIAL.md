@@ -1511,6 +1511,36 @@ builds of one source gave 7a45514d and c3054e92. The new AD5X helix-screen diffe
 rc6's 0f474157 (one-time layout change, CHANGELOG Unreleased). No image built in this
 step: the AD5X image's helix-screen hash and content ID at 461a9722 are not measured yet.
 
+## Repository split, first batch: identical output (2026-12-22)
+
+Branch split-batch1 (layers by level, no paths in signatures) against main
+38ef4b6, Kiln e2843810 (v1.3.0), TMPDIRs of their own, shared sstate and hash
+server. References: AD5X and Neptune the v1.3.0 build of 2026-12-20, Creator 5
+built from main in the same round. All four jobs rc 0, no failed task.
+
+| | result |
+|---|---|
+| Neptune 4 Max | identical: system squashfs 68,325,376 B 08a041e4, recovery bundle, boot and recovery FAT, eMMC image, kernel, MCU firmware, boot loader |
+| Creator 5 | identical: main squashfs 96,690,176 B 33a68e47, recovery 14,442,496 B 81bc7a3a, xImage 9141491c, MCU firmware |
+| AD5X | both xImages and the boot loader binaries identical; main and recovery squashfs differ by the build day only |
+
+- AD5X: Kiln's board/common/recovery/post-build.sh writes the clock's date into
+  the recovery's /etc/ad5x-release ("SOURCE_DATE_EPOCH= date"): 2026-12-20
+  against 2026-12-22. The main image carries that recovery (rootfs.squashfs,
+  rootfs.sha256) and its content ID covers it. With the old line back in the new
+  trees both are equal to v1.3.0's (names, modes, owners, times, content), and
+  Kiln's content_id.py gives v1.3.0's ID d0f9ce89f8e8e68e. The recovery's own ID
+  leaves the line out: 6d86c29020d6c1a8 in both.
+- Not in any release file: the boot loader's report.txt and u-boot-spl.map name
+  the TMPDIR (debug strings one byte longer with its name); the test tars have
+  the clock's time on the content ID files; the Creator 5's ext4 has a random
+  UUID and hash seed (same 6896 entries).
+- Package manifests: klipper, display-connector and neptune4max-mcu-firmware are
+  neptune4max packages now, flashforge-x2600-recovery an ad5x one.
+- BusyBox, klipper's c_helper.so, ustreamer, wpa_supplicant, SWUpdate, both MCU
+  firmwares: not measured apart, but built again here with the same result
+  (the Creator 5's firmware came from sstate).
+
 ## Success criteria (study section 7)
 
 | # | Criterion | Status |

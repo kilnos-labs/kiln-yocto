@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "file://kernel-ingenic66/chainload/chainload.c;beginline=1;en
 
 inherit kernel-arch deploy
 
-COMPATIBLE_MACHINE = "^(ad5x|creator5)$"
+COMPATIBLE_MACHINE = "x2600"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 INHIBIT_DEFAULT_DEPS = "1"
 DEPENDS = "virtual/cross-binutils virtual/cross-cc bc-native bison-native flex-native"

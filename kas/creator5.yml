@@ -1,14 +1,13 @@
 header:
   version: 23
   includes:
-    - kas/common.yml
+    - kas/x2600.yml
 
 # Kiln OS for the Flashforge Creator 5 / 5 Pro (experimental, as in Kiln's
 # device.toml): the system image (LZO squashfs for the 100 MiB slot B, its
 # ext4 copy), the recovery OS it carries (multiconfig creator5-recovery)
-# and the boards' Klipper firmware (deploy folder only). meta-ad5x holds
-# the X2600 printers' shared recipes the Creator 5 uses too. No release
-# files yet: Kiln makes none for this printer (board/creator5/post-image.sh)
+# and the boards' Klipper firmware (deploy folder only). No release files
+# yet: Kiln makes none for this printer (board/creator5/post-image.sh)
 machine: creator5
 target:
   - kiln-image-creator5
@@ -17,14 +16,7 @@ target:
 repos:
   kiln-yocto:
     layers:
-      meta-ad5x:
       meta-creator5:
-
-  # SWUpdate for the recovery OS (wrynose branch), as kas/ad5x.yml
-  meta-swupdate:
-    url: https://github.com/sbabic/meta-swupdate.git
-    branch: wrynose
-    commit: ec31ac37a0819446419f7d43f4468c2a40caa344
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,
