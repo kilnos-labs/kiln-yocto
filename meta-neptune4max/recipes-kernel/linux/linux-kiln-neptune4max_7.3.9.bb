@@ -26,7 +26,7 @@ KILN_KFRAGMENT_NAMES ??= "tuning wifi kernel-7.3"
 KILN_KFRAGMENTS = "${@' '.join('${KILN_BOARD}/linux/%s.config' % n for n in d.getVar('KILN_KFRAGMENT_NAMES').split())}"
 do_configure[file-checksums] += "${KILN_KCONFIG}:True ${KILN_BOARD}/linux/tuning.config:True ${KILN_BOARD}/linux/wifi.config:True ${KILN_BOARD}/linux/kernel-7.3.config:True ${KILN_BOARD}/linux/check-config.sh:True"
 do_configure[file-checksums] += "${KILN_BOARD}/dts/rockchip/n4plus-n4max-v1.1-2.0.dts:True ${KILN_BOARD}/dts/rockchip/rk3328-neptune.dtsi:True"
-DEPENDS += "linux-firmware wireless-regdb"
+DEPENDS += "kiln-firmware-ap6212 wireless-regdb"
 # gzip from the recipe's own native sysroot at every compile: do_deploy
 # brings gzip-native (pigz, kernel.bbclass) into the same sysroot, so a
 # do_compile that ran after an earlier do_deploy used pigz and a fresh one
@@ -49,7 +49,7 @@ do_configure:prepend() {
 }
 do_configure:append() {
 	# wifi.config builds the AP6212 firmware into the image: from the
-	# sysroot's linux-firmware, as Buildroot's target/lib/firmware
+	# sysroot (kiln-firmware-ap6212), as Buildroot's target/lib/firmware
 	# (copied into the source tree: a relative path keeps TMPDIR out of
 	# /boot/config)
 	rm -rf ${S}/kiln-firmware && cp -RL ${RECIPE_SYSROOT}${nonarch_base_libdir}/firmware ${S}/kiln-firmware
