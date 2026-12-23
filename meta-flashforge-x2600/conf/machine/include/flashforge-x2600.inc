@@ -1,8 +1,12 @@
 # Flashforge's X2600 printers: what their machine confs have in common.
 # Required by meta-<printer>'s conf/machine/<printer>.conf, which adds
 # KILN_PRINTER, the image types and the kernel's and U-Boot's board values.
-require conf/machine/include/x2600.inc
+#
+# The family's override goes in before the SoC's (x2600.inc prepends "x2600:"
+# in front of it): x2600:...:ffx2600:<machine>. The rightmost override wins,
+# so a :ffx2600 value beats a :x2600 one, and the printer's beats both.
 MACHINEOVERRIDES =. "ffx2600:"
+require conf/machine/include/x2600.inc
 
 # board/common/users.table (Buildroot's ids for these printers): this
 # layer's static id tables, klipper 101:103, chrony 100:101, dbus 102:102 as

@@ -58,6 +58,11 @@ that compares a value with a machine name (`d.getVar('KILN_KERNEL_BOARD') ==
 'creator5'`): the machine conf supplies the value, the SoC recipe only uses
 or checks it.
 
+The more specific name wins: SoC, then family, then printer. BitBake takes
+the rightmost override of `MACHINEOVERRIDES`, and each include prepends its
+own, so a family include prepends its override **before** it requires the
+SoC's include (`x2600:ffx2600:ad5x`).
+
 **Same tune.** A recipe whose package arch is the tune's (or `allarch`, or
 native) has one signature for every machine that builds it. So a printer
 layer doesn't bbappend such a recipe with its own values: they go once into
