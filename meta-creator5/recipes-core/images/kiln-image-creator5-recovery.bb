@@ -87,7 +87,7 @@ kiln_recovery_rootfs() {
 		bbnote "kiln: running $s"
 		env -u AD5X_SWU_SIGNED -u AD5X_SWU_PUBKEY -u AD5X_SWU_KEY \
 			HOME=$shim/home BR2_EXTERNAL_AD5X_PATH=${KILN_SRC}/buildroot BR2_CONFIG=$shim/config \
-			HOST_DIR=$shim/host TARGET_DIR=$R AD5X_VERSION=${KILN_VERSION} AD5X_VENDOR_FREE=1 \
+			HOST_DIR=$shim/host TARGET_DIR=$R AD5X_VERSION=${KILN_VERSION} KILN_DATE_EPOCH=${KILN_DATE_EPOCH} AD5X_VENDOR_FREE=1 \
 			sh -e $s $R
 	done
 }
