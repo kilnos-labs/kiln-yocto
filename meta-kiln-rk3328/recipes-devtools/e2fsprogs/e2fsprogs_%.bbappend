@@ -4,5 +4,5 @@
 # vendor-free check with the stock reference (tools/release.sh
 # --neptune4max) counts it as a Flashforge file. Its own package, which
 # nothing installs, as on the X2600 printers (meta-kiln-x2600)
-PACKAGES:prepend:neptune4max = "${PN}-e2scrub-conf "
-FILES:${PN}-e2scrub-conf:neptune4max = "${sysconfdir}/e2scrub.conf"
+PACKAGES:prepend:rk3328 = "${PN}-e2scrub-conf "
+FILES:${PN}-e2scrub-conf:rk3328 = "${sysconfdir}/e2scrub.conf"

@@ -24,6 +24,10 @@ What it looks at, in .bb, .bbappend, .bbclass, .inc and .conf files:
   - COMPATIBLE_MACHINE values
   - Python comparisons with a machine name (d.getVar('X') == 'creator5')
   - machine confs (conf/machine/<machine>.conf) outside the printer's layer
+  - a printer layer's bbappend of a recipe that isn't MACHINE_ARCH (a tune's,
+    allarch or native one, so also every upstream recipe): it would have
+    another signature for that printer. The recipe is looked up in the given
+    layers, so give a printer layer together with the layers it depends on
 """
 import argparse
 import os
@@ -37,6 +41,9 @@ LHS = re.compile(
     r'(?P<name>[A-Za-z0-9_${}@\-./+~]+(?::[A-Za-z0-9_${}\-+~]+)*)'
     r'\s*(?:\(\s*\)|\[[^\]]*\])?\s*(?:\?\?=|\?=|:=|\+=|=\+|\.=|=\.|=|\{)')
 COMPAT = re.compile(r'^\s*COMPATIBLE_MACHINE(?::[A-Za-z0-9_${}\-]+)*\s*[?:+.]*=\s*"([^"]*)"')
+# What makes a recipe the machine's own: MACHINE_ARCH, or a class that sets it
+MACHARCH = re.compile(r'^\s*PACKAGE_ARCH(?::[A-Za-z0-9_${}\-]+)*\s*[?:]*=\s*"\$\{MACHINE_ARCH\}"'
+                      r'|^\s*inherit\s(?:.*\s)?(?:kernel|image|kiln-image)(?:\s|$)')
 MOVR = re.compile(r'MACHINEOVERRIDES\s*=\.\s*"([^"]*)"')
 
 
@@ -73,6 +80,15 @@ def collection(layer):
             if m:
                 return m.group(1)
     return os.path.basename(os.path.normpath(layer))
+
+
+def machine_arch(path):
+    return any(MACHARCH.match(t) for _, t in logical_lines(path))
+
+
+def recipe_name(path):
+    """The recipe a .bb or .bbappend file is for: its name up to the '_'."""
+    return os.path.splitext(os.path.basename(path))[0].split('_')[0]
 
 
 def main():
@@ -143,9 +159,26 @@ def main():
     mach_re = '|'.join(re.escape(m) for m in sorted(machines, key=len, reverse=True)) or r'(?!x)x'
     cmp_re = re.compile(r"""(?:[=!]=\s*['"](%s)['"])|(?:['"](%s)['"]\s*[=!]=)""" % (mach_re, mach_re))
 
+    recipes = {}	# recipe name -> its .bb files in the given layers
+    for l in layers:
+        for p in layer_files(l):
+            if p.endswith('.bb'):
+                recipes.setdefault(recipe_name(p), []).append(p)
+
     for l in layers:
         lv = level[l]
         mine = own[l]
+        if lv == 'printer':
+            for p in layer_files(l):
+                if not p.endswith('.bbappend') or machine_arch(p):
+                    continue
+                bbs = recipes.get(recipe_name(p))
+                if bbs and all(machine_arch(b) for b in bbs):
+                    continue
+                n = next((n for n, t in logical_lines(p) if t.strip() and not t.lstrip().startswith('#')), 1)
+                add('shared-in-printer', p, n, '%s is %s: a bbappend in %s gives it another signature for that printer; '
+                    'the SoC layer sets it once for the tune, or a MACHINE_ARCH recipe in %s does the printer\'s part'
+                    % (recipe_name(p), 'not MACHINE_ARCH' if bbs else 'not a recipe of the given layers', lname[l], lname[l]))
         # Machine confs outside their printer layer
         md = os.path.join(l, 'conf', 'machine')
         if lv != 'printer' and os.path.isdir(md):
@@ -204,6 +237,7 @@ def main():
         'other-printer': "another printer's machine name in a printer layer",
         'soc-in-core': 'SoC or family overrides in core',
         'soc-in-printer': 'SoC or family overrides in a printer layer (shared with the other printers of the SoC)',
+        'shared-in-printer': "a printer layer's bbappend of a recipe other machines share",
         'soc-elsewhere': "a SoC or family override in another SoC's or family's layer",
     }
     print('layer-scope (docs/printer-interface.md, "Override names by level")')

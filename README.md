@@ -8,12 +8,12 @@ the Kiln OS repository
 
 ## Layers
 
-- `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages and the
+- `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages (HelixScreen too) and the
   image classes (`kiln-image`, the boot and content checks)
 - `meta-kiln-x2600`: the Ingenic X2600: tune, kernels, boot loader, and
   the tune's packages set as on Buildroot
 - `meta-flashforge-x2600`: what Flashforge's X2600 printers share (start-up,
-  HelixScreen, the recovery OS)
+  the recovery OS)
 - `meta-ad5x`: the AD5X: machine, images (main and recovery), its own
   start-up and boards' firmware
 - `meta-creator5`: the Creator 5 / 5 Pro: machine, images (main and
