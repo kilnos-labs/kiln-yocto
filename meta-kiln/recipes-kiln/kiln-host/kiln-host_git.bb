@@ -20,8 +20,8 @@ LICENSE:kiln-agent = "GPL-3.0-only & (MIT | Apache-2.0) & MIT & Apache-2.0-with-
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
                     file://THIRD-PARTY.md;md5=f5c27c55250e82c17dca92d256a5952e"
 
-# buildroot/package/kiln-host/kiln-host.mk and kiln-agent.mk (Kiln v1.3.1-rc6):
-# the same commit for both, the export of Kiln OS's bleeding-edge 88567208.
+# buildroot/package/kiln-host/kiln-host.mk and kiln-agent.mk (Kiln v1.3.1-rc8):
+# the same commit for both, the export of Kiln OS's bleeding-edge af70bc84.
 # To update: the new commit here (both programs), then
 # `bitbake -c update_crates kiln-host` for kiln-host-crates.inc.
 PV = "0.1.0+git"
@@ -31,11 +31,11 @@ PV = "0.1.0+git"
 # package of this recipe, kiln-agent included. PE 1 puts every version
 # from 9631bcf8 on above those built before it (as PE:pn-openssl in
 # kiln.conf), PE 2 those from 065527cd on, PE 3 those from d254710c on, PE 4
-# those from 36aa69cb on; a
-# later lower hash needs PE raised again
-PE = "4"
+# those from 36aa69cb on, PE 5 those from 43783024 on; a later lower
+# hash needs PE raised again
+PE = "5"
 SRC_URI = "git://github.com/kilnos-labs/kiln-host.git;protocol=https;branch=main"
-SRCREV = "a6de3ae5364190f541dc9486011117ed32746c8e"
+SRCREV = "437830248eb7365d0d3336e2d5bfb09f9f06d70b"
 
 require ${BPN}-crates.inc
 
