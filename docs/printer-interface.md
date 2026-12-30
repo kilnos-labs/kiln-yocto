@@ -21,6 +21,7 @@ next, each layer moving with its history.
 | `meta-ad5x` | the Flashforge AD5X: the reference printer that core changes are checked against | djvalic |
 | `meta-neptune4max` | the Elegoo Neptune 4 Max (with display-connector and the ZNP-K1 board files until a second Neptune model) | djvalic |
 | `meta-creator5` | the Flashforge Creator 5 / 5 Pro | jolting |
+| `meta-ad5m` | the Flashforge Adventurer 5M, with `meta-kiln-r528` (SoC) | DIEHARDave |
 | FLSUN (T1, S1, V400) | later; the shape is the FLSUN maintainers' call | DIEHARDave |
 
 Every printer repository is GPL like kiln-os, carries no vendor files, and
@@ -39,9 +40,9 @@ Dependencies point down only.
 | Level | Layers | Depends on |
 |---|---|---|
 | core | `meta-kiln` | oe-core, meta-openembedded |
-| SoC | `meta-kiln-x2600`, `meta-kiln-rk3328` | core |
+| SoC | `meta-kiln-x2600`, `meta-kiln-rk3328`, `meta-kiln-r528` | core |
 | family | `meta-flashforge-x2600` | core and its SoC layer, when all its printers share one SoC; core only, when they don't (`meta-flsun`: RV1126 and A133) |
-| printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max` | core, its SoC layer, its family layer if any |
+| printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max`, `meta-ad5m` | core, its SoC layer, its family layer if any |
 
 A printer repository never depends on another printer's. A file two
 printers need moves down a level (family, SoC or core).
@@ -51,9 +52,9 @@ printers need moves down a level (family, SoC or core).
 | Level | May use | Must not use |
 |---|---|---|
 | core | none | machine, SoC or family overrides; `COMPATIBLE_MACHINE`; comparisons with a machine name |
-| SoC | its own SoC override (`:x2600`, `:rk3328`, set by `MACHINEOVERRIDES` in its machine include) | machine names |
+| SoC | its own SoC override (`:x2600`, `:rk3328`, `:r528`, set by `MACHINEOVERRIDES` in its machine include) | machine names |
 | family | its family override (`:ffx2600`, set by `conf/machine/include/flashforge-x2600.inc`) and its SoC's | machine names |
-| printer | its own machine (`:ad5x`, `:creator5`, `:neptune4max`) | another printer's machine; SoC or family overrides (a value every printer of the SoC needs goes once into the SoC or family layer) |
+| printer | its own machine (`:ad5x`, `:creator5`, `:neptune4max`, `:ad5m`) | another printer's machine; SoC or family overrides (a value every printer of the SoC needs goes once into the SoC or family layer) |
 
 The same holds for `COMPATIBLE_MACHINE` values and for Python or shell code
 that compares a value with a machine name (`d.getVar('KILN_KERNEL_BOARD') ==
