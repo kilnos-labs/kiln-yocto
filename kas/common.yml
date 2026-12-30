@@ -12,12 +12,12 @@ repos:
   # repository (scripts/tower-build.sh, KILN_TOWER_KAS)
   kiln-os:
     url: "https://github.com/kilnos-labs/kiln-os.git"
-    # Kiln OS v1.3.1-rc3 (the public tag; the export of master 5f36569e,
-    # which kas/release-v1.3.1-rc3.yml pins); a release's kas file
-    # (kas/release-*.yml) pins its own. The recipes' versions (Moonraker,
-    # kiln-host) belong to this commit's patches: they move together
+    # Kiln OS v1.3.1-rc9 and the Snapmaker U1 (kiln-os #147 to #149), on the
+    # public development branch; a release's kas file (kas/release-*.yml)
+    # pins its own. The recipes' versions (Moonraker, kiln-host) belong to
+    # this commit's patches: they move together
     branch: development
-    commit: 0aee3fe244a8bbd77a8a9ca2cc81d8343b50717c
+    commit: 2bd2e528f684563dfca2151d20b59035c43bb285
     layers:
       .: disabled
 
