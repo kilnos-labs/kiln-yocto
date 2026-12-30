@@ -2,7 +2,7 @@
 # A Kiln OS release, staged from the Yocto build the way Kiln's builder
 # stages one (tools/autobuild.sh stage_release): Kiln's own
 # tools/release.sh VERSION --public --no-build --neptune4max --dry-run
-# [--pre], unchanged, in a clean checkout of the pinned Kiln commit, on
+# [--pre], with --printer ID for each printer of scripts/printers.sh, unchanged, in a clean checkout of the pinned Kiln commit, on
 # a Buildroot-shaped folder of links to the Yocto images; then the
 # licences file and the source archives (scripts/legal-info.py, from OE's
 # archiver: kas/legal-info.yml) and manifest.txt. Nothing is tagged,
@@ -10,7 +10,8 @@
 # Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rcN.yml -c ...) after
 #   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
 #   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
-# both with kas/legal-info.yml and the release's kas file, and
+#   bitbake its image                       (kas/ID.yml, scripts/printers.sh)
+# all with kas/legal-info.yml and the release's kas file, and
 #   bitbake build-sysroots -c build_native_sysroot
 #   rc-release.sh VERSION OUTDIR
 # Env: KILN_COMMIT (40 hex, the pinned commit), GITHUB_REPO (manifest
@@ -43,6 +44,12 @@ RECD=$TR/deploy/images/ad5x/ad5x-recovery
 N4M_OUT=$T/deploy/images/neptune4max/neptune4max-out
 [ -f "$MAIN" ] && [ -f "$RECD/rootfs.squashfs" ] || die "no AD5X images (build kiln-image-ad5x first)"
 [ -f "$N4M_OUT/neptune4max-system.squashfs" ] || die "no $N4M_OUT (build kiln-neptune4max-emmc first)"
+. "$HERE/printers.sh"
+for p in $(printer_ids); do
+	printer "$p"
+	[ -f "/scratch/tmp/$P_IMAGE" ] && { [ -z "$P_RIMAGE" ] || [ -f "/scratch/tmp/$P_RIMAGE" ]; } ||
+		die "no $p images (build $P_RECIPE first)"
+done
 
 W=$(mktemp -d "${TMPDIR:-/tmp}/rc-release.XXXXXX")
 trap 'rm -rf "$W"' EXIT
@@ -76,6 +83,17 @@ WRAP
 chmod 0755 "$R/buildroot/output/host/bin/unsquashfs"
 ln -s "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
+POPT=() PLEGAL=()
+for p in $(printer_ids); do
+	printer "$p"
+	mkdir -p "$R/buildroot/output-$p/images"
+	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/rootfs.squashfs"
+	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE")
+	[ -n "$P_RIMAGE" ] || continue
+	mkdir -p "$R/buildroot/output-$p-recovery/images"
+	ln -s "/scratch/tmp/$P_RIMAGE" "$R/buildroot/output-$p-recovery/images/rootfs.squashfs"
+	PLEGAL+=("$p-recovery=/scratch/tmp/${P_RIMAGE%%/*}:$p:$P_RRECIPE")
+done
 # The stock firmware check_vendor_free.sh compares file hashes with, as on
 # Kiln's builder (firmware/, git-ignored there): STOCK holds
 # ff-repo/stock5x and stock-3.1.0/unpacked
@@ -124,7 +142,7 @@ export KILN_RELEASE_OLD_NAMES=$OLD_NAMES
 PRE=()
 [ "$(cd "$R" && python3 tools/release_version.py pre "$V")" = true ] && PRE=(--pre)
 (cd "$R" && git -c safe.directory='*' status --porcelain --untracked-files=no | head -3)
-(cd "$R" && tools/release.sh "$V" --public --no-build --neptune4max --dry-run "${PRE[@]}") \
+(cd "$R" && tools/release.sh "$V" --public --no-build --neptune4max --dry-run "${PRE[@]}" "${POPT[@]}") \
 	> "$LOGS/release.log" 2>&1 || { tail -20 "$LOGS/release.log"; die "release.sh failed (log $LOGS/release.log)"; }
 tail -12 "$LOGS/release.log"
 DIST=$R/dist/$V
@@ -157,6 +175,7 @@ fi
 	main="$T:ad5x:kiln-image-ad5x" \
 	recovery="$TR:ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
 	neptune4max="$T:neptune4max:kiln-image-neptune4max" \
+	"${PLEGAL[@]}" \
 	> "$LOGS/sources.log" 2>&1 || { tail -40 "$LOGS/sources.log"; die "legal-info.py failed (log $LOGS/sources.log)"; }
 cp "$W/legal/legal-check.txt" "$LOGS/"
 mv "$W/legal/$NAME-licenses.tar.gz" "$DIST/"
@@ -179,6 +198,8 @@ mv "$W/legal/sources" "$DIST/sources"
 	echo "ad5x_prefix=$PRE_AD"
 	echo "neptune4max_prefix=$PRE_N4"
 	echo "old_names=$([ -f "$DIST/$NAME-update.zip" ] && echo yes || echo no)"
+	# The other printers' files, a line each: device=ID FILE...
+	[ ! -f "$DIST/devices/manifest" ] || cat "$DIST/devices/manifest"
 	echo "logs=${MANIFEST_LOGS:-$LOGS}"
 } > "$DIST/manifest.txt"
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"

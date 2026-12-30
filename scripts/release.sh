@@ -6,7 +6,8 @@
 #   gate      every source-only Kiln test (scripts/kiln-tests.sh gate); the
 #             build starts once all but the four longest have passed, and
 #             those go on beside it
-#   ad5x, neptune4max   the two image builds
+#   ad5x, neptune4max, then each printer of scripts/printers.sh (creator5)
+#             the image builds
 #   images    at the same time: the tests on the images in kiln-testbuild,
 #             and in the kas container the Neptune's QEMU and vendor-free
 #             tests, then the stage (--repro: then a second build, compared)
@@ -14,7 +15,7 @@
 #   install   the stage into the publishing builder's folder and
 #             $INSTALL_CHECK VERSION (installs on the owner's printers)
 # --trial: ends after check; the stage is staged/trial-VERSION.
-# --from STEP: ad5x, neptune4max, images, check or install, in the last round
+# --from STEP: ad5x, neptune4max, creator5, images, check or install, in the last round
 # of this version and commit; what ran before must have passed.
 # kas/release-VERSION.yml must name VERSION and COMMIT; without one it is
 # written here. COMMIT comes from KILN_TREE (KILN_REF, default master).
@@ -33,7 +34,8 @@ while [ $# -gt 0 ]; do
 	shift
 done
 export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
-ALL="gate ad5x neptune4max images check install"
+. scripts/printers.sh
+ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
 [[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
@@ -62,7 +64,7 @@ header:
   includes:
     - kas/legal-info.yml
 
-# Kiln OS $V (AD5X and the Elegoo Neptune 4 Max), written by
+# Kiln OS $V (AD5X, Elegoo Neptune 4 Max; $(printer_ids)), written by
 # scripts/release.sh: the version every image and update file names, the
 # archiver for the licences and sources, and the Kiln commit in place of
 # kas/common.yml's.
@@ -137,6 +139,9 @@ if runs gate; then
 fi
 if runs ad5x; then job ad5x "kas/ad5x.yml:$KAS" || stop "AD5X build ($OUT/ad5x.log)"; gate_ok; fi
 if runs neptune4max; then job neptune4max "kas/neptune4max.yml:$KAS" || stop "Neptune build ($OUT/neptune4max.log)"; gate_ok; fi
+for p in $(printer_ids); do
+	if runs "$p"; then job "$p" "kas/$p.yml:$KAS" || stop "$p build ($OUT/$p.log)"; gate_ok; fi
+done
 if runs images; then
 	s=$(date +%s)
 	ssh unraid "bash -s -- images $ROUND" < scripts/round-setup.sh || stop "round setup"
@@ -153,7 +158,7 @@ fi
 wait_tests gate || stop "gate"
 [ -z "${GATE_START:-}" ] || took gate-all-seen "$GATE_START"
 wait_tests images || stop "images"
-ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < scripts/staged-check.sh || stop "staged-check"
+ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < <(cat scripts/printers.sh scripts/staged-check.sh) || stop "staged-check"
 ssh unraid "bash -s -- clean $ROUND" < scripts/round-setup.sh
 if [ -n "$TRIAL" ]; then took total "$START"; say "TRIAL PASS: $STAGE is not for release"; exit 0; fi
 if runs install; then

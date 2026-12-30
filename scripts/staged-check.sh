@@ -1,7 +1,8 @@
 #!/bin/bash
-# The staged files carry exactly the images that were built and tested; runs
+# The staged files carry exactly the images that were built and tested (the
+# printers of printers.sh: built, no test starts them); runs
 # on the build machine:
-#   staged-check.sh VERSION DIR ROUND
+#   cat printers.sh staged-check.sh | bash -s -- VERSION DIR ROUND
 set -u
 V=$1 D=$2 T=/mnt/scratch/kiln-testbuild/yocto-tests/$3
 A=$D/kiln-os-$V-flashforge-ad5x E=$D/kiln-os-$V-elegoo-neptune4max O=$D/kiln-os-$V
@@ -19,6 +20,30 @@ same "update.zip: the built main image" "$(unzip -p "$A-update.zip" rootfs.squas
 same "install.zip: the built recovery" "$(unzip -p "$A-install.zip" ad5x-install/recovery.squashfs | h)" "$rq"
 same "install.zip: update.zip in it" "$(unzip -p "$A-install.zip" "ad5x-install/ad5x-main-$V.zip" | h)" "$(h < "$A-update.zip")"
 same "Neptune update: the built image" "$(h < "$E-update.squashfs")" "$nq"
+member() { cpio -i --quiet --to-stdout "$2" < "$1" 2>/dev/null; }	# SWU FILE
+is_for() {	# SWU ID
+	if member "$1" sw-description | grep -qF "kiln_device = \"$2\";"; then echo "  ok   ${1##*/} is for $2"
+	else echo "  FAIL ${1##*/} isn't for $2"; fail=1; fi
+}
+is_for "$A-update.swu" ad5x
+# The printers of printers.sh: the files of their manifest line and no other
+# (so no old name either), the built image in each
+for p in $(printer_ids); do
+	printer "$p"
+	q=$(h < "$Y/$P_IMAGE")
+	files=$(sed -n "s/^device=$p //p" "$D/manifest.txt")
+	have=$(cd "$D" && printf '%s ' kiln-os-*"$p"*)
+	if [ -n "$files" ] && [ "$(printf '%s\n' $files | sort)" = "$(printf '%s\n' $have | sort)" ]; then echo "  ok   $p: $files"
+	else echo "  FAIL $p: staged $have, manifest $files"; fail=1; fi
+	for f in $files; do
+		case $f in
+		*-update.swu) same "$f: the built image" "$(member "$D/$f" rootfs.squashfs | h)" "$q"; is_for "$D/$f" "$p" ;;
+		*-update.squashfs) same "$f: the built image" "$(h < "$D/$f")" "$q" ;;
+		*-install.zip) same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
+		*) echo "  FAIL $f: no check for it here"; fail=1 ;;
+		esac
+	done
+done
 # The old names: in a stable release, not in a release candidate
 case $V in
 *-rc*)

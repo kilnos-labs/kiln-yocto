@@ -1,7 +1,8 @@
 #!/bin/bash
 # One job of a release build, inside the kas container (scripts/release.sh
 # starts it through scripts/tower-build.sh):
-#   release-job.sh ad5x|neptune4max|neptune4max-test|stage|repro VERSION COMMIT STAGEDIR
+#   release-job.sh ad5x|neptune4max|neptune4max-test|stage|repro|ID VERSION COMMIT STAGEDIR
+# ID: a printer of scripts/printers.sh.
 # Everything it prints goes to /scratch/work/release-VERSION/JOB.log too.
 # Exit 0 only when the job and all its checks passed.
 set -uo pipefail
@@ -15,6 +16,7 @@ exec > >(tee "$W/$JOB.log") 2>&1
 SQ=$T/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo
 RQ=$TR/deploy/images/ad5x/ad5x-recovery/rootfs.squashfs
 NQ=$T/deploy/images/neptune4max/neptune4max-out/neptune4max-system.squashfs
+. "$HERE/printers.sh"
 fail=0
 ok() { echo "  ok   $*"; }
 bad() { echo "  FAIL $*"; fail=1; }
@@ -88,7 +90,8 @@ WRAP
 stage)
 	bitbake build-sysroots -c build_native_sysroot > "$W/$JOB-sysroots.log" 2>&1 || bad "build-sysroots"
 	{ echo "== AD5X (kas/ad5x.yml:kas/release-$V.yml)"; cat "$W/ad5x-build-config.txt"
-	  echo "== Neptune 4 Max (kas/neptune4max.yml:kas/release-$V.yml)"; cat "$W/neptune4max-build-config.txt"; } > "$W/build-config.txt" || bad "build configurations"
+	  echo "== Neptune 4 Max (kas/neptune4max.yml:kas/release-$V.yml)"; cat "$W/neptune4max-build-config.txt"
+	  for p in $(printer_ids); do echo "== $p (kas/$p.yml:kas/release-$V.yml)"; cat "$W/$p-build-config.txt" || exit 1; done; } > "$W/build-config.txt" || bad "build configurations"
 	mkdir -p /scratch/staged
 	KILN_COMMIT=$COMMIT GITHUB_REPO=kilnos-labs/kiln-os BRANCH=master RUN=yocto-$V-$(date +%Y%m%d) \
 		LOGS=$STAGE.logs MANIFEST_LOGS=/mnt/scratch/kiln-yocto/${STAGE#/scratch/}.logs \
@@ -104,7 +107,22 @@ repro)	# with kas/repro.yml: empty TMPDIRs at another path
 		q=${p/#kiln-ad5x-recovery/repro-recovery}; q=${q/#kiln\//repro/}
 		cmp -s "/scratch/tmp/$p" "/scratch/tmp/$q" && ok "identical: ${p##*/}" || bad "differs: ${p##*/}"
 	done ;;
-*)	echo "release-job: no job $JOB" >&2; exit 2 ;;
+*)	# a printer of scripts/printers.sh; its image's recipe builds the recovery OS it carries
+	printer "$JOB" || { echo "release-job: no job $JOB" >&2; exit 2; }
+	Q=/scratch/tmp/$P_IMAGE
+	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
+	build "$JOB-bitbake.log" "$P_RECIPE" || exit 1
+	image "$JOB" "$Q"
+	grep -q "\"id\": *\"$JOB\"" "$X/i/etc/kiln/device.json" && ok "$JOB: device.json is $JOB's" || bad "$JOB: another printer's device.json"
+	max=$(git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/board/$JOB/device.toml" 2>/dev/null |
+		sed -n 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p')
+	left=$((${max:-0} * 1048576 - $(stat -L -c %s "$Q")))
+	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot (${max:-no rootfs_max} MiB)"
+	if [ -n "$P_RIMAGE" ]; then
+		cmp -s "$X/i/usr/share/ad5x/recovery/rootfs.squashfs" "/scratch/tmp/$P_RIMAGE" && ok "$JOB carries the built recovery" ||
+			bad "$JOB doesn't carry the built recovery"
+		rm -rf "$X/i"; image recovery "/scratch/tmp/$P_RIMAGE"
+	fi ;;
 esac
 echo "$JOB: $([ $fail = 0 ] && echo PASS || echo FAIL)"
 exit $fail

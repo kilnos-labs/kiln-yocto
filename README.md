@@ -18,7 +18,7 @@ the Kiln OS repository
   start-up and boards' firmware
 - `meta-creator5`: the Creator 5 / 5 Pro: machine, images (main and
   recovery), its boards' Klipper firmware and its USB Ethernet firmware
-  (experimental: `kas/creator5.yml`, no release files yet)
+  (experimental: `kas/creator5.yml`)
 - `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
   and eMMC image
 
@@ -43,7 +43,7 @@ and your own hash server or no `BB_HASHSERVE`. The release kas files
 (`kas/release-rc6.yml`) and `kas/master-check.yml` pin the build
 machine's own Kiln commits; the public tree of a release is its tag in
 the Kiln OS repository (`v1.3.0-rc6`). `scripts/rc-release.sh` makes
-a release's files from the two builds with Kiln's own `tools/release.sh`
+a release's files from these builds with Kiln's own `tools/release.sh`
 (see its header); `scripts/legal-info.py` makes the licences file and the
 source archives from OE's archiver (`kas/legal-info.yml`).
 
