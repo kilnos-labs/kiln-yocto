@@ -19,9 +19,17 @@ same "update.zip: the built main image" "$(unzip -p "$A-update.zip" rootfs.squas
 same "install.zip: the built recovery" "$(unzip -p "$A-install.zip" ad5x-install/recovery.squashfs | h)" "$rq"
 same "install.zip: update.zip in it" "$(unzip -p "$A-install.zip" "ad5x-install/ad5x-main-$V.zip" | h)" "$(h < "$A-update.zip")"
 same "Neptune update: the built image" "$(h < "$E-update.squashfs")" "$nq"
-same "old Neptune name" "$(h < "$O-neptune4max-update.squashfs")" "$nq"
-same "old update.zip name" "$(h < "$O-update.zip")" "$(h < "$A-update.zip")"
-same "old update.swu name" "$(h < "$O-update.swu")" "$(h < "$A-update.swu")"
+# The old names: in a stable release, not in a release candidate
+case $V in
+*-rc*)
+	for f in neptune4max-update.squashfs update.zip update.swu; do
+		if [ -e "$O-$f" ]; then echo "  FAIL old name $f in a release candidate"; fail=1; else echo "  ok   no old name $f"; fi
+	done ;;
+*)
+	same "old Neptune name" "$(h < "$O-neptune4max-update.squashfs")" "$nq"
+	same "old update.zip name" "$(h < "$O-update.zip")" "$(h < "$A-update.zip")"
+	same "old update.swu name" "$(h < "$O-update.swu")" "$(h < "$A-update.swu")" ;;
+esac
 same "tested main image" "$(h < "$T/t/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo")" "$sq"
 same "tested recovery" "$(h < "$T/tr/deploy/images/ad5x/ad5x-recovery/rootfs.squashfs")" "$rq"
 same "tested Neptune image" "$(h < "$T/n4m/neptune4max-system.squashfs")" "$nq"

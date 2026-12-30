@@ -9,8 +9,8 @@
 #   kiln-os-VERSION-flashforge-ad5x-rescue.zip   the eMMC rescue kit (make_rescue_kit.sh)
 #   kiln-os-VERSION-update.swu, kiln-os-VERSION-update.zip
 #                                 the update files under their old names too,
-#                                 the same bytes (release.sh OLD_NAMES=yes;
-#                                 OLD_NAMES=no here leaves them out)
+#                                 the same bytes (a stable release only;
+#                                 OLD_NAMES=yes or no here overrides)
 # A Kiln tree from before the new names (no asset_prefix) gets the old
 # names only, as its release.sh made them.
 # Unsigned, vendor-free (check_vendor_free.sh on both images and the kit).
@@ -87,7 +87,8 @@ export PATH=$W/bin:$PATH
 VERSION=${VERSION:-$(unsquashfs -cat "$MAIN" etc/kiln-version | sed -n 's/^VERSION=//p')}
 [ -n "$VERSION" ] || die "no VERSION in the image's /etc/kiln-version"
 NAME=kiln-os-$VERSION
-OLD_NAMES=${OLD_NAMES:-yes}
+# The old names: a stable release only (docs/releasing.md "File names")
+case $VERSION in *-rc*) OLD_NAMES=${OLD_NAMES:-no} ;; *) OLD_NAMES=${OLD_NAMES:-yes} ;; esac
 case $OLD_NAMES in yes|no) ;; *) die "OLD_NAMES: yes or no (got $OLD_NAMES)" ;; esac
 # The files' maker and model (release.sh's prefix()); none in a Kiln tree
 # from before the new names: the old names, no copies

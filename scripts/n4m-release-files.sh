@@ -7,8 +7,8 @@
 # device.toml [release] asset_prefix, elegoo-neptune4max):
 #   kiln-os-VERSION-elegoo-neptune4max-update.squashfs   (always)
 #   kiln-os-VERSION-neptune4max-update.squashfs          the same bytes under
-#                                     the old name (release.sh OLD_NAMES=yes;
-#                                     OLD_NAMES=no leaves it out)
+#                                     the old name (a stable release only;
+#                                     OLD_NAMES=yes or no overrides)
 #   kiln-os-VERSION-elegoo-neptune4max-install.img.xz    (INSTALL=1)
 #   kiln-os-VERSION-elegoo-neptune4max-install-kit.zip   (INSTALL=1; its
 #                                     folder named by make_neptune4max_kit.sh)
@@ -30,7 +30,8 @@ N4M_SQ=$OUT/neptune4max-system.squashfs
 VERSION=$(sed -n 's/^VERSION=//p' "$OUT/kiln-version")
 [ -n "$VERSION" ] || die "$OUT/kiln-version has no VERSION"
 NAME=kiln-os-$VERSION
-OLD_NAMES=${OLD_NAMES:-yes}
+# The old names: a stable release only (docs/releasing.md "File names")
+case $VERSION in *-rc*) OLD_NAMES=${OLD_NAMES:-no} ;; *) OLD_NAMES=${OLD_NAMES:-yes} ;; esac
 case $OLD_NAMES in yes|no) ;; *) die "OLD_NAMES: yes or no (got $OLD_NAMES)" ;; esac
 N4=$NAME-neptune4max
 if grep -q '^asset_prefix' "$KILN/buildroot/board/neptune4max/device.toml" 2>/dev/null; then
