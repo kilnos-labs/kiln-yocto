@@ -10,6 +10,7 @@
 #               path; - - for a printer whose recovery isn't in its update
 PRINTERS="
 creator5 kiln-image-creator5 kiln/deploy/images/creator5/kiln-image-creator5-creator5.rootfs.squashfs-lzo kiln-image-creator5-recovery kiln-creator5-recovery/deploy/images/creator5/creator5-recovery/rootfs.squashfs
+snapmakeru1 kiln-image-snapmakeru1 kiln/deploy/images/snapmakeru1/kiln-image-snapmakeru1-snapmakeru1.rootfs.squashfs-zst - -
 "
 printer_ids() { echo "$PRINTERS" | awk 'NF { printf "%s ", $1 }'; }
 # printer ID: its line in P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE (the last two
