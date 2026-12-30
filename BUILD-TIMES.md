@@ -41,7 +41,7 @@ kiln-builder run 20261214-145921 (master cd1fcffe), minutes from its start at 14
 | Neptune 4 Max recovery, system, U-Boot, image (build-master-neptune4max*.log, 17:08:18) | 129.0 |
 | whole run with tests (summary.txt, 17:21:05) | 141.7 |
 
-## Every build job (283)
+## Every build job (297)
 
 Tasks: run / attempted (from sstate), summed over the job's bitbake runs; recorded since 2026-12-16.
 
@@ -330,3 +330,17 @@ Tasks: run / attempted (from sstate), summed over the job's bitbake runs; record
 | 2026-12-29 16:36 | neptune4max | release-v1.3.1-rc8 | shell | 0 | 108 s (1:48) | 51/9354 (293) | none | - |
 | 2026-12-29 16:47 | neptune4max | release-v1.3.1-rc8 | shell | 0 | 692 s (11:32) | 5/1176 (0) | kiln-testbuild:1>none | - |
 | 2026-12-29 16:49 | neptune4max | release-v1.3.1-rc8 | shell | 0 | 74 s (1:14) | 1/1 (0) | none | - |
+| 2026-12-29 20:30 | ad5x | release-v1.3.1-rc9 | shell | 0 | 946 s (15:46) | 88/8406 (184) | kiln-testbuild:11>kiln-testbuild:2 | - |
+| 2026-12-29 20:49 | ad5x | release-v1.3.1-rc9 | shell | 0 | 298 s (4:58) | 46/8406 (182) | kiln-testbuild:12>kiln-testbuild:6 | - |
+| 2026-12-29 20:54 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 271 s (4:31) | 84/9354 (296) | kiln-testbuild:6>kiln-testbuild:2 | - |
+| 2026-12-29 21:06 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 702 s (11:42) | 5/1176 (0) | kiln-testbuild:3>none | - |
+| 2026-12-29 21:07 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 80 s (1:20) | 1/1 (0) | none | - |
+| 2026-12-29 21:34 | ad5x | release-v1.3.1-rc9 | shell | 0 | 901 s (15:01) | 67/8406 (184) | kiln-testbuild:11>kiln-testbuild:2 | - |
+| 2026-12-29 21:38 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 262 s (4:22) | 80/9354 (295) | kiln-testbuild:2 | - |
+| 2026-12-29 21:50 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 706 s (11:46) | 5/1176 (0) | kiln-testbuild:3>none | - |
+| 2026-12-29 21:51 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 77 s (1:17) | 1/1 (0) | none | - |
+| 2026-12-29 22:08 | creator5 | trial-creator5:release-v1.3.1-rc9 | shell | 0 | 996 s (16:36) | 321/8123 (1129) | none | - |
+| 2026-12-30 11:41 | ad5x | release-v1.3.1-rc9 | shell | 0 | 952 s (15:52) | 88/8406 (189) | kiln-testbuild:9>kiln-testbuild:2 | - |
+| 2026-12-30 11:46 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 263 s (4:23) | 80/9354 (295) | kiln-testbuild:2>none | - |
+| 2026-12-30 11:57 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 699 s (11:39) | 5/1176 (0) | kiln-testbuild:1>none | - |
+| 2026-12-30 11:59 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 77 s (1:17) | 1/1 (0) | none | - |

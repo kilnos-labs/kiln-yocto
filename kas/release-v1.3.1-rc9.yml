@@ -1,0 +1,17 @@
+header:
+  version: 23
+  includes:
+    - kas/legal-info.yml
+
+# Kiln OS v1.3.1-rc9 (AD5X and the Elegoo Neptune 4 Max), written by
+# scripts/release.sh: the version every image and update file names, the
+# archiver for the licences and sources, and the Kiln commit in place of
+# kas/common.yml's.
+repos:
+  kiln-os:
+    branch: c5-next
+    commit: 796080f0b2da63fcabbbaf6f8835a50111392199
+
+local_conf_header:
+  release: |
+    KILN_VERSION = "v1.3.1-rc9"
