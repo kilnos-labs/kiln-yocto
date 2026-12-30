@@ -19,7 +19,7 @@
 # Configuration" blocks, yocto-build.txt in the licences file),
 # MANIFEST_LOGS (logs= as the publish host sees it, default LOGS), STOCK
 # (stock firmware for the vendor-free check, below), SOURCES_KILN_YOCTO
-# (1: this repository's archive in sources/ too).
+# (1: this repository's archive in sources/ too), OLD_NAMES (below).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -116,7 +116,11 @@ for t in zip unzip cpio openssl sha256sum tar xz zstd; do
 done
 export PATH=$W/bin:$PATH
 
-# Kiln's release step, unchanged (stage_release's call)
+# Kiln's release step, unchanged (stage_release's call). The old file names
+# in a stable release only, as staged-check.sh wants it (release.sh alone
+# makes them always); OLD_NAMES=yes or no overrides
+case $V in *-rc*) OLD_NAMES=${OLD_NAMES:-no} ;; *) OLD_NAMES=${OLD_NAMES:-yes} ;; esac
+export KILN_RELEASE_OLD_NAMES=$OLD_NAMES
 PRE=()
 [ "$(cd "$R" && python3 tools/release_version.py pre "$V")" = true ] && PRE=(--pre)
 (cd "$R" && git -c safe.directory='*' status --porcelain --untracked-files=no | head -3)
