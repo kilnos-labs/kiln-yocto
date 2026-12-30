@@ -18,6 +18,10 @@ BB_GIT_SHALLOW_DEPTH = "1"
 COMPATIBLE_MACHINE = "flsunt1"
 inherit module
 
+do_configure:append() {
+	# its own -j$(nproc) on top of the build's
+	sed -i '/^MAKEFLAGS *+=-j/d' ${S}/Makefile
+}
 # aic8800-sdio.mk's build line, against the board's kernel
 do_compile() {
 	unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
