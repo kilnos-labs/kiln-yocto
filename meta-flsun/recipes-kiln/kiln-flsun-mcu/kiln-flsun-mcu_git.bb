@@ -1,7 +1,6 @@
 SUMMARY = "Klipper firmware for FLSUN's main board and the tool that flashes it (package/kiln-flsun-mcu)"
 DESCRIPTION = "The STM32F103 main board's and the V400 accelerometer board's Klipper, from \
-the same source as the host's, the regular T1's start shim and RAM flasher (checked against \
-the sha256 the tool carries), Klipper's spi_flash with its FatFs library, and kiln-flsun-mcu."
+the same source as the host's, Klipper's spi_flash with its FatFs library, and kiln-flsun-mcu."
 LICENSE = "GPL-3.0-or-later"
 LIC_FILES_CHKSUM = "file://COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
 # KLIPPER_COMMIT, KLIPPER_DESCRIBE: meta-kiln conf/distro/include/kiln-pins.inc
@@ -62,19 +61,6 @@ do_compile() {
 	cp ${B}/out-mainboard/klipper.bin ${B}/out-mainboard/klipper.dict $m/firmware/
 	cp ${B}/out-mainboard/config $m/firmware/klipper.config
 	(cd $m/firmware && sha256sum klipper.bin klipper.dict > SHA256SUMS)
-	# KILN_FLSUN_MCU_BUILD_NOBL
-	(
-		cd $m/t1_nobl
-		${ARM}as -o ramflash.o ramflash.S
-		${ARM}ld -Ttext=0x20008100 -e ramflash -o ramflash.elf ramflash.o
-		${ARM}objcopy -O binary ramflash.elf ramflash.bin
-		${ARM}as -o shim.o shim.S
-		${ARM}ld -Ttext=0x08000040 --section-start=.vectors=0x08000000 -e reset -o shim.elf shim.o
-		${ARM}objcopy -O binary shim.elf shim.bin
-		${ARM}nm ramflash.elf | awk '$3=="ops"{print $1}' > ramflash.ops
-		rm -f *.o *.elf
-	)
-	python3 ${P_}/check-nobl.py $m
 	# KILN_FLSUN_MCU_BUILD_ADXL
 	cp ${B}/out-adxl/klipper.bin ${B}/out-adxl/klipper.dict $m/adxl/
 	cp ${B}/out-adxl/config $m/adxl/klipper.config
