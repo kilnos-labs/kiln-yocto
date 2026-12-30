@@ -22,6 +22,11 @@ the Kiln OS repository
 - `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
   and eMMC image
 
+- `meta-kiln-rv1126`, `meta-kiln-a133`, `meta-flsun`, `meta-flsunt1`,
+  `meta-flsunv400`: the FLSUN T1 Pro and the FLSUN V400's Speeder Pad:
+  boards, what the two share, images, boot loaders, card images and updates
+  (experimental)
+
 Upstream layers (pinned in `kas/common.yml`): bitbake, openembedded-core,
 meta-openembedded, meta-swupdate.
 
@@ -32,6 +37,8 @@ With kas (https://kas.readthedocs.io):
     kas build kas/ad5x.yml
     kas build kas/neptune4max.yml
     kas build kas/creator5.yml        # experimental
+    kas build kas/flsunt1.yml         # experimental
+    kas build kas/flsunv400.yml       # experimental
 
 `kas/common.yml` pins every layer and the Kiln OS commit (the v1.3.1-rc3
 tag on branch `development` of https://github.com/kilnos-labs/kiln-os). Its

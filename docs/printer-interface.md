@@ -21,7 +21,7 @@ next, each layer moving with its history.
 | `meta-ad5x` | the Flashforge AD5X: the reference printer that core changes are checked against | djvalic |
 | `meta-neptune4max` | the Elegoo Neptune 4 Max (with display-connector and the ZNP-K1 board files until a second Neptune model) | djvalic |
 | `meta-creator5` | the Flashforge Creator 5 / 5 Pro | jolting |
-| FLSUN (T1, S1, V400) | later; the shape is the FLSUN maintainers' call | DIEHARDave |
+| FLSUN | in `kiln-yocto` for now: `meta-kiln-rv1126`, `meta-kiln-a133` (SoCs), `meta-flsun` (what the FLSUN printers share), `meta-flsunt1` (T1 Pro), `meta-flsunv400`; a repository of their own is the FLSUN maintainers' call | DIEHARDave, djvalic |
 
 Every printer repository is GPL like kiln-os, carries no vendor files, and
 builds its firmware from source. The Neptune's boot loader still packs
@@ -39,9 +39,9 @@ Dependencies point down only.
 | Level | Layers | Depends on |
 |---|---|---|
 | core | `meta-kiln` | oe-core, meta-openembedded |
-| SoC | `meta-kiln-x2600`, `meta-kiln-rk3328` | core |
+| SoC | `meta-kiln-x2600`, `meta-kiln-rk3328`, `meta-kiln-rv1126`, `meta-kiln-a133` | core |
 | family | `meta-flashforge-x2600` | core and its SoC layer, when all its printers share one SoC; core only, when they don't (`meta-flsun`: RV1126 and A133) |
-| printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max` | core, its SoC layer, its family layer if any |
+| printer | `meta-ad5x`, `meta-creator5`, `meta-neptune4max`, `meta-flsunt1`, `meta-flsunv400` | core, its SoC layer, its family layer if any |
 
 A printer repository never depends on another printer's. A file two
 printers need moves down a level (family, SoC or core).
@@ -82,7 +82,8 @@ the layer that owns it, for every printer.
 A printer whose kernel needs older kernel headers than the others of its
 tune (glibc doesn't start on a kernel older than its headers) gets a tune
 name of its own: the same flags, another `TUNE_PKGARCH`, so its packages
-never mix with theirs (the FLSUN V400 on its 4.9 kernel).
+never mix with theirs (a printer on a 5.4 kernel, below glibc's
+`OLDEST_KERNEL`).
 
 Installed names stay as they are in 1.x (`/usr/lib/ad5x`, `S##ad5x-*`,
 recipe and package names): renaming them is not part of this interface.
