@@ -8,16 +8,28 @@
 #   IMAGE       the system image's recipe, and the image under TMPDIR's parent
 #   RECOVERY    the recovery OS's recipe and image, its TMPDIR first in the
 #               path; - - for a printer whose recovery isn't in its update
+#   CARD        the recipe that makes a card image and the compressed update
+#               from IMAGE (built in its place; results in ID-out beside
+#               IMAGE); - or nothing for a printer without one
+#   LEGAL       recipes in the release's files but not in IMAGE's manifest
+#               (a boot loader), for the licences file: A,B
 PRINTERS="
 creator5 kiln-image-creator5 kiln/deploy/images/creator5/kiln-image-creator5-creator5.rootfs.squashfs-lzo kiln-image-creator5-recovery kiln-creator5-recovery/deploy/images/creator5/creator5-recovery/rootfs.squashfs
+flsunt1 kiln-image-flsunt1 kiln/deploy/images/flsunt1/kiln-image-flsunt1-flsunt1.rootfs.ext4 - - kiln-flsunt1-card u-boot-kiln-flsunt1,rkbin-flsunt1
+flsunv400 kiln-image-flsunv400 kiln/deploy/images/flsunv400/kiln-image-flsunv400-flsunv400.rootfs.ext4 - - kiln-flsunv400-card u-boot-kiln-flsunv400
 "
 printer_ids() { echo "$PRINTERS" | awk 'NF { printf "%s ", $1 }'; }
-# printer ID: its line in P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE (the last two
-# empty without one); false for another printer
+# printer ID: its line in P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE P_CARD P_LEGAL
+# (the last four empty without one), and P_OUT, CARD's results; false for
+# another printer
 printer() {
 	local l
 	l=$(echo "$PRINTERS" | awk -v id="$1" '$1 == id') && [ -n "$l" ] || return 1
 	# shellcheck disable=SC2034  # for the scripts that source this
-	read -r _ P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE <<< "$l"
+	read -r _ P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE P_CARD P_LEGAL <<< "$l"
 	[ "$P_RRECIPE" != - ] || P_RRECIPE='' P_RIMAGE=''
+	[ "$P_CARD" != - ] || P_CARD=''
+	[ "$P_LEGAL" != - ] || P_LEGAL=''
+	# shellcheck disable=SC2034
+	P_OUT=${P_CARD:+${P_IMAGE%/*}/$1-out}
 }

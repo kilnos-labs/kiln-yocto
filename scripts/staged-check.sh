@@ -39,6 +39,9 @@ for p in $(printer_ids); do
 		case $f in
 		*-update.swu) same "$f: the built image" "$(member "$D/$f" rootfs.squashfs | h)" "$q"; is_for "$D/$f" "$p" ;;
 		*-update.squashfs) same "$f: the built image" "$(h < "$D/$f")" "$q" ;;
+		*-update.ext4.xz) same "$f: the built image" "$(xz -dc "$D/$f" | h)" "$q" ;;
+		# release-job.sh compared the card's slot A with the image
+		*-install.img.xz) same "$f: the built card image" "$(h < "$D/$f")" "$(h < "$Y/$P_OUT/$p-sdcard.img.xz")" ;;
 		*-install.zip) same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
 		*) echo "  FAIL $f: no check for it here"; fail=1 ;;
 		esac

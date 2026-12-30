@@ -10,7 +10,7 @@
 # Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rcN.yml -c ...) after
 #   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
 #   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
-#   bitbake its image                       (kas/ID.yml, scripts/printers.sh)
+#   bitbake its image, or its card recipe   (kas/ID.yml, scripts/printers.sh)
 # all with kas/legal-info.yml and the release's kas file, and
 #   bitbake build-sysroots -c build_native_sysroot
 #   rc-release.sh VERSION OUTDIR
@@ -49,6 +49,7 @@ for p in $(printer_ids); do
 	printer "$p"
 	[ -f "/scratch/tmp/$P_IMAGE" ] && { [ -z "$P_RIMAGE" ] || [ -f "/scratch/tmp/$P_RIMAGE" ]; } ||
 		die "no $p images (build $P_RECIPE first)"
+	[ -z "$P_CARD" ] || [ -f "/scratch/tmp/$P_OUT/$p-sdcard.img.xz" ] || die "no $p card image (build $P_CARD first)"
 done
 
 W=$(mktemp -d "${TMPDIR:-/tmp}/rc-release.XXXXXX")
@@ -83,12 +84,17 @@ WRAP
 chmod 0755 "$R/buildroot/output/host/bin/unsquashfs"
 ln -s "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
-POPT=() PLEGAL=()
+POPT=() PLEGAL=() CARDS=
 for p in $(printer_ids); do
 	printer "$p"
 	mkdir -p "$R/buildroot/output-$p/images"
-	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/rootfs.squashfs"
-	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE")
+	case $P_IMAGE in *.ext4) f=rootfs.ext4 ;; *) f=rootfs.squashfs ;; esac
+	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/$f"
+	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE${P_LEGAL:+:$P_LEGAL}")
+	if [ -n "$P_CARD" ]; then	CARDS=1	# where the board's own build.sh puts them
+		mkdir -p "$R/buildroot/output-$p-image"
+		ln -s "/scratch/tmp/$P_OUT" "$R/buildroot/output-$p-image/out"
+	fi
 	[ -n "$P_RIMAGE" ] || continue
 	mkdir -p "$R/buildroot/output-$p-recovery/images"
 	ln -s "/scratch/tmp/$P_RIMAGE" "$R/buildroot/output-$p-recovery/images/rootfs.squashfs"
@@ -131,6 +137,23 @@ for t in zip unzip cpio openssl sha256sum tar xz zstd; do
 	command -v $t > /dev/null && continue
 	[ -x "$NS/usr/bin/$t" ] || die "$t: not in this container nor in $NS/usr/bin"
 	ln -s "$NS/usr/bin/$t" "$W/bin/$t"
+done
+# Ext4 and card images (check_vendor_free.sh, release.sh): e2fsprogs and
+# mtools; debugfs gives the unpacked tree owner read, as unsquashfs above
+for t in debugfs mcopy mdir; do
+	x=
+	for d in "$NS/usr/sbin" "$NS/usr/bin"; do [ ! -x "$d/$t" ] || x=$d/$t; done
+	[ -n "$x" ] || x=$(command -v $t) || { [ -z "$CARDS" ] || die "$t: not in $NS"; continue; }
+	[ $t = debugfs ] || { ln -s "$x" "$W/bin/$t"; continue; }
+	cat > "$W/bin/debugfs" <<WRAP
+#!/bin/sh
+"$x" "\$@"; r=\$?
+for a in "\$@"; do
+	case \$a in "rdump / "*) [ "\$(id -u)" = 0 ] || chmod -R u+rX "\${a#rdump / }" ;; esac
+done
+exit \$r
+WRAP
+	chmod 0755 "$W/bin/debugfs"
 done
 export PATH=$W/bin:$PATH
 
