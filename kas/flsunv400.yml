@@ -1,0 +1,16 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Kiln OS for the FLSUN V400 (Speeder Pad): main image, boot loader, main
+# board firmware, card image and update (kiln-flsunv400-card)
+machine: flsunv400
+target: kiln-flsunv400-card
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-a133:
+      meta-flsun:
+      meta-flsunv400:
