@@ -12,7 +12,7 @@ not change the Kiln commit. The steps are described in `scripts/release.sh`.
    needs no image, several at once. The builds start once all but the four
    longest have passed.
 2. **Builds**: the AD5X, then the Neptune 4 Max, then each printer of
-   `scripts/printers.sh` (the Creator 5). No test starts their images: only
+   `scripts/printers.sh` (the Creator 5, the FLSUN T1 Pro and V400). No test starts their images: only
    the version, printer, size, recovery OS and content are checked.
 3. **Image tests** in `kiln-testbuild`, at the same time as the Neptune's
    QEMU test and the stage.

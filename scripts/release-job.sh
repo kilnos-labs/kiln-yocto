@@ -32,9 +32,15 @@ build() {	# LOG TARGET...
 	[ $r = 0 ] || bad "bitbake $*"
 	return $r
 }
-image() {	# NAME SQUASHFS: its version and content
+image() {	# NAME IMAGE (squashfs or ext4): its version and content
 	rm -rf "$X/i"
-	"$NS/unsquashfs" -q -d "$X/i" "$2" > /dev/null 2>&1
+	case $2 in
+	*.ext4)	# debugfs says that it can't set the owners: not root here
+		mkdir "$X/i"
+		"$T/sysroots/x86_64/usr/sbin/debugfs" -R "rdump / $X/i" "$2" > /dev/null 2>&1
+		chmod -R u+rwX "$X/i" ;;
+	*) "$NS/unsquashfs" -q -d "$X/i" "$2" > /dev/null 2>&1 ;;
+	esac
 	[ -f "$X/i/etc/ad5x-release" ] || { bad "$1: can't unpack $2"; return; }
 	if [ "$1" = recovery ]; then	# it has no kiln-version
 		grep -qF " $V " "$X/i/etc/ad5x-release" && ok "$1 is $(cat "$X/i/etc/ad5x-release")" ||
@@ -111,13 +117,46 @@ repro)	# with kas/repro.yml: empty TMPDIRs at another path
 	printer "$JOB" || { echo "release-job: no job $JOB" >&2; exit 2; }
 	Q=/scratch/tmp/$P_IMAGE
 	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
-	build "$JOB-bitbake.log" "$P_RECIPE" || exit 1
+	build "$JOB-bitbake.log" "${P_CARD:-$P_RECIPE}" || exit 1
+	if [ -n "$P_CARD" ]; then	# debugfs, for the image and for rc-release.sh
+		bitbake build-sysroots -c build_native_sysroot > "$W/$JOB-sysroots.log" 2>&1 || bad "build-sysroots"
+	fi
 	image "$JOB" "$Q"
 	grep -q "\"id\": *\"$JOB\"" "$X/i/etc/kiln/device.json" && ok "$JOB: device.json is $JOB's" || bad "$JOB: another printer's device.json"
 	max=$(git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/board/$JOB/device.toml" 2>/dev/null |
-		sed -n 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p')
-	left=$((${max:-0} * 1048576 - $(stat -L -c %s "$Q")))
-	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot (${max:-no rootfs_max} MiB)"
+		sed -n -e 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p' -e 's/^rootfs_max = "\([0-9]*\)GiB".*/\1*1024/p')
+	max=$((${max:-0}))
+	left=$((max * 1048576 - $(stat -L -c %s "$Q")))
+	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot ($max MiB; 0: no rootfs_max)"
+	if [ -n "$P_CARD" ]; then
+		o=/scratch/tmp/$P_OUT q=$(sha256sum < "$Q" | cut -d' ' -f1)
+		[ "$(xz -dc "$o/$JOB-system.ext4.xz" | sha256sum | cut -d' ' -f1)" = "$q" ] && ok "$JOB: the update is the built image" ||
+			bad "$JOB: the update isn't the built image"
+		# slot A of the card: the partition named rootfs
+		python3 -I - "$o/$JOB-sdcard.img.xz" "$q" "$(stat -L -c %s "$Q")" <<'PY' && ok "$JOB: the card's slot A is the built image" || bad "$JOB: the card's slot A isn't the built image"
+import hashlib, lzma, struct, sys
+path, want, size = sys.argv[1], sys.argv[2], int(sys.argv[3])
+with lzma.open(path) as f:
+    head = f.read(1 << 20)
+    lba, n, esz = struct.unpack_from('<QII', head, 512 + 72)
+    start = None
+    for i in range(n if head[512:520] == b'EFI PART' else 0):
+        e = head[lba * 512 + i * esz:][:esz]
+        if e[56:128].decode('utf-16-le').rstrip('\0') == 'rootfs':
+            start = struct.unpack_from('<Q', e, 32)[0] * 512
+    if start is None:
+        sys.exit('no partition rootfs')
+    f.seek(start)
+    h = hashlib.sha256()
+    while size > 0:
+        b = f.read(min(size, 1 << 20))
+        if not b:
+            break
+        h.update(b)
+        size -= len(b)
+sys.exit(h.hexdigest() != want)
+PY
+	fi
 	if [ -n "$P_RIMAGE" ]; then
 		cmp -s "$X/i/usr/share/ad5x/recovery/rootfs.squashfs" "/scratch/tmp/$P_RIMAGE" && ok "$JOB carries the built recovery" ||
 			bad "$JOB doesn't carry the built recovery"
