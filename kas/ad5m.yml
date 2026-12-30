@@ -1,0 +1,16 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Kiln OS for the Flashforge Adventurer 5M (experimental): the system as a
+# tar and the install and update files made of it (ad5m-out/ in the deploy
+# folder). The kernel and boot loader stay Flashforge's, on the printer.
+machine: ad5m
+target: kiln-image-ad5m
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-r528:
+      meta-ad5m:

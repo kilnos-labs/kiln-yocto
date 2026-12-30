@@ -88,7 +88,7 @@ POPT=() PLEGAL=() CARDS=
 for p in $(printer_ids); do
 	printer "$p"
 	mkdir -p "$R/buildroot/output-$p/images"
-	case $P_IMAGE in *.ext4) f=rootfs.ext4 ;; *) f=rootfs.squashfs ;; esac
+	case $P_IMAGE in *.ext4) f=rootfs.ext4 ;; *.tar) f=rootfs.tar ;; *) f=rootfs.squashfs ;; esac
 	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/$f"
 	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE${P_LEGAL:+:$P_LEGAL}")
 	if [ -n "$P_CARD" ]; then	CARDS=1	# where the board's own build.sh puts them

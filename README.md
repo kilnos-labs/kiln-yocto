@@ -19,6 +19,10 @@ the Kiln OS repository
 - `meta-creator5`: the Creator 5 / 5 Pro: machine, images (main and
   recovery), its boards' Klipper firmware and its USB Ethernet firmware
   (experimental: `kas/creator5.yml`)
+- `meta-kiln-r528`, `meta-ad5m`: the Flashforge Adventurer 5M: the
+  Allwinner R528's tune and what the maker's 5.4 kernel needs, machine and
+  image (a tar and the install and update files; no kernel, experimental:
+  `kas/ad5m.yml`)
 - `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
   and eMMC image
 
@@ -39,6 +43,7 @@ With kas (https://kas.readthedocs.io):
     kas build kas/creator5.yml        # experimental
     kas build kas/flsunt1.yml         # experimental
     kas build kas/flsunv400.yml       # experimental
+    kas build kas/ad5m.yml            # experimental
 
 `kas/common.yml` pins every layer and the Kiln OS commit (the v1.3.1-rc3
 tag on branch `development` of https://github.com/kilnos-labs/kiln-os). Its

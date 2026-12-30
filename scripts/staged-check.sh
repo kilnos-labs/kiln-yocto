@@ -42,7 +42,13 @@ for p in $(printer_ids); do
 		*-update.ext4.xz) same "$f: the built image" "$(xz -dc "$D/$f" | h)" "$q" ;;
 		# release-job.sh compared the card's slot A with the image
 		*-install.img.xz) same "$f: the built card image" "$(h < "$D/$f")" "$(h < "$Y/$P_OUT/$p-sdcard.img.xz")" ;;
-		*-install.zip) same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
+		*-update.tar) same "$f: the built system" "$(tar -xOf "$D/$f" rootfs.tar.gz | gzip -dc | h)" "$q" ;;
+		*-install.zip)
+			[ "${P_IMAGE##*.}" != tar ] || {	# the stick file is the update file
+				same "$f: the update file" "$(unzip -p "$D/$f" "${f%.zip}/*-$V.tgz" | h)" "$(h < "$D/${f%-install.zip}-update.tar")"
+				continue
+			}
+			same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
 		*) echo "  FAIL $f: no check for it here"; fail=1 ;;
 		esac
 	done

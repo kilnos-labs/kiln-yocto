@@ -13,11 +13,14 @@
 #               IMAGE); - or nothing for a printer without one
 #   LEGAL       recipes in the release's files but not in IMAGE's manifest
 #               (a boot loader), for the licences file: A,B
+# An IMAGE that is a .tar: a printer that keeps its system as a folder
+# (device.toml package = "tar"; no slot, so no rootfs_max)
 PRINTERS="
 creator5 kiln-image-creator5 kiln/deploy/images/creator5/kiln-image-creator5-creator5.rootfs.squashfs-lzo kiln-image-creator5-recovery kiln-creator5-recovery/deploy/images/creator5/creator5-recovery/rootfs.squashfs
 snapmakeru1 kiln-image-snapmakeru1 kiln/deploy/images/snapmakeru1/kiln-image-snapmakeru1-snapmakeru1.rootfs.squashfs-zst - -
 flsunt1 kiln-image-flsunt1 kiln/deploy/images/flsunt1/kiln-image-flsunt1-flsunt1.rootfs.ext4 - - kiln-flsunt1-card u-boot-kiln-flsunt1,rkbin-flsunt1
 flsunv400 kiln-image-flsunv400 kiln/deploy/images/flsunv400/kiln-image-flsunv400-flsunv400.rootfs.ext4 - - kiln-flsunv400-card u-boot-kiln-flsunv400
+ad5m kiln-image-ad5m kiln/deploy/images/ad5m/kiln-image-ad5m-ad5m.rootfs.tar - -
 "
 printer_ids() { echo "$PRINTERS" | awk 'NF { printf "%s ", $1 }'; }
 # printer ID: its line in P_RECIPE P_IMAGE P_RRECIPE P_RIMAGE P_CARD P_LEGAL
