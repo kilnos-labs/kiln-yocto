@@ -39,7 +39,13 @@ for p in $(printer_ids); do
 		case $f in
 		*-update.swu) same "$f: the built image" "$(member "$D/$f" rootfs.squashfs | h)" "$q"; is_for "$D/$f" "$p" ;;
 		*-update.squashfs) same "$f: the built image" "$(h < "$D/$f")" "$q" ;;
-		*-install.zip) same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
+		*-update.tar) same "$f: the built system" "$(tar -xOf "$D/$f" rootfs.tar.gz | gzip -dc | h)" "$q" ;;
+		*-install.zip)
+			[ "${P_IMAGE##*.}" != tar ] || {	# the stick file is the update file
+				same "$f: the update file" "$(unzip -p "$D/$f" "${f%.zip}/*-$V.tgz" | h)" "$(h < "$D/${f%-install.zip}-update.tar")"
+				continue
+			}
+			same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
 		*) echo "  FAIL $f: no check for it here"; fail=1 ;;
 		esac
 	done

@@ -32,9 +32,12 @@ build() {	# LOG TARGET...
 	[ $r = 0 ] || bad "bitbake $*"
 	return $r
 }
-image() {	# NAME SQUASHFS: its version and content
+image() {	# NAME SQUASHFS|TAR: its version and content
 	rm -rf "$X/i"
-	"$NS/unsquashfs" -q -d "$X/i" "$2" > /dev/null 2>&1
+	case $2 in
+	*.tar) mkdir "$X/i"; tar -xf "$2" -C "$X/i" --exclude='./dev/*' 2> /dev/null ;;
+	*) "$NS/unsquashfs" -q -d "$X/i" "$2" > /dev/null 2>&1 ;;
+	esac
 	[ -f "$X/i/etc/ad5x-release" ] || { bad "$1: can't unpack $2"; return; }
 	if [ "$1" = recovery ]; then	# it has no kiln-version
 		grep -qF " $V " "$X/i/etc/ad5x-release" && ok "$1 is $(cat "$X/i/etc/ad5x-release")" ||
@@ -114,10 +117,18 @@ repro)	# with kas/repro.yml: empty TMPDIRs at another path
 	build "$JOB-bitbake.log" "$P_RECIPE" || exit 1
 	image "$JOB" "$Q"
 	grep -q "\"id\": *\"$JOB\"" "$X/i/etc/kiln/device.json" && ok "$JOB: device.json is $JOB's" || bad "$JOB: another printer's device.json"
+	case $Q in
+	*.tar)	# no slot: files on the data partition; the image's package task checked them
+		u=$(echo "${Q%/*}/$JOB-out"/*-update.tar)
+		n=$(tar -xOf "$u" manifest.json 2> /dev/null | sed -n 's/.*"size": \([0-9]*\).*/\1/p')
+		[ -n "$n" ] && ok "$JOB: $((n >> 20)) MB on the printer, $(stat -L -c %s "$u") bytes to download" ||
+			bad "$JOB: no update file in ${Q%/*}/$JOB-out" ;;
+	*)
 	max=$(git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/board/$JOB/device.toml" 2>/dev/null |
 		sed -n 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p')
 	left=$((${max:-0} * 1048576 - $(stat -L -c %s "$Q")))
-	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot (${max:-no rootfs_max} MiB)"
+	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot (${max:-no rootfs_max} MiB)" ;;
+	esac
 	if [ -n "$P_RIMAGE" ]; then
 		cmp -s "$X/i/usr/share/ad5x/recovery/rootfs.squashfs" "/scratch/tmp/$P_RIMAGE" && ok "$JOB carries the built recovery" ||
 			bad "$JOB doesn't carry the built recovery"

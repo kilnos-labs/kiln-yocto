@@ -87,7 +87,8 @@ POPT=() PLEGAL=()
 for p in $(printer_ids); do
 	printer "$p"
 	mkdir -p "$R/buildroot/output-$p/images"
-	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/rootfs.squashfs"
+	case $P_IMAGE in *.tar) i=rootfs.tar ;; *) i=rootfs.squashfs ;; esac
+	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/$i"
 	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE")
 	[ -n "$P_RIMAGE" ] || continue
 	mkdir -p "$R/buildroot/output-$p-recovery/images"
