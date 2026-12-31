@@ -18,11 +18,11 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 DEPENDS = "genimage-native dosfstools-native mtools-native u-boot-tools-native dtc-native \
 	python3-pillow-native xz-native zstd-native"
 KILN_CARD_IMAGES ??= ""
-KILN_CARD_TARGET ??= "./etc/kiln-version ./usr/share/kiln/boot.scr"
+# (?=, not ??=: += in a recipe would replace a ??= default)
+KILN_CARD_TARGET ?= "./etc/kiln-version ./usr/share/kiln/boot.scr"
 KILN_CARD_IMAGE = "kiln-image-${KILN_PRINTER}"
 # What the two scripts read of the board's folder
 KILN_CARD_FILES ??= "${@' '.join(d.getVar('KILN_CARD_BOARD') + '/' + f + ':True' for f in d.getVar('KILN_CARD_READS').split())}"
-# (+= in a recipe adds to it)
 KILN_CARD_READS ?= "post-image.sh image device.toml"
 KILN_CARD_BOARD = "${KILN_SRC}/buildroot/board/${KILN_PRINTER}"
 do_deploy[depends] += "${KILN_CARD_IMAGE}:do_image_complete"

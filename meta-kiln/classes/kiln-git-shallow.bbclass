@@ -11,6 +11,8 @@ BB_GIT_SHALLOW_DEPTH = "1"
 # (the names of a task's postfuncs aren't in its signature)
 do_ar_original[postfuncs] += "kiln_ar_shallow"
 do_ar_original[vardeps] += "kiln_ar_shallow"
+# A second run in a kept work folder would add its patches to the series again
+do_ar_original[cleandirs] += "${ARCHIVER_OUTDIR}"
 python kiln_ar_shallow() {
     import os, shutil, tempfile
     if d.getVarFlag('ARCHIVER_MODE', 'src') != 'original':
