@@ -161,13 +161,13 @@ if runs images; then
 	s=$(date +%s)
 	ssh unraid "bash -s -- images $ROUND" < scripts/round-setup.sh || stop "round setup"
 	tests images
-	r=0
-	KILN_YOCTO_NAME=kiln-yocto-qemu job neptune4max-test "kas/neptune4max.yml:$KAS" || r=1
-	[ $r = 1 ] || job stage "kas/neptune4max.yml:$KAS" || r=1
-	[ $r = 1 ] || [ -z "$REPRO" ] || job repro "kas/ad5x.yml:$KAS:kas/repro.yml" || r=1
-	wait_tests images || r=1
+	r=	# the first of these that failed (kiln's bot has a name for each)
+	KILN_YOCTO_NAME=kiln-yocto-qemu job neptune4max-test "kas/neptune4max.yml:$KAS" || r="neptune image test"
+	[ -n "$r" ] || job stage "kas/neptune4max.yml:$KAS" || r=stage
+	[ -n "$r" ] || [ -z "$REPRO" ] || job repro "kas/ad5x.yml:$KAS:kas/repro.yml" || r=repro
+	wait_tests images || r=images
 	took images-all "$s"
-	[ $r = 0 ] || stop "tests on the images or the stage (logs: $OUT, $L)"
+	[ -z "$r" ] || stop "$r (logs: $OUT, $L)"
 fi
 # Whatever --from left out: both test phases must have passed in this round
 wait_tests gate || stop "gate"
