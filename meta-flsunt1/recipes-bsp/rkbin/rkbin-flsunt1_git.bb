@@ -10,10 +10,8 @@ LICENSE_FLAGS = "rockchip-rkbin"
 SRC_URI = "git://github.com/rockchip-linux/rkbin.git;protocol=https;nobranch=1"
 SRCREV = "3e288fe814e059dd06833495f845cab04ac20a5c"
 PV = "0+git"
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
 S = "${UNPACKDIR}/${BP}"
-inherit nopackages
+inherit nopackages kiln-git-shallow
 INHIBIT_DEFAULT_DEPS = "1"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 COMPATIBLE_MACHINE = "flsunt1"

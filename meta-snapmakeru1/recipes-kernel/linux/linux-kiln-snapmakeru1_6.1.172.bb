@@ -2,13 +2,11 @@ SUMMARY = "Rockchip's Linux 6.1 for the Snapmaker U1 (Kiln OS board/snapmakeru1/
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
-inherit kernel
+inherit kernel kiln-git-shallow
 
 # develop-6.1 of 2026 (6.1.172): the RK3562 is not in mainline Linux with
 # what this board needs (VOP2 RGB output for its panel, the MCU panel driver)
 # The one commit only: the whole history is several GB
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
 SRC_URI = "git://github.com/rockchip-linux/kernel.git;protocol=https;nobranch=1"
 SRCREV = "77168c8d5ab82399f65a80e9f807b50ba37cf483"
 S = "${UNPACKDIR}/${BP}"

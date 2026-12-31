@@ -13,10 +13,8 @@ AICDRV = "src/SDIO/driver_fw/driver/aic8800"
 SRC_URI = "git://github.com/radxa-pkg/aic8800.git;protocol=https;nobranch=1;subpath=${AICDRV};destsuffix=${BP}"
 SRCREV = "78d6075fd52e0fc5f774cdeb208b150ebb3a2c9e"
 PV = "4.0+git"
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
 COMPATIBLE_MACHINE = "flsunt1"
-inherit module
+inherit module kiln-git-shallow
 
 do_configure:append() {
 	# its own -j$(nproc) on top of the build's

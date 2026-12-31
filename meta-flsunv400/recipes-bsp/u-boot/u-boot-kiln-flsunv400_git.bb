@@ -16,14 +16,12 @@ SRCREV_tfa = "87cc230066271910096e025cf07376dba6c361d8"
 # TF-A's submodule contrib/dtc at that commit
 SRCREV_dtc = "8f48565e5cfedc74d3f7512f1e0188e9d85dc1de"
 SRCREV_FORMAT = "uboot"
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
 # U-Boot's commit date (build.sh: git log -1 --format=%ct)
 UBOOT_EPOCH = "1797521262"
 require recipes-bsp/toolchain/flsunv400-toolchain.inc
 ERROR_QA:remove = "patch-status"
 WARN_QA:append = " patch-status"
-inherit deploy nopackages python3native pkgconfig
+inherit deploy nopackages python3native pkgconfig kiln-git-shallow
 S = "${UNPACKDIR}/u-boot"
 B = "${WORKDIR}/build"
 DEPENDS = "bc-native bison-native flex-native dtc-native openssl-native gnutls-native \

@@ -13,9 +13,7 @@ SRC_URI = "git://github.com/rockchip-linux/u-boot.git;protocol=https;nobranch=1;
 SRC_URI[armtc.sha256sum] = "aa074fa8371a4f73fecbd16bd62c8b1945f23289e26414794f130d6ccdf8e39c"
 SRCREV = "1c535d65b8509f388d09e49fb6961f49fda35a1d"
 PV = "2017.09+git"
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
-inherit kiln-src deploy nopackages
+inherit kiln-src deploy nopackages kiln-git-shallow
 S = "${UNPACKDIR}/flsun/u-boot"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 COMPATIBLE_MACHINE = "flsunt1"

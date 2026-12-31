@@ -2,12 +2,10 @@ SUMMARY = "Rockchip's Linux 6.1 for the FLSUN T1 Pro (Kiln OS board/flsunt1/linu
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
-inherit kernel
+inherit kernel kiln-git-shallow
 
 # develop-6.1 of 2026 (6.1.172), the commit the Snapmaker U1's kernel has
 # too. The one commit only: the whole history is several GB
-BB_GIT_SHALLOW = "1"
-BB_GIT_SHALLOW_DEPTH = "1"
 SRC_URI = "git://github.com/rockchip-linux/kernel.git;protocol=https;nobranch=1"
 SRCREV = "77168c8d5ab82399f65a80e9f807b50ba37cf483"
 S = "${UNPACKDIR}/${BP}"
