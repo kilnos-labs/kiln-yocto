@@ -72,6 +72,12 @@ kiln_ad5m_system() {
 		ln -s posix/$n $z/$n
 	done
 	rm -f $z/tzdata.zi $z/leapseconds
+	# The certificates' links (../../..//usr/share/...) as absolute ones: three
+	# of them are longer than the 100 characters a ustar header has for a link
+	find $R${sysconfdir}/ssl/certs -type l | while read -r l; do
+		t=$(readlink $l)
+		case $t in ../../..//usr/*) ln -sfn /${t#../../..//} $l ;; esac
+	done
 }
 # util-linux's flock came only for run-postinsts, which a read-only root
 # drops: BusyBox's, as Buildroot's image
