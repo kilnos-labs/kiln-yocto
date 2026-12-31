@@ -37,7 +37,7 @@ export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
 . scripts/printers.sh
 ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
-[[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
+[[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.?[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
 KAS=kas/release-$V.yml
 BASE=$V-${COMMIT:0:8}
