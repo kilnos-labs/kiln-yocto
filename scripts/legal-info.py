@@ -233,7 +233,10 @@ def main(argv):
         tmpdir, machine, recipe = parts[0], parts[1], parts[2]
         extra = [x for x in (parts[3].split(",") if len(parts) > 3 else []) if x]
         folders.append(img)
-        mdir = sorted(glob.glob(os.path.join(tmpdir, "deploy", "licenses", machine, "%s-%s.rootfs-*" % (recipe, machine))))
+        # one per root filesystem; a build that went on after do_rootfs leaves
+        # a newer folder without the list
+        mdir = sorted(os.path.dirname(m) for m in glob.glob(os.path.join(
+            tmpdir, "deploy", "licenses", machine, "%s-%s.rootfs-*" % (recipe, machine), "license.manifest")))
         if not mdir:
             sys.exit("legal-info: no license.manifest of %s in %s" % (recipe, tmpdir))
         recipes = manifest_recipes(os.path.join(mdir[-1], "license.manifest"))
