@@ -29,7 +29,7 @@ export TMPDIR=/work/t/$PHASE
 rm -rf "${TMPDIR:?}"; mkdir -p "$TMPDIR"; chmod 0755 "$B" /work/t; chmod 1777 "$TMPDIR"
 export PROGRESS=${PROGRESS:-$B/progress.json} ROUND=${ROUND:-$(basename "$B")} SCRIPTS PHASE
 SUMMARY=$LOGD/summary.txt
-: > "$SUMMARY"
+[ -n "${KEEP:-}" ] || : > "$SUMMARY"
 export KILN_SMOKE_LIB=$B/smoke-lib BITBAKE_LIB=$B/bitbake-lib
 if [ "$PHASE" = images ]; then
 	T=$B/t TR=$B/tr KILN=$B/kiln-os DL=$B/dl FIRMWARE=$B/firmware N4M=$B/n4m/neptune4max-system.squashfs \

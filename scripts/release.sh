@@ -131,8 +131,27 @@ wait_tests() {	# PHASE: until it has ended; its result
 	report "$1"
 	[ "$(rsh "cat $L/$1/done")" = 0 ]
 }
-gate_ok() {	# a failure in the gate stops the release between two jobs
-	! failed gate || { say "a gate test failed; waiting for the others, for the whole list"; wait_tests gate; stop "gate"; }
+# The steps that run beside the first builds (kiln-steps.sh EARLY_NOT) can
+# fail because the computer is busy: the Mobileraker plugin's 39 timed prints
+# at once did (2026-12-31). Those that failed run once more, alone, between
+# two builds; a second failure stops the release. A step that failed before
+# the first build began isn't repeated.
+gate_again() {
+	local only
+	[ -z "${AGAIN:-}" ] && rsh "[ -f $L/gate/early-ok ]" || return 1
+	AGAIN=1
+	only=$(rsh "grep -l ^FAIL $L/gate/steps/*" | sed 's|.*/||' | paste -sd'|')
+	[[ $only =~ ^[A-Za-z0-9_.|-]+$ ]] || return 1
+	say "again, with nothing being built: ${only//|/, }"
+	rsync -a --delete --exclude __pycache__ scripts/ "unraid:$YT/$ROUND/scripts/" || return 1
+	rsh "rm -f $L/gate/done"
+	rsh "docker exec -d -e KEEP=1 -e 'ONLY=$only' kiln-testbuild sh -c 'bash /work/yocto-tests/$ROUND/scripts/kiln-tests.sh gate /work/yocto-tests/$ROUND > /work/yocto-tests/$ROUND/logs/gate.out 2>&1'"
+	wait_tests gate && say "passed when run again: ${only//|/, }"
+}
+gate_ok() {	# a failure in the gate, twice, stops the release between two jobs
+	failed gate || return 0
+	say "a gate test failed; waiting for the others, for the whole list"
+	wait_tests gate || gate_again || stop "gate"
 }
 runs() {	# STEP: is it at or after --from?
 	case " ${ALL#*"$FROM"} " in *" $1 "*) return 0 ;; esac; [ "$1" = "$FROM" ]
@@ -152,6 +171,7 @@ if runs gate; then
 	took gate-early "$s"
 	GATE_START=$s
 fi
+[ "$FROM" = gate ] || gate_ok
 if runs ad5x; then job ad5x "kas/ad5x.yml:$KAS" || stop "AD5X build ($OUT/ad5x.log)"; gate_ok; fi
 if runs neptune4max; then job neptune4max "kas/neptune4max.yml:$KAS" || stop "Neptune build ($OUT/neptune4max.log)"; gate_ok; fi
 for p in $(printer_ids); do
@@ -170,7 +190,7 @@ if runs images; then
 	[ -z "$r" ] || stop "$r (logs: $OUT, $L)"
 fi
 # Whatever --from left out: both test phases must have passed in this round
-wait_tests gate || stop "gate"
+wait_tests gate || gate_again || stop "gate"
 [ -z "${GATE_START:-}" ] || took gate-all-seen "$GATE_START"
 wait_tests images || stop "images"
 ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < <(cat scripts/printers.sh scripts/staged-check.sh) || stop "staged-check"
