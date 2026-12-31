@@ -84,13 +84,16 @@ WRAP
 chmod 0755 "$R/buildroot/output/host/bin/unsquashfs"
 ln -s "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
+# legal NAME TMPDIR: where legal-info finds that build's sources and licences,
+# release-job.sh's own copy (keep_legal), else the shared folder
+legal() { local k=/scratch/work/release-$V/legal/$1; if [ -d "$k/deploy/sources" ]; then echo "$k"; else echo "$2"; fi; }
 POPT=() PLEGAL=() CARDS=
 for p in $(printer_ids); do
 	printer "$p"
 	mkdir -p "$R/buildroot/output-$p/images"
 	case $P_IMAGE in *.ext4) f=rootfs.ext4 ;; *.tar) f=rootfs.tar ;; *) f=rootfs.squashfs ;; esac
 	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/$f"
-	POPT+=(--printer "$p") PLEGAL+=("$p=/scratch/tmp/${P_IMAGE%%/*}:$p:$P_RECIPE${P_LEGAL:+:$P_LEGAL}")
+	POPT+=(--printer "$p") PLEGAL+=("$p=$(legal "$p" "/scratch/tmp/${P_IMAGE%%/*}"):$p:$P_RECIPE${P_LEGAL:+:$P_LEGAL}")
 	if [ -n "$P_CARD" ]; then	CARDS=1	# where the board's own build.sh puts them
 		mkdir -p "$R/buildroot/output-$p-image"
 		ln -s "/scratch/tmp/$P_OUT" "$R/buildroot/output-$p-image/out"
@@ -98,7 +101,7 @@ for p in $(printer_ids); do
 	[ -n "$P_RIMAGE" ] || continue
 	mkdir -p "$R/buildroot/output-$p-recovery/images"
 	ln -s "/scratch/tmp/$P_RIMAGE" "$R/buildroot/output-$p-recovery/images/rootfs.squashfs"
-	PLEGAL+=("$p-recovery=/scratch/tmp/${P_RIMAGE%%/*}:$p:$P_RRECIPE")
+	PLEGAL+=("$p-recovery=$(legal "$p-recovery" "/scratch/tmp/${P_RIMAGE%%/*}"):$p:$P_RRECIPE")
 done
 # The stock firmware check_vendor_free.sh compares file hashes with, as on
 # Kiln's builder (firmware/, git-ignored there): STOCK holds
@@ -195,9 +198,9 @@ else
 fi
 /usr/bin/python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
 	--repo "$GITHUB_REPO" --kiln "$R" --config "$BUILD_CONFIG" "${L_[@]}" \
-	main="$T:ad5x:kiln-image-ad5x" \
-	recovery="$TR:ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
-	neptune4max="$T:neptune4max:kiln-image-neptune4max" \
+	main="$(legal ad5x "$T"):ad5x:kiln-image-ad5x" \
+	recovery="$(legal ad5x-recovery "$TR"):ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
+	neptune4max="$(legal neptune4max "$T"):neptune4max:kiln-image-neptune4max" \
 	"${PLEGAL[@]}" \
 	> "$LOGS/sources.log" 2>&1 || { tail -40 "$LOGS/sources.log"; die "legal-info.py failed (log $LOGS/sources.log)"; }
 cp "$W/legal/legal-check.txt" "$LOGS/"

@@ -54,10 +54,21 @@ image() {	# NAME IMAGE (squashfs, ext4 or tar): its version and content
 	echo "  $1: $(stat -L -c %s "$2") bytes $(sha256sum < "$2" | cut -d' ' -f1)"
 	chmod -R u+rwX "$X/i"
 }
+# keep_legal NAME TMPDIR: a build's own copy (links) of its source archives and
+# licence texts, for rc-release.sh's legal-info. Two printers of one processor
+# type share a folder, and a later build for one removes what only the other
+# uses (the U1's libgpiod, gone after a Neptune job)
+keep_legal() {
+	local k=$W/legal/$1
+	rm -rf "${k:?}"; mkdir -p "$k/deploy"
+	cp -al "$2/deploy/sources" "$2/deploy/licenses" "$k/deploy/" && ok "$1: its sources and licences are kept" ||
+		bad "$1: can't keep its sources and licences"
+}
 case $JOB in
 ad5x)
 	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
 	build ad5x-bitbake.log kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader || exit 1
+	keep_legal ad5x "$T"; keep_legal ad5x-recovery "$TR"
 	image main "$SQ"; cp "$X/i/etc/init.d/"S99ad5x-* "$X/" 2>/dev/null
 	for f in S99ad5x-booted S99ad5x-install-recovery S99ad5x-update-recovery; do
 		git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/package/flashforge-x2600/init.d/$f" 2>/dev/null |
@@ -68,6 +79,7 @@ ad5x)
 neptune4max)
 	bitbake -c cleansstate klipper neptune4max-mcu-firmware > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
 	build n4m-bitbake.log kiln-neptune4max-emmc || exit 1
+	keep_legal neptune4max "$T"
 	image neptune4max "$NQ" ;;
 neptune4max-test)
 	echo "  image $(sha256sum < "$NQ" | cut -d' ' -f1)"
@@ -119,6 +131,8 @@ repro)	# with kas/repro.yml: empty TMPDIRs at another path
 	Q=/scratch/tmp/$P_IMAGE
 	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
 	build "$JOB-bitbake.log" "${P_CARD:-$P_RECIPE}" || exit 1
+	keep_legal "$JOB" "/scratch/tmp/${P_IMAGE%%/*}"
+	[ -z "$P_RIMAGE" ] || keep_legal "$JOB-recovery" "/scratch/tmp/${P_RIMAGE%%/*}"
 	if [ -n "$P_CARD" ]; then	# debugfs, for the image and for rc-release.sh
 		bitbake build-sysroots -c build_native_sysroot > "$W/$JOB-sysroots.log" 2>&1 || bad "build-sysroots"
 	fi
