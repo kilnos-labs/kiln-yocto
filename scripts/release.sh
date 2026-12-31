@@ -46,10 +46,15 @@ STAGE=staged/${TRIAL:+trial-}$V
 say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$OUT/release.log"; }
 stop() { say "STOPPED: $*"; event stop "${*%% (*}"; exit 1; }
 event() {	# RESULT [STEP]: the run's end for the build-status feed, once it has begun
-	local t=false; [ -z "$TRIAL" ] || t=true
+	local t=false f=''; [ -z "$TRIAL" ] || t=true
 	[ -n "${BEGUN:-}" ] || return 0
-	printf '{"at": "%s", "round": "%s", "version": "%s", "trial": %s, "result": "%s", "step": "%s"}\n' \
-		"$(date -Is)" "$ROUND" "$V" "$t" "$1" "${2:-}" |
+	case ${2:-} in
+	gate) f=$(rsh "cat $L/gate/summary.txt" 2>/dev/null) ;;
+	*images*) f=$(rsh "cat $L/images/summary.txt" 2>/dev/null) ;;
+	esac
+	f=$(echo "$f" | sed -nE 's/^ *FAIL ([A-Za-z0-9_.-]+).*/"\1"/p' | sort -u | head -8 | paste -sd,)
+	printf '{"at": "%s", "round": "%s", "version": "%s", "trial": %s, "result": "%s", "step": "%s", "failed": [%s]}\n' \
+		"$(date -Is)" "$ROUND" "$V" "$t" "$1" "${2:-}" "$f" |
 		ssh unraid 'cat >> /mnt/scratch/kiln-yocto/progress/release.jsonl' || true
 }
 rsh() { ssh -n unraid "$@"; }
@@ -64,6 +69,8 @@ START=$(date +%s)
 took() { echo "$1 $(( $(date +%s) - $2 ))" >> "$OUT/times.txt"; say "$1: $(( $(date +%s) - $2 )) s"; }
 
 # --- before anything runs
+# an earlier trial's, for another commit (a release's is in git)
+[ -z "$TRIAL" ] || git ls-files --error-unmatch "$KAS" > /dev/null 2>&1 || rm -f "${KAS:?}"
 if [ ! -f "$KAS" ]; then
 	cat > "$KAS" <<KASEOF
 header:
