@@ -41,7 +41,7 @@ kiln-builder run 20261214-145921 (master cd1fcffe), minutes from its start at 14
 | Neptune 4 Max recovery, system, U-Boot, image (build-master-neptune4max*.log, 17:08:18) | 129.0 |
 | whole run with tests (summary.txt, 17:21:05) | 141.7 |
 
-## Every build job (297)
+## Every build job (311)
 
 Tasks: run / attempted (from sstate), summed over the job's bitbake runs; recorded since 2026-12-16.
 
@@ -344,3 +344,17 @@ Tasks: run / attempted (from sstate), summed over the job's bitbake runs; record
 | 2026-12-30 11:46 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 263 s (4:23) | 80/9354 (295) | kiln-testbuild:2>none | - |
 | 2026-12-30 11:57 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 699 s (11:39) | 5/1176 (0) | kiln-testbuild:1>none | - |
 | 2026-12-30 11:59 | neptune4max | release-v1.3.1-rc9 | shell | 0 | 77 s (1:17) | 1/1 (0) | none | - |
+| 2026-12-30 19:59 | flsunt1 | trial | shell | 1 | 2686 s (44:46) | 2366/5268 (111) | kiln-builder:6,kiln-testbuild:20>none | - |
+| 2026-12-30 20:32 | flsunv400 | trial | shell | 1 | 1968 s (32:48) | 596/5430 (294) | none | - |
+| 2026-12-30 20:54 | ad5m | trial | shell | 1 | 1340 s (22:20) | 2056/4507 (112) | none | - |
+| 2026-12-30 21:53 | snapmakeru1 | trial | shell | 0 | 3557 s (59:17) | 841/5587 (223) | none | - |
+| 2026-12-30 22:10 | creator5 | trial | shell | 0 | 978 s (16:18) | 345/8509 (442) | none | - |
+| 2026-12-30 22:23 | ad5m | trial | shell | 1 | 813 s (13:33) | 42/4524 (187) | none | - |
+| 2026-12-30 22:27 | flsunt1 | trial | shell | 1 | 222 s (3:42) | 115/5274 (111) | none | - |
+| 2026-12-30 22:31 | flsunv400 | trial | shell | 0 | 205 s (3:25) | 77/5430 (130) | none | - |
+| 2026-12-30 22:35 | snapmakeru1 | trial | shell | 0 | 247 s (4:07) | 80/5587 (144) | none | - |
+| 2026-12-30 22:39 | ad5m | trial | shell | 1 | 145 s (2:25) | 52/4525 (102) | none | - |
+| 2026-12-30 22:43 | flsunt1 | trial | shell | 0 | 212 s (3:32) | 51/5276 (106) | none | - |
+| 2026-12-30 22:47 | creator5 | trial | shell | 0 | 257 s (4:17) | 120/8509 (356) | none | - |
+| 2026-12-30 22:49 | flsunv400 | trial | shell | 0 | 97 s (1:37) | 30/5430 (116) | none | - |
+| 2026-12-30 22:51 | ad5m | trial | shell | 0 | 95 s (1:35) | 32/4532 (100) | none | - |
