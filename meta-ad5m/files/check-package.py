@@ -20,6 +20,9 @@ import tarfile
 
 update, tool, qemu, work = sys.argv[1:]
 sys.dont_write_bytecode = True
+# BusyBox gives a normal user's files the tar's modes less the umask (root,
+# as on the printer, gets them whole)
+os.umask(0)
 loader = importlib.machinery.SourceFileLoader("kiln_update", tool)
 ku = importlib.util.module_from_spec(
     importlib.util.spec_from_loader("kiln_update", loader))
