@@ -44,7 +44,14 @@ BASE=$V-${COMMIT:0:8}
 YT=/mnt/scratch/kiln-testbuild/yocto-tests
 STAGE=staged/${TRIAL:+trial-}$V
 say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$OUT/release.log"; }
-stop() { say "STOPPED: $*"; exit 1; }
+stop() { say "STOPPED: $*"; event stop "${*%% (*}"; exit 1; }
+event() {	# RESULT [STEP]: the run's end for the build-status feed, once it has begun
+	local t=false; [ -z "$TRIAL" ] || t=true
+	[ -n "${BEGUN:-}" ] || return 0
+	printf '{"at": "%s", "round": "%s", "version": "%s", "trial": %s, "result": "%s", "step": "%s"}\n' \
+		"$(date -Is)" "$ROUND" "$V" "$t" "$1" "${2:-}" |
+		ssh unraid 'cat >> /mnt/scratch/kiln-yocto/progress/release.jsonl' || true
+}
 rsh() { ssh -n unraid "$@"; }
 
 # The round's folder: a new one for a new run, the last one for --from
@@ -91,6 +98,7 @@ if [ "$FROM" = gate ]; then
 	scripts/kiln-mirror.sh "$KILN_TREE" "$KILN_REF" "$COMMIT" || stop "the Kiln mirror"
 fi
 say "$V at ${COMMIT:0:8}, round $ROUND${TRIAL:+, trial}, from $FROM"
+BEGUN=1
 
 job() {	# JOB KASFILES
 	local s; s=$(date +%s)
@@ -160,7 +168,7 @@ wait_tests gate || stop "gate"
 wait_tests images || stop "images"
 ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < <(cat scripts/printers.sh scripts/staged-check.sh) || stop "staged-check"
 ssh unraid "bash -s -- clean $ROUND" < scripts/round-setup.sh
-if [ -n "$TRIAL" ]; then took total "$START"; say "TRIAL PASS: $STAGE is not for release"; exit 0; fi
+if [ -n "$TRIAL" ]; then took total "$START"; say "TRIAL PASS: $STAGE is not for release"; event pass; exit 0; fi
 if runs install; then
 	s=$(date +%s)
 	ssh unraid "bash -s -- $V" < scripts/stage-copy.sh || stop "copy to the builder"
@@ -169,4 +177,5 @@ if runs install; then
 	took install "$s"
 fi
 took total "$START"
+event pass
 say "PASS: $V is staged and checked; publish it with Kiln's tools/kiln-build publish --legacy $V"

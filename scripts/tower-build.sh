@@ -212,6 +212,14 @@ tasks=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log
 			if (prev != "" && err[prev] && !sum[prev]) f++
 			if (n || f) printf "tasks=%d/%d/%d/%d bb=%d", a, a - s, m, f, n; else printf "tasks=- bb=0"
 		}')
+# The failed tasks, for the build-status feed: progress/failures.jsonl, one
+# line per job that had any, "recipe:do_task"
+fails=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log' -newer "$MARK" 2>/dev/null |
+	xargs -r sed -nE 's/^ERROR: Task \((.*\/)?([^/_:]+)(_[^/:]*)?\.bb:(do_[a-z_]+)\) failed.*/"\2:\4"/p' | sort -u | paste -sd,)
+if [ -n "$fails" ]; then
+	printf '{"job": "%s", "steps": [%s]}\n' "$JOB" "$fails" >> "$PROG/failures.jsonl"
+	chmod 0644 "$PROG/failures.jsonl"
+fi
 rm -f "$MARK"
 # the job's end: its last counts, phase end, the exit code
 pd=$(sed -n 's/.*"done": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null); pt=$(sed -n 's/.*"total": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null)
