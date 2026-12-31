@@ -22,5 +22,5 @@ else
 	unsquashfs -q -n -d "$tmp/r" "$img" >/dev/null
 	root=$tmp/r
 fi
-export KILN_ROOTFS_SMOKE_OPTIONAL="taskset $*"
+export KILN_ROOTFS_SMOKE_OPTIONAL="taskset /usr/libexec/kiln-sound-pcm $*"
 PYTHONPATH=${KILN_SMOKE_LIB:-$here/meta-kiln/lib} "${PYTHON:-python3}" -m kiln.rootfs_smoke "$root" "$qemu"

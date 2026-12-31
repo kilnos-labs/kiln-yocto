@@ -12,3 +12,6 @@ do_rootfs[depends] += "virtual/kernel:do_deploy"
 KILN_POST_BUILD_ENV += "V400_KERNEL_OUT=${DEPLOY_DIR_IMAGE}/flsunv400-kernel"
 # The kernel's recipe ran depmod; OE's step wants its own kernel class
 USE_DEPMOD = "0"
+
+# This printer's own player for the screen's sounds: it has to be there
+KILN_SMOKE_OPTIONAL:remove = "/usr/libexec/kiln-sound-pcm"
