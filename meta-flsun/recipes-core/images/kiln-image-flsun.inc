@@ -8,8 +8,8 @@ inherit kiln-image
 KILN_FLSUN_PACKAGES ??= ""
 # flsunt1_defconfig and flsunv400_defconfig: the packages both name. No
 # kiln-host, kiln-metadata, kiln-agent (Kiln's Rust programs aren't built for
-# armv7), no recovery OS, and nothing for USB Bluetooth adapters (BlueZ and
-# Realtek's firmware, which flsunt1_defconfig has)
+# armv7) and no recovery OS. xz: flsun-system's Config.in selects it (the
+# updates and the eMMC install unpack with it)
 IMAGE_INSTALL = " \
 	busybox busybox-udhcpc busybox-syslog eudev kmod \
 	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-skel \
@@ -18,11 +18,11 @@ IMAGE_INSTALL = " \
 	dropbear sudo iproute2 iproute2-ip iproute2-ss iw wpa-supplicant wpa-supplicant-cli \
 	wpa-supplicant-passphrase wireless-regdb-static \
 	dbus networkmanager networkmanager-nmcli \
-	e2fsprogs e2fsprogs-e2fsck e2fsprogs-mke2fs e2fsprogs-tune2fs dosfstools \
+	e2fsprogs e2fsprogs-e2fsck e2fsprogs-mke2fs e2fsprogs-tune2fs dosfstools xz \
 	ca-certificates tzdata chrony chronyc git nginx ustreamer \
 	${KILN_PYTHON3_STDLIB} python3-numpy python3-can python3-pillow klipper moonraker \
 	fluidd mainsail \
-	linux-firmware-bcm43430 linux-firmware-cypress-license \
+	linux-firmware-bcm43430 linux-firmware-cypress-license bluez5 \
 	${KILN_FLSUN_PACKAGES} \
 "
 # The same standard library as the other printers'
@@ -63,6 +63,8 @@ flsun_system() {
 	chmod 0644 $R/etc/inittab
 	ln -sf ../usr/share/zoneinfo/Etc/UTC $R/etc/localtime
 	echo Etc/UTC > $R/etc/timezone
+	# Buildroot's dosfstools is in /sbin, where S01kilnlog calls it
+	ln -sf ..${sbindir}/fsck.fat $R/sbin/fsck.fat
 	# Buildroot's python3 package installs /usr/bin/python -> python3;
 	# plugins with "#!/usr/bin/env python" run on Buildroot images
 	[ -e $R${bindir}/python ] || ln -s python3 $R${bindir}/python

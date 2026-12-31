@@ -3,7 +3,7 @@ DESCRIPTION = "The ext4 for one 1 GiB A/B slot of the card, with its arm64 kerne
 and boot script in /boot; kiln-flsunv400-card makes the card image and the update from it."
 require recipes-core/images/kiln-image-flsun.inc
 KILN_FLSUN_PACKAGES = "flsunv400-system linux-kiln-flsunv400 \
-	bluez5 bluez5-noinst-tools alsa-utils-amixer alsa-utils-aplay evtest i2c-tools"
+	bluez5-noinst-tools alsa-utils-amixer alsa-utils-aplay evtest i2c-tools"
 COMPATIBLE_MACHINE = "flsunv400"
 
 # board/flsunv400/post-build.sh puts the kernel in from its build's folder
