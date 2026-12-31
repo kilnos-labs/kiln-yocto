@@ -45,7 +45,7 @@ for p in $(printer_ids); do
 		*-update.tar) same "$f: the built system" "$(tar -xOf "$D/$f" rootfs.tar.gz | gzip -dc | h)" "$q" ;;
 		*-install.zip)
 			[ "${P_IMAGE##*.}" != tar ] || {	# the stick file is the update file
-				same "$f: the update file" "$(unzip -p "$D/$f" "${f%.zip}/*-$V.tgz" | h)" "$(h < "$D/${f%-install.zip}-update.tar")"
+				same "$f: the update file" "$(unzip -p "$D/$f" "${f%.zip}/Adventurer5M-kiln-$V.tgz" | h)" "$(h < "$D/${f%-install.zip}-update.tar")"
 				continue
 			}
 			same "$f: the built image" "$(unzip -p "$D/$f" "${f%.zip}/rootfs.squashfs" | h)" "$q" ;;
