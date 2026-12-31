@@ -37,7 +37,7 @@ image() {	# NAME IMAGE (squashfs, ext4 or tar): its version and content
 	case $2 in
 	*.ext4)	# debugfs says that it can't set the owners: not root here
 		mkdir "$X/i"
-		"$T/sysroots/x86_64/usr/sbin/debugfs" -R "rdump / $X/i" "$2" > /dev/null 2>&1
+		"$T/sysroots/x86_64/sbin/debugfs" -R "rdump / $X/i" "$2" > /dev/null 2>&1
 		chmod -R u+rwX "$X/i" ;;
 	*.tar) mkdir "$X/i"; tar -xf "$2" -C "$X/i" --exclude='./dev/*' 2> /dev/null ;;
 	*) "$NS/unsquashfs" -q -d "$X/i" "$2" > /dev/null 2>&1 ;;

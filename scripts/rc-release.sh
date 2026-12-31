@@ -142,7 +142,7 @@ done
 # mtools; debugfs gives the unpacked tree owner read, as unsquashfs above
 for t in debugfs mcopy mdir; do
 	x=
-	for d in "$NS/usr/sbin" "$NS/usr/bin"; do [ ! -x "$d/$t" ] || x=$d/$t; done
+	for d in "$NS/sbin" "$NS/usr/bin"; do [ ! -x "$d/$t" ] || x=$d/$t; done
 	[ -n "$x" ] || x=$(command -v $t) || { [ -z "$CARDS" ] || die "$t: not in $NS"; continue; }
 	[ $t = debugfs ] || { ln -s "$x" "$W/bin/$t"; continue; }
 	cat > "$W/bin/debugfs" <<WRAP
