@@ -17,6 +17,6 @@ do_install:append:ad5x() {
 	done
 	install -m 0644 -t ${D}/usr/share/ad5x/defaults/macros $d/macros/*.cfg
 	# the AD5X's extras went in with the recipe's device branch
-	[ -f ${D}/usr/lib/klipper/klippy/extras/ad5x_weight.py ] ||
-		bbfatal "klipper: no ad5x_weight.py from klipper/ad5x/extras"
+	[ -f ${D}/usr/lib/klipper/klippy/extras/ifs.py ] ||
+		bbfatal "klipper: no ifs.py from klipper/ad5x/extras"
 }
