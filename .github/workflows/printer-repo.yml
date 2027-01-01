@@ -1,0 +1,80 @@
+# The pull request check of a printer repository (meta-ad5x, kiln-x2600 ...),
+# called from that repository's own .github/workflows/check.yml:
+#
+#   on:
+#     pull_request:
+#   permissions:
+#     contents: read
+#   jobs:
+#     check:
+#       uses: kilnos-labs/kiln-yocto/.github/workflows/printer-repo.yml@COMMIT
+#       with:
+#         kiln-yocto: COMMIT
+#         machines: creator5
+#
+# COMMIT is the kiln-yocto commit the repository is checked against, the same
+# 40 digits twice. It names the other repositories' commits
+# (kas/printers.yml) and kiln-os's (kas/common.yml).
+#
+# Parse level only (check/printer-repo.sh): kas resolves the kas files with
+# the pull request's files in place of the pinned ones, and
+# check/printer-repo.py reads them. No BitBake, no build, no secrets, GitHub's
+# own runners. Builds and releases run on the maintainer's build machine only.
+name: printer-repo
+
+on:
+  workflow_call:
+    inputs:
+      kiln-yocto:
+        description: The kiln-yocto commit to check against, 40 digits
+        required: true
+        type: string
+      machines:
+        description: The kas files of kiln-yocto that build with this repository, without kas/ and .yml, spaces between
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Only for pull_request, push and hand starts
+        env:
+          EVENT: ${{ github.event_name }}
+          PIN: ${{ inputs.kiln-yocto }}
+        run: |
+          case "$EVENT" in
+            pull_request|push|workflow_dispatch|merge_group) ;;
+            *) echo "::error::not for $EVENT: this check runs a pull request's own files"; exit 1 ;;
+          esac
+          [[ $PIN =~ ^[0-9a-f]{40}$ ]] || { echo "::error::kiln-yocto: a 40-digit commit, not a branch or tag"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kilnos-labs/kiln-yocto
+          ref: ${{ inputs.kiln-yocto }}
+          path: kiln-yocto
+          persist-credentials: false
+      - name: shellcheck, PyYAML and Jinja2 from Ubuntu
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends shellcheck python3-yaml python3-jinja2
+      - name: check/printer-repo.sh
+        env:
+          NAME: ${{ github.event.repository.name }}
+          MACHINES: ${{ inputs.machines }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          rc=0
+          kiln-yocto/check/printer-repo.sh "$NAME" repo "$MACHINES" ${BASE:+"$BASE"} > printer-repo.txt 2>&1 || rc=$?
+          cat printer-repo.txt
+          { echo '### printer-repo'; echo '```'; cat printer-repo.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
