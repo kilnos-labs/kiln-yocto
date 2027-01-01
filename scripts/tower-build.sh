@@ -35,33 +35,27 @@ KILN_TREE=${KILN_TREE:-$HOME/.cache/kiln-tmp/wt-n4m-merged}
 # log keeps the command as given), so a release's kas file after it still
 # pins its own commit
 KILN_TOWER_KAS=${KILN_TOWER_KAS:-$HOME/.config/kiln-yocto/tower.yml}
-TOWER_KAS=kas/local/tower.yml
+TOWER_KAS=kas/local/tower.yml MIRRORS_KAS=kas/local/mirrors.yml
 [ -f "$KILN_TOWER_KAS" ] || { echo "tower-build: no $KILN_TOWER_KAS (the build machine's kiln-os url, branch and commit, kept outside this repository)" >&2; exit 1; }
-# The kiln-os commit and branch: kas/common.yml's, the local kas file's, or
-# the last kas file of the command line that sets its own (a release's kas
-# file, kas/release-rcN.yml)
-kiln_pin() {	# KEY ARGS...
-	local f p v= x key=$1 first=1
-	local a parts fs=(kas/common.yml)
-	shift
-	for a in "$@"; do
-		case $a in *' '*) ;; *.yml|*.yml:*)
-			IFS=: read -r -a parts <<< "$a"
-			if [ -n "$first" ]; then fs+=("${parts[0]}" "$TOWER_KAS" "${parts[@]:1}"); first=; else fs+=("${parts[@]}"); fi ;;
-		esac
-	done
-	for f in "${fs[@]}"; do
-		p=$HERE/$f; [ "$f" != "$TOWER_KAS" ] || p=$KILN_TOWER_KAS
-		[ -f "$p" ] || continue
-		x=$(sed -n "/^  kiln-os:/,/^  [a-z]/s/^    $key: *//p" "$p" | sed 's/ *#.*//')
-		[ -z "$x" ] || v=$x
-	done
-	echo "$v"
-}
-KILN_REF=${KILN_REF:-$(kiln_pin branch "$@")}
-KILN_COMMIT=$(kiln_pin commit "$@")
+# The printers' repositories (kas/printers.yml) come from mirrors beside
+# kiln-os's: kas/local/mirrors.yml, written below, gives kas their file://
+# urls (overrides: only for a repository the build names), and their pinned
+# commits are brought there first, from a clone in KILN_REPOS/NAME when it has
+# the commit on the pin's branch, else from the pin's public URL
+KILN_REPOS=${KILN_REPOS:-}
+# The commits this command line builds: kas/common.yml's and its includes',
+# the local kas file's, or the last kas file's that sets its own (a release's)
+KASFILES=
+for a in "$@"; do
+	case $a in *' '*) ;; *.yml|*.yml:*)
+		p=${a%%:*}; KASFILES=$p:$KILN_TOWER_KAS${a#"$p"}; break ;;
+	esac
+done
+PINS=$("$HERE/scripts/pins.py" "${KASFILES:-kas/common.yml:$KILN_TOWER_KAS}")
+PRINTERS=$("$HERE/scripts/pins.py" --printers "${KASFILES:-kas/common.yml:$KILN_TOWER_KAS}")
+read -r _ _ KILN_BRANCH KILN_COMMIT <<< "$(grep '^kiln-os ' <<< "$PINS")"
+KILN_REF=${KILN_REF:-$KILN_BRANCH}
 [[ $KILN_COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "tower-build: no kiln-os commit (40 hex) in the kas files: '$KILN_COMMIT'" >&2; exit 1; }
-MIRROR=/mnt/scratch/kiln-yocto/kiln-mirror/kiln-os.git
 # Source mirror (keepers, storage pool): read-only in builds; KILN_MIRROR_MODE=rw
 # for the run that fills it
 SRCMIRROR=/mnt/storage/kiln-yocto/downloads-mirror
@@ -110,6 +104,21 @@ fi
 ssh unraid "mkdir -p $ROOT/src/kas/local"
 scp -q "$KILN_TOWER_KAS" "unraid:$ROOT/src/$TOWER_KAS"
 "$HERE/scripts/kiln-mirror.sh" "$KILN_TREE" "$KILN_REF" "$KILN_COMMIT"
+mirrors='header:
+  version: 23
+overrides:
+  repos:
+'
+while read -r name url branch commit; do
+	[ -n "$name" ] || continue
+	tree=$KILN_REPOS/$name
+	[ -n "$KILN_REPOS" ] && git -C "$tree" merge-base --is-ancestor "$commit" "$branch" 2>/dev/null || tree=$url
+	"$HERE/scripts/kiln-mirror.sh" "$tree" "$branch" "$commit" "$name" < /dev/null
+	mirrors+="    $name:
+      url: \"file:///scratch/kiln-mirror/$name.git\"
+"
+done <<< "$PRINTERS"
+printf '%s' "$mirrors" | ssh unraid "cat > $ROOT/src/$MIRRORS_KAS"
 ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q . && mkdir -p $SRCMIRROR" ||
 	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }
 
@@ -181,10 +190,12 @@ SEC=()
 # At most this many CPUs' time for the build; the other 4 stay free
 CPUS=12
 [ "$NAME" = kiln-yocto-qemu ] && SEC=(--security-opt seccomp=unconfined --security-opt apparmor=unconfined)
-# kas/local/tower.yml (the build machine's kiln-os) after the first kas file
+# kas/local/tower.yml (the build machine's kiln-os) after the first kas file,
+# mirrors.yml after the last: whatever url a kas file gives, the container
+# takes the printers' repositories from the mirrors
 KARGS=() first=1
 for a in "$@"; do
-	if [ -n "$first" ]; then case $a in *' '*) ;; *.yml|*.yml:*) a=${a%%:*}:kas/local/tower.yml${a#"${a%%:*}"}; first= ;; esac; fi
+	if [ -n "$first" ]; then case $a in *' '*) ;; *.yml|*.yml:*) a=${a%%:*}:kas/local/tower.yml${a#"${a%%:*}"}:kas/local/mirrors.yml; first= ;; esac; fi
 	KARGS+=("$a")
 done
 docker run --rm --cpus="$CPUS" --name "$NAME" --user root --network "$NET" "${SEC[@]}" \
