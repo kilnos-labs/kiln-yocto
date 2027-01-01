@@ -1,6 +1,7 @@
 #!/bin/bash
 # Release files reproducible: make the AD5X release files twice from the
-# same images (ad5x-release-files.sh into two scratch folders) and compare
+# same images (meta-ad5x's scripts/ad5x-release-files.sh, at the pinned commit,
+# into two scratch folders) and compare
 # them byte for byte; also a listing of what differs, if anything
 # (zip entries: order, dates, extra fields; .swu cpio headers).
 # Runs inside the kas container after the image build, like
@@ -14,7 +15,7 @@ T=${T:-/scratch/tmp/kiln}
 PY=$T/sysroots/x86_64/usr/bin/python3-native/python3
 rm -rf "$W" && mkdir -p "$W"
 for r in a b; do
-	bash "$here/ad5x-release-files.sh" "$W/$r" > "$W/$r.log" 2>&1 ||
+	bash "${REPOS:-/scratch/work}/meta-ad5x/scripts/ad5x-release-files.sh" "$W/$r" > "$W/$r.log" 2>&1 ||
 		{ echo "release-repro-check: run $r failed, see $W/$r.log"; exit 1; }
 	[ $r = a ] && sleep 2	# a later second: unfixed time stamps would differ
 done

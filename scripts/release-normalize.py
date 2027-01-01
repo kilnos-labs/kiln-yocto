@@ -15,7 +15,8 @@ unchanged.
 
 What differs between two runs of Kiln's tools is only that metadata (the
 time of the run, the order a folder is read in); the squashfs images are
-already bit-identical. EPOCH: the Kiln commit's time (ad5x-release-files.sh).
+already bit-identical. EPOCH: the Kiln commit's time (the callers: scripts/ad5x-test.sh,
+meta-ad5x's ad5x-release-files.sh, meta-neptune4max's n4m-release-files.sh).
 """
 import os
 import sys
