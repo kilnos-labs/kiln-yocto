@@ -46,6 +46,12 @@ ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
 [[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.?[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
+# What Kiln's release.sh refuses when it stages, after the builds: a name
+# without the dot after v1.3.1 (-rcN), and no CHANGELOG section for VERSION
+d=$(mktemp -d)
+git -C "$KILN_TREE" show "$COMMIT:tools/release_version.py" > "$d/rv.py" && git -C "$KILN_TREE" show "$COMMIT:CHANGELOG.md" > "$d/CHANGELOG.md" &&
+	python3 -I "$d/rv.py" rc "$V" && python3 -I "$d/rv.py" notes "$V" "$d/CHANGELOG.md"
+r=$?; rm -rf "$d"; [ $r = 0 ] || exit 2
 [[ ${KILN_PIN_BACK:-} =~ ^[a-z0-9\ -]*$ ]] || { echo "release: bad KILN_PIN_BACK" >&2; exit 2; }
 KAS=kas/release-$V.yml
 BASE=$V-${COMMIT:0:8}
