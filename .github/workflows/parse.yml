@@ -1,7 +1,10 @@
 # Parse-only checks on pull requests (docs/printer-interface.md, "Checks"):
-# kas dump of each printer's kas file (kas resolves the includes and checks
-# out every pinned repository) and check/layer-scope.py --strict, which fails
-# when an override is at the wrong layer level (the check "layer-scope").
+# kas dump of each printer's kas file, and check/layer-scope.py --strict on
+# this repository's layers and the printers' (kas checks them out at the
+# commits kas/printers.yml pins, from GitHub: a pin that isn't on its branch
+# fails). The commits must be the ones kiln-os's tools/printer-repos.toml
+# names (check/pins.sh). It fails when an override is at the wrong layer level or a layer is
+# for another version of the interface (the check "layer-scope").
 # No BitBake build, no secrets, GitHub's own runners; builds and releases
 # run on the maintainer's build machine only.
 name: parse
@@ -38,15 +41,36 @@ jobs:
             -e KAS_WORK_DIR=/work -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/kas:/work" -w /repo \
             "$KAS_IMAGE" dump "kas/$MACHINE.yml"
 
+  pins:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: PyYAML from Ubuntu
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends python3-yaml
+      - name: check/pins.sh
+        run: check/pins.sh
+
   layer-scope:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: the printers' repositories at their pinned commits
+        env:
+          KAS_IMAGE: ghcr.io/siemens/kas/kas@sha256:4b210b0be3c887875973c4f4c35470b4ecf3edd2346c9de1bdd33feae5b86e94
+        run: |
+          mkdir -p "$RUNNER_TEMP/repos"
+          docker run --rm --user root -e USER_ID="$(id -u)" -e GROUP_ID="$(id -g)" \
+            -e KAS_WORK_DIR=/work -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/repos:/work" -w /repo \
+            "$KAS_IMAGE" checkout --skip setup_environ --skip write_bbconfig kas/printers.yml
       - name: check/layer-scope.py --strict
         run: |
-          rc=0; python3 check/layer-scope.py --strict > layer-scope.txt || rc=$?
+          rc=0; python3 check/layer-scope.py --strict --repos "$RUNNER_TEMP/repos" > layer-scope.txt || rc=$?
           cat layer-scope.txt
           { echo '### layer-scope'; echo '```'; cat layer-scope.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"

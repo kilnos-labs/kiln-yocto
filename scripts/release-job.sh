@@ -64,6 +64,26 @@ keep_legal() {
 	cp -al "$2/deploy/sources" "$2/deploy/licenses" "$k/deploy/" && ok "$1: its sources and licences are kept" ||
 		bad "$1: can't keep its sources and licences"
 }
+# The printers' repositories as the release's kas file pins them: kas leaves a
+# changed checkout as it is, with a warning only
+REPOS=/scratch/work
+pins=$(/usr/bin/python3 "$HERE/pins.py" --printers "kas/common.yml:kas/release-$V.yml") && [ -n "$pins" ] || bad "no pins in kas/release-$V.yml"
+while read -r name _ _ commit; do
+	[ "$(git -c safe.directory='*' -C "$REPOS/$name" rev-parse HEAD 2>/dev/null)" = "$commit" ] &&
+		[ -z "$(git -c safe.directory='*' --no-optional-locks -C "$REPOS/$name" status --porcelain 2>&1)" ] ||
+		bad "$REPOS/$name is not the release's ${commit:0:12}, unchanged"
+done <<< "$pins"
+# kiln-os: the release's commit, unchanged, with exactly the printers' files it
+# pins (laid over it by scripts/kas-run.sh; git doesn't list them)
+K=$REPOS/kiln-os
+[ "$(git -c safe.directory='*' -C "$K" rev-parse HEAD 2>/dev/null)" = "$COMMIT" ] &&
+	[ -z "$(git -c safe.directory='*' --no-optional-locks -C "$K" status --porcelain --untracked-files=no 2>&1)" ] ||
+	bad "$K is not ${COMMIT:0:12}, unchanged"
+if [ -f "$K/tools/printer_repos.py" ]; then
+	/usr/bin/python3 -I "$K/tools/printer_repos.py" check --tree "$K" > "$X/own" 2>&1 && ok "the printers' own files: $(cat "$X/own")" ||
+		bad "the printers' own files: $(head -5 "$X/own")"
+fi
+[ $fail = 0 ] || { echo "$JOB: FAIL"; exit 1; }
 case $JOB in
 ad5x)
 	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
@@ -71,8 +91,7 @@ ad5x)
 	keep_legal ad5x "$T"; keep_legal ad5x-recovery "$TR"
 	image main "$SQ"; cp "$X/i/etc/init.d/"S99ad5x-* "$X/" 2>/dev/null
 	for f in S99ad5x-booted S99ad5x-install-recovery S99ad5x-update-recovery; do
-		git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/package/flashforge-x2600/init.d/$f" 2>/dev/null |
-			cmp -s - "$X/$f" && ok "$f is the commit's" || bad "$f is not the commit's"
+		cmp -s "$K/buildroot/package/flashforge-x2600/init.d/$f" "$X/$f" && ok "$f is the commit's" || bad "$f is not the commit's"
 	done
 	echo "  slot: $((104857600 - $(stat -L -c %s "$SQ"))) bytes left"
 	rm -rf "$X/i"; image recovery "$RQ" ;;
@@ -103,7 +122,7 @@ WRAP
 		ok "vendor-free: $(tail -1 "$W/$JOB-vendor-free.log")"
 	else bad "vendor-free (work/release-$V/$JOB-vendor-free.log)"; fi
 	s=$(date +%s)
-	timeout -k 30 3000 bash "$HERE/qemu-image-test.sh" > "$W/$JOB-qemu.log" 2>&1 &&
+	timeout -k 30 3000 bash "$REPOS/meta-neptune4max/scripts/qemu-image-test.sh" > "$W/$JOB-qemu.log" 2>&1 &&
 		ok "QEMU image test $(( $(date +%s) - s ))s" || bad "QEMU image test (work/release-$V/$JOB-qemu.log)"
 	tail -5 "$W/$JOB-qemu.log" | cut -c1-200 | sed 's/^/  /' ;;
 stage)
@@ -145,8 +164,8 @@ repro)	# with kas/repro.yml: empty TMPDIRs at another path
 		[ -n "$n" ] && ok "$JOB: $((n >> 20)) MB on the printer, $(stat -L -c %s "$u") bytes to download" ||
 			bad "$JOB: no update file in ${Q%/*}/$JOB-out" ;;
 	*)
-	max=$(git -c safe.directory='*' -C /scratch/work/kiln-os show "$COMMIT:buildroot/board/$JOB/device.toml" 2>/dev/null |
-		sed -n -e 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p' -e 's/^rootfs_max = "\([0-9]*\)GiB".*/\1*1024/p')
+	max=$(sed -n -e 's/^rootfs_max = "\([0-9]*\)MiB".*/\1/p' -e 's/^rootfs_max = "\([0-9]*\)GiB".*/\1*1024/p' \
+		"$K/buildroot/board/$JOB/device.toml" 2>/dev/null)
 	max=$((${max:-0}))
 	left=$((max * 1048576 - $(stat -L -c %s "$Q")))
 	[ "$left" -ge 0 ] && ok "$JOB: $left bytes left in its slot (${max} MiB)" || bad "$JOB: larger than its slot ($max MiB; 0: no rootfs_max)"

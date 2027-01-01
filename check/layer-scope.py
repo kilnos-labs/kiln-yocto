@@ -5,6 +5,8 @@ Prints findings and exits 0; --strict, as the pull request check runs it:
 exit 1 when there are findings. Reads the layer files only; no bitbake, no build, no network.
 
   check/layer-scope.py                 every meta-* layer of this repository
+  check/layer-scope.py --repos DIR     and of the printers' repositories checked
+                                       out in DIR (kas checkout of kas/printers.yml)
   check/layer-scope.py meta-kiln ../meta-creator5/meta-creator5
   check/layer-scope.py --machine creator5=meta-creator5 ...
 
@@ -28,8 +30,12 @@ What it looks at, in .bb, .bbappend, .bbclass, .inc and .conf files:
     allarch or native one, so also every upstream recipe): it would have
     another signature for that printer. The recipe is looked up in the given
     layers, so give a printer layer together with the layers it depends on
+  - LAYERDEPENDS: a layer written for another version of meta-kiln or of
+    another given layer ("kiln (=1)" and LAYERVERSION_kiln), which BitBake
+    would refuse. A layer that names no version of kiln is listed, not a finding
 """
 import argparse
+import glob
 import os
 import re
 import sys
@@ -94,6 +100,7 @@ def recipe_name(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('layers', nargs='*', help='layer folders (default: ./meta-*)')
+    ap.add_argument('--repos', metavar='DIR', help='also every meta-* layer of the repositories in DIR')
     ap.add_argument('--machine', action='append', default=[], metavar='MACHINE=LAYER',
                     help='a machine whose conf is not in the given layers, and its printer layer folder name')
     ap.add_argument('--strict', action='store_true', help='exit 1 when there are findings')
@@ -102,7 +109,15 @@ def main():
     top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     layers = a.layers or sorted(os.path.join(top, d) for d in os.listdir(top)
                                 if d.startswith('meta-') and os.path.isdir(os.path.join(top, d)))
-    layers = [os.path.normpath(l) for l in layers]
+    if a.repos:
+        found = sorted(glob.glob(os.path.join(a.repos, '*', 'meta-*', 'conf', 'layer.conf')))
+        if not found:
+            ap.error('no layers in ' + a.repos)
+        layers += [os.path.dirname(os.path.dirname(p)) for p in found]
+    layers = [os.path.abspath(l) for l in layers]
+    twice = {os.path.basename(l) for l in layers if [os.path.basename(x) for x in layers].count(os.path.basename(l)) > 1}
+    if twice:
+        ap.error('in two places: ' + ' '.join(sorted(twice)))
     rel = lambda p: os.path.relpath(p, os.path.commonpath(layers + [top]) if len(layers) > 1 else os.path.dirname(layers[0]))
     lname = {l: os.path.basename(l) for l in layers}
     coll = {l: collection(l) for l in layers}
@@ -155,6 +170,24 @@ def main():
 
     def add(kind, path, n, msg):
         findings.append((kind, rel(path), n, msg))
+
+    # The interface version each layer is written for
+    version, needs, unversioned = {}, {}, []
+    for l in layers:
+        p = os.path.join(l, 'conf', 'layer.conf')
+        for n, t in logical_lines(p) if os.path.isfile(p) else ():
+            m = re.match(r'\s*LAYER(VERSION|DEPENDS)_(\S+)\s*\+?=\s*"([^"]*)"', t)
+            if m and m.group(1) == 'VERSION':
+                version[m.group(2)] = m.group(3).strip()
+            elif m:
+                needs[l] = (p, n, dict(re.findall(r'([\w.-]+)(?:\s*\(=\s*([^)\s]+)\s*\))?', m.group(3))))
+    for l in layers:
+        p, n, deps = needs.get(l, ('', 0, {}))
+        for dep, want in deps.items():
+            if want and dep in version and version[dep] != want:
+                add('layer-version', p, n, '%s is written for %s version %s, and this is version %s' % (lname[l], dep, want, version[dep]))
+        if level[l] != 'core' and not deps.get('kiln'):
+            unversioned.append(lname[l])
 
     mach_re = '|'.join(re.escape(m) for m in sorted(machines, key=len, reverse=True)) or r'(?!x)x'
     cmp_re = re.compile(r"""(?:[=!]=\s*['"](%s)['"])|(?:['"](%s)['"]\s*[=!]=)""" % (mach_re, mach_re))
@@ -232,6 +265,7 @@ def main():
                             add('soc-elsewhere', p, n, '%s in %s (%s level); %s is %s\'s' % (what, lname[l], lv, name, lname[owner]))
 
     kinds = {
+        'layer-version': 'layers for another version of the interface',
         'machine-conf': 'machine confs outside their printer layer',
         'machine-outside-printer': 'machine names in core, SoC or family layers',
         'other-printer': "another printer's machine name in a printer layer",
@@ -244,6 +278,8 @@ def main():
     print('layers: ' + ', '.join('%s=%s' % (lname[l], level[l]) for l in layers))
     print('machines: ' + ', '.join('%s (%s)' % (m, printer_layer.get(m, 'no printer layer')) for m in sorted(machines)))
     print('SoC/family overrides: ' + (', '.join('%s (%s)' % (o, lname[l]) for o, l in sorted(socovr.items())) or 'none'))
+    if unversioned:
+        print('no version of meta-kiln in LAYERDEPENDS: ' + ', '.join(unversioned))
     for k, title in kinds.items():
         fs = [f for f in findings if f[0] == k]
         if not fs:

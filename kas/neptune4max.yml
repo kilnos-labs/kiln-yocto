@@ -9,10 +9,12 @@ machine: neptune4max
 target: kiln-neptune4max-emmc
 
 repos:
-  kiln-yocto:
+  meta-neptune4max:
     layers:
       meta-kiln-rk3328:
+        prio: 15
       meta-neptune4max:
+        prio: 10
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,

@@ -7,10 +7,12 @@ header:
 # share: the SoC and the Flashforge family layer, and SWUpdate for the
 # recovery OS. No machine or target of its own
 repos:
-  kiln-yocto:
+  kiln-x2600:
     layers:
       meta-kiln-x2600:
+        prio: 15
       meta-flashforge-x2600:
+        prio: 25
 
   # SWUpdate for the recovery OS (wrynose branch)
   meta-swupdate:

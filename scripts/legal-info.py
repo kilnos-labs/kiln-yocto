@@ -180,7 +180,7 @@ def extras(a, archives, src_out, readme, check):
         readme.add(("klipper-mcu-firmware", fv, "GPL-3.0-only",
                     "%s (+ klipper/mcu-patches/ and klipper/mcu-configs/ in this repository)" % n))
         check.append("ok extra klipper-mcu %s: %s" % (full[:12], n))
-    for spec in a.layer:
+    for spec in a.layer + a.kiln_layer:
         name, _, gd = spec.partition("=")
         g = ["git", "--no-optional-locks", "-c", "safe.directory=*", "-C", gd]
         rev = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
@@ -198,9 +198,19 @@ def extras(a, archives, src_out, readme, check):
                 sys.exit("legal-info: gzip failed for " + n)
         archives[n] = dst
         lic = {"bitbake": "GPL-2.0-only", "openembedded-core": "MIT", "meta-openembedded": "MIT",
-               "meta-swupdate": "MIT", "kiln-yocto": "GPL-3.0-or-later"}.get(name, "NOASSERTION")
+               "meta-swupdate": "MIT", "kiln-yocto": "GPL-3.0-or-later"}.get(name, "GPL-3.0-or-later" if spec in a.kiln_layer else "NOASSERTION")
         readme.add((name, rev[:12], lic, "%s (build layer)" % n))
         check.append("ok layer %s %s: %s" % (name, rev[:12], n))
+
+
+def pinned(kiln):
+    """(url, commit) of the printers' repositories this kiln-os takes files from"""
+    import tomllib
+    p = os.path.join(kiln or "", "tools", "printer-repos.toml")
+    if not kiln or not os.path.isfile(p):
+        return []
+    with open(p, "rb") as f:
+        return [(r["url"], r["commit"]) for r in tomllib.load(f).get("repos", {}).values() if r.get("commit")]
 
 
 def main(argv):
@@ -213,6 +223,8 @@ def main(argv):
     ap.add_argument("--kiln", help="the Kiln checkout (tools/build_mcu.sh's Klipper, klipper/mcu-dicts)")
     ap.add_argument("--layer", action="append", default=[], metavar="NAME=GITDIR",
                     help="a build layer's repository, archived at its HEAD (git archive)")
+    ap.add_argument("--kiln-layer", action="append", default=[], metavar="NAME=GITDIR",
+                    help="the same for a printer's repository (kas/printers.yml), under Kiln's licence")
     ap.add_argument("--dl", default="/scratch/downloads/kiln-legal", help="download cache for the extras")
     ap.add_argument("images", nargs="+")
     a = ap.parse_args(argv)
@@ -341,7 +353,12 @@ def main(argv):
         f.write("Source archives: https://github.com/%s/releases/tag/sources\n" % a.repo)
         f.write("Each src-PACKAGE-VERSION-yocto.tar holds the original source as downloaded,\n"
                 "the patches applied to it and their order (series).\n")
-        f.write("Kiln OS's own code: https://github.com/%s/tree/%s\n\n" % (a.repo, tag))
+        f.write("Kiln OS's own code: https://github.com/%s/tree/%s\n" % (a.repo, tag))
+        own = pinned(a.kiln)
+        if own:
+            f.write("The printers' own files of it (the folder kiln-os/ of each):\n")
+            f.writelines("%s/tree/%s\n" % (url.removesuffix(".git"), c) for url, c in own)
+        f.write("\n")
         f.write("PACKAGE | VERSION | LICENCE | SOURCE\n")
         for r in sorted(readme):
             f.write(" | ".join(r) + "\n")

@@ -20,7 +20,7 @@
 # Need a built image
 IMAGE_STEPS=" root-password-images image moonraker wizard mcu make_swu recovery install plugin-repos-start boot-smoke web-ssh-ad5x web-ssh-neptune4max "
 # Not run here: HelixScreen's unit tests (Kiln's builder), the Buildroot
-# Neptune build and its QEMU test (scripts/qemu-image-test.sh is this one's)
+# Neptune build and its QEMU test (meta-neptune4max's scripts/qemu-image-test.sh is this one's)
 APART=" helixscreen neptune4max-build neptune4max-image "
 # The long ones: still running while the build starts
 EARLY_NOT=" ifs return-stock bootloader-install plugin-repos "

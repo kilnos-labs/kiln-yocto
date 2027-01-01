@@ -12,8 +12,11 @@ repos:
   kiln-yocto:
     layers:
       meta-kiln-rv1126:
+        prio: 15
       meta-flsun:
+        prio: 30
       meta-flsunt1:
+        prio: 30
 
 local_conf_header:
   20-flsunt1: |

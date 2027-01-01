@@ -6,15 +6,16 @@ header:
 # Kiln OS for the Flashforge AD5X: the system image (LZO squashfs, 100 MiB
 # slot) and the recovery OS it carries (multiconfig ad5x-recovery). The
 # release files (.swu, install and rescue zips) come from
-# scripts/ad5x-release-files.sh on the deploy folders.
+# meta-ad5x's scripts/ad5x-release-files.sh on the deploy folders.
 machine: ad5x
 target:
   - kiln-image-ad5x
 
 repos:
-  kiln-yocto:
+  meta-ad5x:
     layers:
       meta-ad5x:
+        prio: 30
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,

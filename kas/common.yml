@@ -1,5 +1,7 @@
 header:
   version: 23
+  includes:
+    - kas/printers.yml
 
 # Kiln OS on Yocto: trial (2026-12-14). Yocto 6.0 "Wrynose" (LTS to April 2030),
 # every layer pinned to a commit.
@@ -23,8 +25,15 @@ repos:
 
   kiln-yocto:
     layers:
-      # core only: a machine's kas file adds its SoC, family and printer layers
+      # core only: a machine's kas file adds its SoC, family and printer layers.
+      # prio: the order in BBLAYERS, higher first. Kiln's layers all have the
+      # same BBFILE_PRIORITY, so BitBake applies their bbappends and searches
+      # BBPATH in this order. Without prio kas sorts by repository name, and
+      # the order would change when a layer moves to another repository. The
+      # values keep v1.3.1's: 30 ad5x, creator5, ad5m, flsun*; 25 flashforge-x2600;
+      # 20 kiln; 15 the SoCs; 10 neptune4max, snapmakeru1
       meta-kiln:
+        prio: 20
 
   bitbake:
     url: https://git.openembedded.org/bitbake

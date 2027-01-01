@@ -1,7 +1,9 @@
 #!/bin/bash
 # A test round's folder for scripts/kiln-tests.sh; runs on the build machine
 # itself (scripts/release.sh sends it there):
-#   round-setup.sh gate ROUND COMMIT   the tested Kiln commit and the scripts
+#   round-setup.sh gate ROUND COMMIT [REPO...]
+#                                      the tested Kiln commit, the printers'
+#                                      repositories it pins, the scripts
 #   round-setup.sh images ROUND        the built images, copied in
 #   round-setup.sh clean ROUND         the images and stock references away
 #                                      (the logs stay)
@@ -19,6 +21,13 @@ gate)
 	mkdir -p "$R/smoke-lib" "$R/logs" "$R/tmp" "$R/firmware/ff-repo" "$R/firmware/stock-3.1.0/unpacked"
 	git -c safe.directory='*' clone -q --no-checkout "$Y/kiln-mirror/kiln-os.git" "$R/kiln-os"
 	git -C "$R/kiln-os" -c safe.directory='*' -c advice.detachedHead=false checkout -q "$COMMIT"
+	# their files are laid over each copy of kiln-os a test makes
+	# (scripts/kiln-overlay.sh, in the test container: no Python here)
+	mkdir "$R/printers"
+	for p in "${@:4}"; do
+		[[ $p =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "round-setup: bad name $p" >&2; exit 2; }
+		git -c safe.directory='*' clone -q "$Y/kiln-mirror/$p.git" "$R/printers/$p"
+	done
 	cp -r "$Y/src/scripts" "$R/scripts"
 	cp -r "$Y/src/meta-kiln/lib/kiln" "$R/smoke-lib/"
 	cp -r "$Y/work/bitbake/lib" "$R/bitbake-lib"

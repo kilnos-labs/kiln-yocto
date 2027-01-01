@@ -4,7 +4,6 @@
 # test container, its mirror), trial and benchmark kas variants
 TRIAL.md export-ignore
 BUILD-TIMES.md export-ignore
-docs/ad5x-survey.md export-ignore
 scripts/tower-build.sh export-ignore
 scripts/bench-log.sh export-ignore
 scripts/build-times.py export-ignore

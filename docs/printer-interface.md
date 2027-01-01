@@ -2,15 +2,15 @@
 
 The contract between Kiln's core layer, the SoC and family layers, and the
 printer layers. It is what a printer layer may rely on, and what it has to
-provide, once each printer lives in a repository of its own (issue #1).
+provide. Each printer has a repository of its own (issue #1).
 Anything in core that this file doesn't name is internal: a printer that
 needs more asks for it in core instead of bbappending core's recipes.
 
 Interface version: **1** (`LAYERVERSION_kiln = "1"`, `LAYERVERSION_kilnx2600 = "1"`).
 
-Status: the layers follow this file and `check/layer-scope.py` reports
-nothing. They are all still in this repository; the repositories split
-next, each layer moving with its history.
+Status: the printers' layers are in their own repositories, and builds take
+them from there at the commits `kas/printers.yml` pins. Only the FLSUN layers
+are still in this repository.
 
 ## Repositories and maintainers
 
@@ -19,9 +19,10 @@ next, each layer moving with its history.
 | `kiln-yocto` (core) | `meta-kiln` (distro `kiln`, Kiln's apps, classes), the shared kas files, the checks, the release tooling | djvalic |
 | `kiln-x2600` | `meta-kiln-x2600` (SoC: tune, kernels, SPL and U-Boot, chainload) and `meta-flashforge-x2600` (family: what the Flashforge X2600 printers share) | djvalic, jolting |
 | `meta-ad5x` | the Flashforge AD5X: the reference printer that core changes are checked against | djvalic |
-| `meta-neptune4max` | the Elegoo Neptune 4 Max (with display-connector and the ZNP-K1 board files until a second Neptune model) | djvalic |
+| `meta-neptune4max` | the Elegoo Neptune 4 Max, with `meta-kiln-rk3328` (SoC) (and with display-connector and the ZNP-K1 board files until a second Neptune model) | djvalic |
 | `meta-creator5` | the Flashforge Creator 5 / 5 Pro | jolting |
 | `meta-ad5m` | the Flashforge Adventurer 5M, with `meta-kiln-r528` (SoC) | DIEHARDave |
+| `meta-snapmakeru1` | the Snapmaker U1, with `meta-kiln-rk3562` (SoC) | DIEHARDave |
 | FLSUN | in `kiln-yocto` for now: `meta-kiln-rv1126`, `meta-kiln-a133` (SoCs), `meta-flsun` (what the FLSUN printers share), `meta-flsunt1` (T1 Pro), `meta-flsunv400`; a repository of their own is the FLSUN maintainers' call | DIEHARDave, djvalic |
 
 Every printer repository is GPL like kiln-os, carries no vendor files, and
@@ -30,8 +31,9 @@ Rockchip's rkbin binaries (accepted for the Neptune and the FLSUN T1 only,
 each in its own kas file, fetched at a pinned commit and never stored in a
 repository, until a source-built replacement works on that SoC);
 a source-built TPL and TF-A replaces them once tested on a printer.
-`meta-kiln-rk3328` stays in core until a second RK3328 printer or another
-decision.
+`meta-kiln-rk3328` is in `meta-neptune4max`, and `meta-kiln-rk3562` in
+`meta-snapmakeru1`, each with the only printer that uses it. A second printer
+of that SoC needs the layer in a repository of its own, as `kiln-x2600`.
 
 ## Levels
 
@@ -46,6 +48,18 @@ Dependencies point down only.
 
 A printer repository never depends on another printer's. A file two
 printers need moves down a level (family, SoC or core).
+
+### Order
+
+All of Kiln's layers have `BBFILE_PRIORITY` 10, so BitBake applies their
+bbappends, and looks for conf files and classes, in the order of `BBLAYERS`.
+kas sorts that list by `prio` (higher first), then by the repository's name,
+then the layer's. Every Kiln layer in a kas file therefore has a `prio`, so
+its place doesn't depend on which repository it is in: 30 `meta-ad5x`,
+`meta-creator5`, `meta-ad5m` and the FLSUN family and printers; 25
+`meta-flashforge-x2600`; 20 `meta-kiln`; 15 the SoC layers; 10
+`meta-neptune4max` and `meta-snapmakeru1`. This is v1.3.1's order.
+Changing a value can change images.
 
 ## Override names by level
 
@@ -140,21 +154,22 @@ Recipes, all with `COMPATIBLE_MACHINE = "<machine>"` or under `:<machine>`:
   under `:<machine>` (klipper, [HelixScreen](#helixscreen),
   flashforge-x2600-recovery).
 
-Outside the layer, in the same repository:
-- `kas/<machine>.yml`: includes `kas/x2600.yml` of `kiln-x2600` (the SoC
-  and family layers and meta-swupdate, itself on core's `kas/common.yml`)
-  or, without a family, core's `kas/common.yml`; adds its own layers; names
-  the machine and targets; and sets `BBMULTICONFIG = "<machine>-recovery"`
-  and `KILN_RECOVERY_TMPDIR` in its `20-<machine>` section. It holds no
-  `url:` or `commit:` of core or `kiln-x2600`: those are in
-- `kas/pins.yml`, for the repository's own work and checks
-  (`kas build kas/pins.yml:kas/<machine>.yml`, see [Pins](#pins)). Not in
-  the tree yet: it comes with the repository split. Until then core and the
-  printer layers are one checkout, with nothing to pin between them;
-- a release script that writes the printer's release files into a folder
-  (today `scripts/ad5x-release-files.sh`, `scripts/n4m-release-files.sh`),
-  file names with maker and model (`flashforge-ad5x`, `elegoo-neptune4max`);
-- `docs/`, and its tests.
+In the printer's repository, beside the layer:
+- its tests (`meta-neptune4max`: `scripts/qemu-image-test.sh`, which a release
+  runs from the pinned checkout) and `docs/`.
+
+In core:
+- `kas/<machine>.yml`: includes `kas/x2600.yml` (the SoC and family layers
+  and meta-swupdate, itself on `kas/common.yml`) or, without a family,
+  `kas/common.yml`; names the printer's layers, each with its `prio`
+  ([Order](#order)); names the machine and targets; and sets
+  `BBMULTICONFIG = "<machine>-recovery"` and `KILN_RECOVERY_TMPDIR` in its
+  `20-<machine>` section. It has no `url:` or `commit:`: those are in
+- `kas/printers.yml`, the one list of the printers' repositories and their
+  commits ([Pins](#pins));
+- its line in `scripts/printers.sh`, for a release;
+- the release files: Kiln's `tools/release.sh` makes them, with maker and
+  model in the names (`flashforge-ad5x`, `elegoo-neptune4max`).
 
 ## What core provides
 
@@ -192,9 +207,12 @@ notice that the file changed. A variable that holds a layer's own path
   change** to this interface: a variable, class, include, hook, override or
   multiconfig name removed or renamed, or its meaning changed. Additions
   don't change it.
+- Every layer names the version of `kiln` it needs, the SoC layers too
+  (`meta-kiln-rk3328` and `meta-kiln-rk3562`: from their next pin).
 - A bump comes with an entry in [Changes](#changes) saying what a printer
-  layer has to do. Each printer repository moves its `LAYERDEPENDS` when it
-  moves its pin to that core.
+  layer has to do. The pull request that bumps it moves the pins too, to
+  commits of the printers' repositories with the new `LAYERDEPENDS`: with the
+  old ones the build doesn't parse.
 
 ## Patch folders
 
@@ -267,24 +285,27 @@ defined for code only one printer has.
 
 - Every kas repository entry has a `commit:` (with its `branch:`), and the
   kas container is pinned by digest.
-- A printer repository pins the core and `kiln-x2600` commits it was tested
-  with, and kiln-os, for its own work and checks. It moves them itself after
-  testing a newer one; core doesn't move a printer's pins.
-- A release pins each printer repository's commit (and `kiln-x2600`'s and
-  kiln-os's) in one release kas file in core, and builds them together with
-  the core it is in. That file
-  - names `kiln-yocto:` too, with nothing under it (kas looks for every
-    repository an include names, and that is this checkout);
-  - gives each pinned repository `layers: {.: disabled}` (one without layers
-    counts as a layer itself, and a printer's build has the other printers'
-    repositories without layers);
-  - includes each printer's `kas/<machine>.yml`, never its `kas/pins.yml`:
-    in kas an included file's `url:` and `commit:` win over "this checkout",
-    so with a core pin in the machine file the release would build that
-    older core, without an error.
+- `kas/printers.yml` has the printers' repositories, each at a commit of its
+  `main`. The commits are decided in kiln-os (`tools/printer-repos.toml`) and
+  copied here by `scripts/pins.py --write`; builds, releases and the pull
+  request check stop when they differ. `kas/common.yml` includes it, so every build checks out all of
+  them; `layers: {.: disabled}` keeps one from being a layer until a machine's
+  kas file names its layers.
+- A merge in a printer's repository changes no build. Its new commit gets in
+  by a pull request on kiln-os that moves the pin ([releases.md](releases.md), "A
+  maintainer's change"). The maintainer opens it; core doesn't move a
+  printer's pin without them.
+- A release's kas file (`kas/release-*.yml`) records the commit of every
+  repository, as kas `overrides:` (they change only a repository the build
+  names). `scripts/release.sh` writes them and stops when one is missing.
+- To build with changes of your own, a kas file after the machine's with your
+  clone's `url`, `branch` and `commit`, under `overrides:` `repos:`.
+- On the build machine the repositories come from bare mirrors
+  (`scripts/tower-build.sh`): the pinned commits are brought there before
+  the container starts, and the container has no login to anything.
 
-  A printer whose `LAYERDEPENDS` doesn't match the release's core doesn't
-  parse, and is fixed or left out.
+  A printer whose `LAYERDEPENDS` doesn't match core's version doesn't parse,
+  and is fixed or left out.
 
 ## Releases
 
@@ -300,7 +321,7 @@ defined for code only one printer has.
 ## Checks
 
 `layer-scope.py --strict` fails a pull request that puts an override at the
-wrong level. `sametune.sh` is report-only: it prints what it finds and exits
+wrong level, or that pins a layer written for another interface version. `sametune.sh` is report-only: it prints what it finds and exits
 0.
 
 ### check/layer-scope.py
@@ -315,6 +336,9 @@ layer, and a printer layer's bbappend of a recipe that isn't `MACHINE_ARCH`
 
 ```sh
 check/layer-scope.py                       # every meta-* layer here
+# and the printers', at their pinned commits
+KAS_WORK_DIR=/tmp/repos kas checkout --skip setup_environ --skip write_bbconfig kas/printers.yml
+check/layer-scope.py --strict --repos /tmp/repos
 check/layer-scope.py meta-kiln ../meta-creator5/meta-creator5
 check/layer-scope.py meta-kiln --machine creator5=meta-creator5
 check/layer-scope.py --strict              # exit 1 on findings
@@ -351,9 +375,21 @@ the first differing task and a `bitbake-diffsigs` command for it.
 ### GitHub
 
 `.github/workflows/parse.yml` runs on pull requests: `kas dump` of each
-printer's kas file in the kas container the build machine uses, and the
-`layer-scope.py --strict` result, also in the job summary. No BitBake
+printer's kas file in the kas container the build machine uses, and
+`layer-scope.py --strict` on the layers here and in the pinned repositories,
+which kas takes from GitHub; the result is in the job summary too.
+`check/pins.sh` compares `kas/printers.yml` with the pinned kiln-os. No BitBake
 build, no secrets, GitHub's own runners.
+
+`.github/workflows/printer-repo.yml` is the same for a pull request in a
+printer's repository, which calls it at a kiln-yocto commit: kas resolves the
+printer's kas files with the pull request's files in place of the pin, and
+`check/printer-repo.py` reads the files (its header lists what it checks). On
+your own machine, from a clone of this repository:
+
+```sh
+check/printer-repo.sh meta-creator5 ../meta-creator5 creator5
+```
 
 ## Changes
 
@@ -366,3 +402,9 @@ build, no secrets, GitHub's own runners.
   board lists, `KILN_PATCH_DIRS` defaults to `"shared"`,
   the HelixScreen recipe is in core, `KILN_RM_WORK_EXCLUDE` is new, `kas/common.yml` has `meta-kiln` only, and
   the Neptune's multiconfig is `neptune4max-recovery`.
+- After v1.3.1, still interface 1: the printers' layers are in their own
+  repositories (`kas/printers.yml`), each kas layer entry has a `prio`, and
+  a SoC layer's `LAYERDEPENDS` names the version of `kiln` too. kiln-os
+  decides their commits, and their folder `kiln-os/` is laid over the kiln-os
+  checkout (`KILN_SRC`) before a build: a recipe finds the files where they
+  always were, and `KILN_COMMIT` is still the kiln-os commit.

@@ -12,5 +12,8 @@ repos:
   kiln-yocto:
     layers:
       meta-kiln-a133:
+        prio: 15
       meta-flsun:
+        prio: 30
       meta-flsunv400:
+        prio: 30

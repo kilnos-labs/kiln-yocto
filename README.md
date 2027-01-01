@@ -10,26 +10,29 @@ the Kiln OS repository
 
 - `meta-kiln`: the Kiln OS distro (`kiln`), Kiln's packages (HelixScreen too) and the
   image classes (`kiln-image`, the boot and content checks)
-- `meta-kiln-x2600`: the Ingenic X2600: tune, kernels, boot loader, and
-  the tune's packages set as on Buildroot
-- `meta-flashforge-x2600`: what Flashforge's X2600 printers share (start-up,
-  the recovery OS)
-- `meta-ad5x`: the AD5X: machine, images (main and recovery), its own
-  start-up and boards' firmware
-- `meta-creator5`: the Creator 5 / 5 Pro: machine, images (main and
-  recovery), its boards' Klipper firmware and its USB Ethernet firmware
-  (experimental: `kas/creator5.yml`)
-- `meta-kiln-r528`, `meta-ad5m`: the Flashforge Adventurer 5M: the
-  Allwinner R528's tune and what the maker's 5.4 kernel needs, machine and
-  image (a tar and the install and update files; no kernel, experimental:
-  `kas/ad5m.yml`)
-- `meta-kiln-rk3328`, `meta-neptune4max`: the Neptune 4 Max's board, images
-  and eMMC image
-
 - `meta-kiln-rv1126`, `meta-kiln-a133`, `meta-flsun`, `meta-flsunt1`,
   `meta-flsunv400`: the FLSUN T1 Pro and the FLSUN V400's Speeder Pad:
   boards, what the two share, images, boot loaders, card images and updates
   (experimental)
+
+The other printers' layers are in their own repositories, which the build
+takes at the commits in `kas/printers.yml`:
+
+- [kiln-x2600](https://github.com/kilnos-labs/kiln-x2600): the Ingenic X2600
+  (tune, kernels, boot loader) and what Flashforge's X2600 printers share
+  (start-up, the recovery OS)
+- [meta-ad5x](https://github.com/kilnos-labs/meta-ad5x): the Flashforge AD5X
+- [meta-creator5](https://github.com/kilnos-labs/meta-creator5): the
+  Flashforge Creator 5 / 5 Pro (experimental)
+- [meta-ad5m](https://github.com/kilnos-labs/meta-ad5m): the Flashforge
+  Adventurer 5M and its Allwinner R528 (experimental)
+- [meta-neptune4max](https://github.com/kilnos-labs/meta-neptune4max): the
+  Elegoo Neptune 4 Max and its Rockchip RK3328
+- [meta-snapmakeru1](https://github.com/kilnos-labs/meta-snapmakeru1): the
+  Snapmaker U1 and its Rockchip RK3562 (experimental)
+
+What a printer's layer may rely on: `docs/printer-interface.md`. How a change
+there gets into a release: `docs/releases.md`.
 
 Upstream layers (pinned in `kas/common.yml`): bitbake, openembedded-core,
 meta-openembedded, meta-swupdate.
@@ -41,12 +44,23 @@ With kas (https://kas.readthedocs.io):
     kas build kas/ad5x.yml
     kas build kas/neptune4max.yml
     kas build kas/creator5.yml        # experimental
+    kas build kas/snapmakeru1.yml     # experimental
     kas build kas/flsunt1.yml         # experimental
     kas build kas/flsunv400.yml       # experimental
     kas build kas/ad5m.yml            # experimental
 
-`kas/common.yml` pins every layer and the Kiln OS commit (the v1.3.1-rc3
-tag on branch `development` of https://github.com/kilnos-labs/kiln-os). Its
+Once the pinned kiln-os takes the printers' own files from their repositories
+(commits in its `tools/printer-repos.toml`), they are laid over it between
+checkout and build. The build machine's script does that; by hand, with
+`WORK` as kas's work folder (`KAS_WORK_DIR`):
+
+    scripts/kiln-overlay.sh --clean WORK/kiln-os     # an earlier build's files
+    kas checkout kas/ad5m.yml
+    scripts/kiln-overlay.sh WORK/kiln-os WORK        # nothing to do: says nothing
+    kas build kas/ad5m.yml
+
+`kas/common.yml`, with `kas/printers.yml`, pins every layer and the Kiln OS
+commit (on branch `development` of https://github.com/kilnos-labs/kiln-os). Its
 `10-tower` section is the build machine's: folders under `/scratch`
 (`DL_DIR`, `SSTATE_DIR`, `TMPDIR`, `KILN_SRC` = kas's checkout of
 `kiln-os`) and its hash server (`BB_HASHSERVE`). Elsewhere, override that
