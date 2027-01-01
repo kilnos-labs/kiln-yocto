@@ -49,6 +49,16 @@ With kas (https://kas.readthedocs.io):
     kas build kas/flsunv400.yml       # experimental
     kas build kas/ad5m.yml            # experimental
 
+Once the pinned kiln-os takes the printers' own files from their repositories
+(commits in its `tools/printer-repos.toml`), they are laid over it between
+checkout and build. The build machine's script does that; by hand, with
+`WORK` as kas's work folder (`KAS_WORK_DIR`):
+
+    scripts/kiln-overlay.sh --clean WORK/kiln-os     # an earlier build's files
+    kas checkout kas/ad5m.yml
+    scripts/kiln-overlay.sh WORK/kiln-os WORK        # nothing to do: says nothing
+    kas build kas/ad5m.yml
+
 `kas/common.yml`, with `kas/printers.yml`, pins every layer and the Kiln OS
 commit (on branch `development` of https://github.com/kilnos-labs/kiln-os). Its
 `10-tower` section is the build machine's: folders under `/scratch`

@@ -286,11 +286,13 @@ defined for code only one printer has.
 - Every kas repository entry has a `commit:` (with its `branch:`), and the
   kas container is pinned by digest.
 - `kas/printers.yml` has the printers' repositories, each at a commit of its
-  `main`. `kas/common.yml` includes it, so every build checks out all of
+  `main`. The commits are decided in kiln-os (`tools/printer-repos.toml`) and
+  copied here by `scripts/pins.py --write`; builds, releases and the pull
+  request check stop when they differ. `kas/common.yml` includes it, so every build checks out all of
   them; `layers: {.: disabled}` keeps one from being a layer until a machine's
   kas file names its layers.
 - A merge in a printer's repository changes no build. Its new commit gets in
-  by a pull request here that moves the pin ([releases.md](releases.md), "A
+  by a pull request on kiln-os that moves the pin ([releases.md](releases.md), "A
   maintainer's change"). The maintainer opens it; core doesn't move a
   printer's pin without them.
 - A release's kas file (`kas/release-*.yml`) records the commit of every
@@ -375,8 +377,19 @@ the first differing task and a `bitbake-diffsigs` command for it.
 `.github/workflows/parse.yml` runs on pull requests: `kas dump` of each
 printer's kas file in the kas container the build machine uses, and
 `layer-scope.py --strict` on the layers here and in the pinned repositories,
-which kas takes from GitHub; the result is in the job summary too. No BitBake
+which kas takes from GitHub; the result is in the job summary too.
+`check/pins.sh` compares `kas/printers.yml` with the pinned kiln-os. No BitBake
 build, no secrets, GitHub's own runners.
+
+`.github/workflows/printer-repo.yml` is the same for a pull request in a
+printer's repository, which calls it at a kiln-yocto commit: kas resolves the
+printer's kas files with the pull request's files in place of the pin, and
+`check/printer-repo.py` reads the files (its header lists what it checks). On
+your own machine, from a clone of this repository:
+
+```sh
+check/printer-repo.sh meta-creator5 ../meta-creator5 creator5
+```
 
 ## Changes
 
@@ -391,4 +404,7 @@ build, no secrets, GitHub's own runners.
   the Neptune's multiconfig is `neptune4max-recovery`.
 - After v1.3.1, still interface 1: the printers' layers are in their own
   repositories (`kas/printers.yml`), each kas layer entry has a `prio`, and
-  a SoC layer's `LAYERDEPENDS` names the version of `kiln` too.
+  a SoC layer's `LAYERDEPENDS` names the version of `kiln` too. kiln-os
+  decides their commits, and their folder `kiln-os/` is laid over the kiln-os
+  checkout (`KILN_SRC`) before a build: a recipe finds the files where they
+  always were, and `KILN_COMMIT` is still the kiln-os commit.
