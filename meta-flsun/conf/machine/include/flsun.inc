@@ -20,6 +20,10 @@ IMAGE_OVERHEAD_FACTOR = "1.0"
 IMAGE_ROOTFS_EXTRA_SPACE = "0"
 KILN_FLSUN_ROOT_UUID = "4b494c4e-524f-4f54-8000-4b494c4e0000"
 EXTRA_IMAGECMD:ext4 = "-L KILNROOT -O ^has_journal -U ${KILN_FLSUN_ROOT_UUID} -E hash_seed=${KILN_FLSUN_ROOT_UUID}"
+# The file system check at the end of OE's command writes the time it ran into
+# the superblock (last written, last checked). e2fsck takes the time from
+# E2FSCK_TIME (not from SOURCE_DATE_EPOCH, which mke2fs reads): the files' time
+IMAGE_CMD:ext4:flsun = "export E2FSCK_TIME=${REPRODUCIBLE_TIMESTAMP_ROOTFS}; oe_mkext234fs ext4 ${EXTRA_IMAGECMD}"
 KILN_SLOT_FSTYPE = "ext4"
 KILN_SLOT_MAX_BYTES = "1073741824"
 
