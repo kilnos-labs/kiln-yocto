@@ -118,6 +118,31 @@ while read -r name url branch commit; do
       url: \"file:///scratch/kiln-mirror/$name.git\"
 "
 done <<< "$PRINTERS"
+# KILN_ASSEMBLE=1 (off by default): the printers' own files of the Kiln tree
+# from their repositories (scripts/kiln-assemble.sh), the result in kiln-os's
+# mirror as one more commit, which kas then takes instead of the pinned one
+if [ "${KILN_ASSEMBLE:-}" = 1 ]; then
+	g=$(mktemp -d); trap 'rm -rf "$g"' EXIT
+	mkdir "$g/repos"; own=()
+	while read -r name url branch commit; do
+		tree=$KILN_REPOS/$name
+		[ -n "$KILN_REPOS" ] && git -C "$tree" merge-base --is-ancestor "$commit" "$branch" 2>/dev/null || tree=$url
+		git -c credential.helper= clone -q --bare "$tree" "$g/repos/$name" < /dev/null
+		own+=("$name=$commit")
+	done <<< "$PRINTERS"
+	a=$("$HERE/scripts/kiln-assemble.sh" "$g/kiln" "$KILN_TREE" "$KILN_COMMIT" "$g/repos" "${own[@]}")
+	read -r branch commit <<< "$a"
+	if [ "$branch" != - ]; then
+		"$HERE/scripts/kiln-mirror.sh" "$g/kiln" "$branch" "$commit"
+		mirrors+="    kiln-os:
+      branch: $branch
+      commit: $commit
+"
+		KILN_COMMIT=$commit
+	fi
+	rm -rf "$g"; trap - EXIT
+	echo "tower-build: Kiln tree $commit"
+fi
 printf '%s' "$mirrors" | ssh unraid "cat > $ROOT/src/$MIRRORS_KAS"
 ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q . && mkdir -p $SRCMIRROR" ||
 	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }

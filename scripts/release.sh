@@ -35,6 +35,9 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
+# Not for a release yet: its steps show and check files at COMMIT, and the
+# manifest names it (docs/releases.md, "The printers' files of kiln-os")
+[ -z "${KILN_ASSEMBLE:-}" ] || { echo "release: KILN_ASSEMBLE is for scripts/tower-build.sh only" >&2; exit 2; }
 export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
 . scripts/printers.sh
 ALL="gate ad5x neptune4max $(printer_ids)images check install"
