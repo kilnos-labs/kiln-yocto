@@ -443,7 +443,7 @@ def check(root, qemu, optional=()):
             miss = [l.strip() for l in out.splitlines() if "not found" in l]
             if miss or rc != 0:
                 problems.append("programs: %s misses %s" % (tgt[len(root):], ", ".join(miss) or out.strip()[:200]))
-    _boot_confirm(root, qemu, texts, py, problems, notes)
+    _boot_confirm(root, qemu, texts, py, problems, notes, optional)
     _content_id_check(root, texts, problems, notes)
     notes.append("%d start scripts, %d users, %d programs, %d binaries checked"
                  % (len(texts), len(users), len(resolved), len(checked)))
@@ -530,7 +530,7 @@ def _py_imports(text):
     return sorted(mods)
 
 
-def _boot_confirm(root, qemu, texts, py, problems, notes):
+def _boot_confirm(root, qemu, texts, py, problems, notes, optional=()):
     """Boot confirmation (Kiln's boot-health): the helpers the start scripts
     run by absolute path (setsid /usr/libexec/..., HELPER=${X:-/usr/libexec/
     ...}; the parser only sees setsid or an assignment), and with
@@ -539,6 +539,9 @@ def _boot_confirm(root, qemu, texts, py, problems, notes):
         for p in sorted(set(re.findall(r"(?<![\w.])(/usr/libexec/[A-Za-z0-9_./+-]+)", _code_only(t)))):
             real = _in_root(root, p)
             if not real or not os.path.isfile(real):
+                if p in optional:
+                    notes.append("%s names %s, which this image doesn't need" % (s, p))
+                    continue
                 problems.append("boot: %s runs %s, which is not in the image" % (s, p))
             elif not os.access(real, os.X_OK):
                 problems.append("boot: %s runs %s, which is not executable" % (s, p))

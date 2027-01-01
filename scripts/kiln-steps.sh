@@ -11,7 +11,8 @@
 # the images also O, OR, VER, NORM, EPOCH, SMOKE, QM and, when there, N4M
 # (the Neptune's system image). Env: KILN_TEST_JOBS (default gate 10, images
 # 6), ONLY (a regex of step names, for a repeat; the others count as not
-# run), PROGRESS and ROUND (the build-status feed).
+# run), KEEP=1 (with ONLY: the other steps' results of this round stay and
+# count), PROGRESS and ROUND (the build-status feed).
 # Results: $LOGD/steps/NAME ("PASS secs" or "FAIL secs"), $LOGD/NAME.log,
 # $SUMMARY; gate: $LOGD/early-ok once everything but EARLY_NOT has passed
 # (the build may start then). Sets rc.
@@ -28,7 +29,8 @@ export KILN_TEST_JOBS=${KILN_TEST_JOBS:-$([ "$PHASE" = gate ] && echo 10 || echo
 cd "$R" || exit 1
 REPO=$R tag=$PHASE QUICK= SKIP_PURE= rc=0
 RES=$LOGD/steps
-rm -rf "$RES" "$LOGD/early-ok"; mkdir -p "$RES"
+[ -n "${KEEP:-}" ] && [ -n "${ONLY:-}" ] || rm -rf "$RES" "$LOGD/early-ok"
+mkdir -p "$RES"
 TIMES=$SCRIPTS/kiln-steps.times
 declare -A SECS=()
 while read -r n_ s_ _; do case $n_ in ''|'#'*) ;; *) SECS[$n_]=$s_ ;; esac; done < "$TIMES"
@@ -98,6 +100,8 @@ job() {	# Kiln's options, only this phase's steps, the longest first
 		echo "  not run $1 (ONLY)" >> "$SUMMARY"; return 0
 	fi
 	STEP_NAMES+=("$1")
+	[ ! -f "$RES/$1" ] || mv -f "$LOGD/$1.log" "$LOGD/$1.first.log"
+	rm -f "$RES/$1"
 	[ "${SECS[$1]:-0}" -le 0 ] || o+=(--long "${SECS[$1]}")
 	sched_job "${o[@]}" "$@"
 }
@@ -148,6 +152,7 @@ test_all "$tag" || rc=1
 for n_ in "${STEP_NAMES[@]}"; do
 	grep -qs '^PASS' "$RES/$n_" || rc=1
 done
+! grep -qs '^FAIL' "$RES"/* || rc=1	# KEEP: a kept result too
 [ "${#STEP_NAMES[@]}" -gt 0 ] || { say "FAIL no steps in this phase"; rc=1; }
-echo "$PHASE: $(grep -ls '^PASS' "$RES"/* | wc -l) passed, $(grep -ls '^FAIL' "$RES"/* | wc -l) failed of ${#STEP_NAMES[@]}, $(( $(date +%s) - t0_ ))s" | tee -a "$SUMMARY"
+echo "$PHASE: $(grep -ls '^PASS' "$RES"/* | wc -l) passed, $(grep -ls '^FAIL' "$RES"/* | wc -l) failed of $(find "$RES" -type f | wc -l)${KEEP:+ (again: ${STEP_NAMES[*]})}, $(( $(date +%s) - t0_ ))s" | tee -a "$SUMMARY"
 progress_all end

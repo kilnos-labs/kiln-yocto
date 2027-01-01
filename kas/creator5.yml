@@ -6,8 +6,8 @@ header:
 # Kiln OS for the Flashforge Creator 5 / 5 Pro (experimental, as in Kiln's
 # device.toml): the system image (LZO squashfs for the 100 MiB slot B, its
 # ext4 copy), the recovery OS it carries (multiconfig creator5-recovery)
-# and the boards' Klipper firmware (deploy folder only). No release files
-# yet: Kiln makes none for this printer (board/creator5/post-image.sh)
+# and the boards' Klipper firmware (deploy folder only; not in a
+# release). A release's update and install files: scripts/rc-release.sh
 machine: creator5
 target:
   - kiln-image-creator5

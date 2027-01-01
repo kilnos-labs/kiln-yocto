@@ -6,7 +6,8 @@
 #   gate      every source-only Kiln test (scripts/kiln-tests.sh gate); the
 #             build starts once all but the four longest have passed, and
 #             those go on beside it
-#   ad5x, neptune4max   the two image builds
+#   ad5x, neptune4max, then each printer of scripts/printers.sh (creator5)
+#             the image builds
 #   images    at the same time: the tests on the images in kiln-testbuild,
 #             and in the kas container the Neptune's QEMU and vendor-free
 #             tests, then the stage (--repro: then a second build, compared)
@@ -14,7 +15,7 @@
 #   install   the stage into the publishing builder's folder and
 #             $INSTALL_CHECK VERSION (installs on the owner's printers)
 # --trial: ends after check; the stage is staged/trial-VERSION.
-# --from STEP: ad5x, neptune4max, images, check or install, in the last round
+# --from STEP: ad5x, neptune4max, creator5, images, check or install, in the last round
 # of this version and commit; what ran before must have passed.
 # kas/release-VERSION.yml must name VERSION and COMMIT; without one it is
 # written here. COMMIT comes from KILN_TREE (KILN_REF, default master).
@@ -33,7 +34,8 @@ while [ $# -gt 0 ]; do
 	shift
 done
 export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
-ALL="gate ad5x neptune4max images check install"
+. scripts/printers.sh
+ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
 [[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
@@ -42,7 +44,19 @@ BASE=$V-${COMMIT:0:8}
 YT=/mnt/scratch/kiln-testbuild/yocto-tests
 STAGE=staged/${TRIAL:+trial-}$V
 say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$OUT/release.log"; }
-stop() { say "STOPPED: $*"; exit 1; }
+stop() { say "STOPPED: $*"; event stop "${*%% (*}"; exit 1; }
+event() {	# RESULT [STEP]: the run's end for the build-status feed, once it has begun
+	local t=false f=''; [ -z "$TRIAL" ] || t=true
+	[ -n "${BEGUN:-}" ] || return 0
+	case ${2:-} in
+	gate) f=$(rsh "cat $L/gate/summary.txt" 2>/dev/null) ;;
+	*images*) f=$(rsh "cat $L/images/summary.txt" 2>/dev/null) ;;
+	esac
+	f=$(echo "$f" | sed -nE 's/^ *FAIL ([A-Za-z0-9_.-]+).*/"\1"/p' | sort -u | head -8 | paste -sd,)
+	printf '{"at": "%s", "round": "%s", "version": "%s", "trial": %s, "result": "%s", "step": "%s", "failed": [%s]}\n' \
+		"$(date -Is)" "$ROUND" "$V" "$t" "$1" "${2:-}" "$f" |
+		ssh unraid 'cat >> /mnt/scratch/kiln-yocto/progress/release.jsonl' || true
+}
 rsh() { ssh -n unraid "$@"; }
 
 # The round's folder: a new one for a new run, the last one for --from
@@ -55,6 +69,8 @@ START=$(date +%s)
 took() { echo "$1 $(( $(date +%s) - $2 ))" >> "$OUT/times.txt"; say "$1: $(( $(date +%s) - $2 )) s"; }
 
 # --- before anything runs
+# an earlier trial's, for another commit (a release's is in git)
+[ -z "$TRIAL" ] || git ls-files --error-unmatch "$KAS" > /dev/null 2>&1 || rm -f "${KAS:?}"
 if [ ! -f "$KAS" ]; then
 	cat > "$KAS" <<KASEOF
 header:
@@ -62,7 +78,7 @@ header:
   includes:
     - kas/legal-info.yml
 
-# Kiln OS $V (AD5X and the Elegoo Neptune 4 Max), written by
+# Kiln OS $V (AD5X, Elegoo Neptune 4 Max; $(printer_ids)), written by
 # scripts/release.sh: the version every image and update file names, the
 # archiver for the licences and sources, and the Kiln commit in place of
 # kas/common.yml's.
@@ -89,6 +105,7 @@ if [ "$FROM" = gate ]; then
 	scripts/kiln-mirror.sh "$KILN_TREE" "$KILN_REF" "$COMMIT" || stop "the Kiln mirror"
 fi
 say "$V at ${COMMIT:0:8}, round $ROUND${TRIAL:+, trial}, from $FROM"
+BEGUN=1
 
 job() {	# JOB KASFILES
 	local s; s=$(date +%s)
@@ -114,8 +131,27 @@ wait_tests() {	# PHASE: until it has ended; its result
 	report "$1"
 	[ "$(rsh "cat $L/$1/done")" = 0 ]
 }
-gate_ok() {	# a failure in the gate stops the release between two jobs
-	! failed gate || { say "a gate test failed; waiting for the others, for the whole list"; wait_tests gate; stop "gate"; }
+# The steps that run beside the first builds (kiln-steps.sh EARLY_NOT) can
+# fail because the computer is busy: the Mobileraker plugin's 39 timed prints
+# at once did (2026-12-31). Those that failed run once more, alone, between
+# two builds; a second failure stops the release. A step that failed before
+# the first build began isn't repeated.
+gate_again() {
+	local only
+	[ -z "${AGAIN:-}" ] && rsh "[ -f $L/gate/early-ok ]" || return 1
+	AGAIN=1
+	only=$(rsh "grep -l ^FAIL $L/gate/steps/*" | sed 's|.*/||' | paste -sd'|')
+	[[ $only =~ ^[A-Za-z0-9_.|-]+$ ]] || return 1
+	say "again, with nothing being built: ${only//|/, }"
+	rsync -a --delete --exclude __pycache__ scripts/ "unraid:$YT/$ROUND/scripts/" || return 1
+	rsh "rm -f $L/gate/done"
+	rsh "docker exec -d -e KEEP=1 -e 'ONLY=$only' kiln-testbuild sh -c 'bash /work/yocto-tests/$ROUND/scripts/kiln-tests.sh gate /work/yocto-tests/$ROUND > /work/yocto-tests/$ROUND/logs/gate.out 2>&1'"
+	wait_tests gate && say "passed when run again: ${only//|/, }"
+}
+gate_ok() {	# a failure in the gate, twice, stops the release between two jobs
+	failed gate || return 0
+	say "a gate test failed; waiting for the others, for the whole list"
+	wait_tests gate || gate_again || stop "gate"
 }
 runs() {	# STEP: is it at or after --from?
 	case " ${ALL#*"$FROM"} " in *" $1 "*) return 0 ;; esac; [ "$1" = "$FROM" ]
@@ -135,27 +171,31 @@ if runs gate; then
 	took gate-early "$s"
 	GATE_START=$s
 fi
+[ "$FROM" = gate ] || gate_ok
 if runs ad5x; then job ad5x "kas/ad5x.yml:$KAS" || stop "AD5X build ($OUT/ad5x.log)"; gate_ok; fi
 if runs neptune4max; then job neptune4max "kas/neptune4max.yml:$KAS" || stop "Neptune build ($OUT/neptune4max.log)"; gate_ok; fi
+for p in $(printer_ids); do
+	if runs "$p"; then job "$p" "kas/$p.yml:$KAS" || stop "$p build ($OUT/$p.log)"; gate_ok; fi
+done
 if runs images; then
 	s=$(date +%s)
 	ssh unraid "bash -s -- images $ROUND" < scripts/round-setup.sh || stop "round setup"
 	tests images
-	r=0
-	KILN_YOCTO_NAME=kiln-yocto-qemu job neptune4max-test "kas/neptune4max.yml:$KAS" || r=1
-	[ $r = 1 ] || job stage "kas/neptune4max.yml:$KAS" || r=1
-	[ $r = 1 ] || [ -z "$REPRO" ] || job repro "kas/ad5x.yml:$KAS:kas/repro.yml" || r=1
-	wait_tests images || r=1
+	r=	# the first of these that failed (kiln's bot has a name for each)
+	KILN_YOCTO_NAME=kiln-yocto-qemu job neptune4max-test "kas/neptune4max.yml:$KAS" || r="neptune image test"
+	[ -n "$r" ] || job stage "kas/neptune4max.yml:$KAS" || r=stage
+	[ -n "$r" ] || [ -z "$REPRO" ] || job repro "kas/ad5x.yml:$KAS:kas/repro.yml" || r=repro
+	wait_tests images || r=images
 	took images-all "$s"
-	[ $r = 0 ] || stop "tests on the images or the stage (logs: $OUT, $L)"
+	[ -z "$r" ] || stop "$r (logs: $OUT, $L)"
 fi
 # Whatever --from left out: both test phases must have passed in this round
-wait_tests gate || stop "gate"
+wait_tests gate || gate_again || stop "gate"
 [ -z "${GATE_START:-}" ] || took gate-all-seen "$GATE_START"
 wait_tests images || stop "images"
-ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < scripts/staged-check.sh || stop "staged-check"
+ssh unraid "bash -s -- $V /mnt/scratch/kiln-yocto/$STAGE $ROUND" < <(cat scripts/printers.sh scripts/staged-check.sh) || stop "staged-check"
 ssh unraid "bash -s -- clean $ROUND" < scripts/round-setup.sh
-if [ -n "$TRIAL" ]; then took total "$START"; say "TRIAL PASS: $STAGE is not for release"; exit 0; fi
+if [ -n "$TRIAL" ]; then took total "$START"; say "TRIAL PASS: $STAGE is not for release"; event pass; exit 0; fi
 if runs install; then
 	s=$(date +%s)
 	ssh unraid "bash -s -- $V" < scripts/stage-copy.sh || stop "copy to the builder"
@@ -164,4 +204,5 @@ if runs install; then
 	took install "$s"
 fi
 took total "$START"
+event pass
 say "PASS: $V is staged and checked; publish it with Kiln's tools/kiln-build publish --legacy $V"

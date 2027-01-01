@@ -70,8 +70,34 @@ KILN_SKEL_FSTAB = "1"
 # creator5-recovery
 do_rootfs[mcdepends] = "mc::creator5-recovery:kiln-image-creator5-recovery:do_image_complete"
 KILN_C5_RECOVERY_DEPLOY = "${KILN_RECOVERY_TMPDIR}/deploy/images/${MACHINE}/creator5-recovery"
-KILN_POST_BUILD_ENV = "AD5X_RECOVERY_IMAGE=${WORKDIR}/kiln-recovery-shim/rootfs.squashfs AD5X_VENDOR_FREE=1"
-ROOTFS_POSTPROCESS_COMMAND:prepend = "kiln_recovery_shim kiln_creator5_system "
+KILN_POST_BUILD_ENV = "AD5X_RECOVERY_IMAGE=${WORKDIR}/kiln-recovery-shim/rootfs.squashfs AD5X_VENDOR_FREE=1 \
+	PATH=${KILN_C5_PYTHON}:$PATH"
+ROOTFS_POSTPROCESS_COMMAND:prepend = "kiln_recovery_shim kiln_c5_python kiln_creator5_system "
+# The boards' update screens: board/creator5/post-build.sh runs
+# tools/make_install_screens.py with the first python3 on PATH outside
+# HOST_DIR, "the build machine's", with Pillow and Noto Sans. Here that is
+# the native sysroot's python3, and make_logo.py gets the fonts' folder as in
+# ad5x-system. A Kiln tree whose post-build.sh makes no screens never calls it
+KILN_C5_PYTHON = "${WORKDIR}/kiln-c5-python"
+do_rootfs[depends] += "python3-pillow-native:do_populate_sysroot kiln-fonts-noto-native:do_populate_sysroot"
+do_rootfs[file-checksums] += "${KILN_SRC}/tools/mcu_version.py:True \
+	${KILN_SRC}/tools/make_install_screens.py:True ${KILN_SRC}/tools/make_logo.py:True \
+	${KILN_SRC}/klipper/mcu-firmware/creator5:${@os.path.isdir(d.getVar('KILN_SRC') + '/klipper/mcu-firmware/creator5')}"
+kiln_c5_python() {
+	rm -rf ${KILN_C5_PYTHON} && mkdir -p ${KILN_C5_PYTHON}
+	cat > ${KILN_C5_PYTHON}/python3 <<EOC
+#!/bin/sh
+exec ${STAGING_BINDIR_NATIVE}/python3-native/python3 -I -B -c '
+import os, runpy, sys
+tools = os.path.dirname(os.path.abspath(sys.argv[1]))
+sys.path.insert(0, tools)
+import make_logo
+make_logo.FONTS = "${STAGING_DATADIR_NATIVE}/kiln-fonts-noto"
+del sys.argv[0]
+runpy.run_path(sys.argv[0], run_name="__main__")' "\$@"
+EOC
+	chmod 0755 ${KILN_C5_PYTHON}/python3
+}
 kiln_recovery_shim() {
 	rm -rf ${WORKDIR}/kiln-recovery-shim
 	cp -R ${KILN_C5_RECOVERY_DEPLOY} ${WORKDIR}/kiln-recovery-shim

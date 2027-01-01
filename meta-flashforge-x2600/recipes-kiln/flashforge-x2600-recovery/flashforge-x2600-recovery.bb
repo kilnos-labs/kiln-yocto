@@ -26,7 +26,7 @@ do_install() {
 		install -D -m 0755 $f ${D}${sysconfdir}/init.d/$(basename $f)
 	done
 	install -D -m 0755 ${S}/buildroot/package/ad5x-system/bin/ad5x-stock-copy ${D}/usr/bin/ad5x-stock-copy
-	for f in slot.sh stock-ifs.sh kernel.sh bootloader.sh memory.sh; do
+	for f in slot.sh stock-ifs.sh stock-boards.sh kernel.sh bootloader.sh memory.sh; do
 		install -D -m 0644 ${F_}/lib/$f ${D}/usr/lib/ad5x/$f
 	done
 	# FLASHFORGE_X2600_INSTALL_VENDOR_SUPPORT

@@ -23,7 +23,7 @@ do_install() {
 	install -D -m 0755 ${T_}/ad5x_unit_cfg.py ${D}/usr/bin/ad5x-unit-cfg
 	install -D -m 0755 ${T_}/flash_iap.py ${D}/usr/bin/ad5x-flash-iap
 	install -D -m 0644 ${T_}/mainboard_isp.py ${D}/usr/lib/ad5x/mainboard_isp.py
-	for f in slot.sh stock-ifs.sh kernel.sh chainload.sh memory.sh uboot.sh bootloader.sh; do
+	for f in slot.sh stock-ifs.sh stock-boards.sh kernel.sh chainload.sh memory.sh uboot.sh bootloader.sh; do
 		install -D -m 0644 ${P_}/lib/$f ${D}/usr/lib/ad5x/$f
 	done
 	# S00ad5x-kernel's settings from the printer's device.toml

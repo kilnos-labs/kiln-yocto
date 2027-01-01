@@ -3,9 +3,9 @@ DESCRIPTION = "Mainline Klipper v0.13.0-800 (9cb99754c) with Kiln's klipper/mcu-
 (shared, then creator5) for the heater board and the toolhead (N32G455), the level board \
 (N32G430) and the main board (GD32H757, stage A: motor outputs held off), built by Kiln's \
 own script with the Arm GNU Toolchain 10.3-2021.10 (docs/creator5/board-firmware.md). \
-Deploy folder only (mcu-firmware/): no Creator 5 image carries the boards' firmware \
-(board/creator5/post-build.sh installs it only once klipper/mcu-dicts/FLASHED_CREATOR5 \
-names a build), and nothing here flashes a board."
+Deploy folder only (mcu-firmware/), to compare with: an image carries the files kept in \
+klipper/mcu-firmware/creator5 that klipper/mcu-dicts/FLASHED_CREATOR5 names \
+(board/creator5/post-build.sh), not this build, and nothing here flashes a board."
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://${BP}/COPYING;md5=1ebbd3e34237af26da5dc08a4e440464"
 

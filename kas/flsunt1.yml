@@ -1,0 +1,22 @@
+header:
+  version: 23
+  includes:
+    - kas/common.yml
+
+# Kiln OS for the FLSUN T1 Pro: main image, boot loader, main board firmware,
+# card image and update (kiln-flsunt1-card)
+machine: flsunt1
+target: kiln-flsunt1-card
+
+repos:
+  kiln-yocto:
+    layers:
+      meta-kiln-rv1126:
+      meta-flsun:
+      meta-flsunt1:
+
+local_conf_header:
+  20-flsunt1: |
+    # Rockchip's rkbin binaries in the T1's boot loader (rkbin-flsunt1):
+    # accepted for this printer only
+    LICENSE_FLAGS_ACCEPTED += "rockchip-rkbin"

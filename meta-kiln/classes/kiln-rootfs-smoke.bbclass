@@ -17,10 +17,12 @@
 # Images add to it with :append (this class comes in by IMAGE_CLASSES,
 # after the recipe). taskset: S61klipper's CPU pinning, only where
 # /run/kiln/klippy-cpu exists (not on the AD5X, which has no taskset).
+# kiln-sound-pcm: S70helixscreen's, only with a GPIO buzzer or a sound card
+# in device.toml (the V400, whose image takes it off this list).
 
 inherit qemu
 
-KILN_SMOKE_OPTIONAL = "taskset"
+KILN_SMOKE_OPTIONAL = "taskset /usr/libexec/kiln-sound-pcm"
 
 do_kiln_rootfs_smoke[depends] += "qemu-native:do_populate_sysroot"
 do_kiln_rootfs_smoke[prefuncs] += "extend_recipe_sysroot"

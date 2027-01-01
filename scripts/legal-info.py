@@ -233,7 +233,10 @@ def main(argv):
         tmpdir, machine, recipe = parts[0], parts[1], parts[2]
         extra = [x for x in (parts[3].split(",") if len(parts) > 3 else []) if x]
         folders.append(img)
-        mdir = sorted(glob.glob(os.path.join(tmpdir, "deploy", "licenses", machine, "%s-%s.rootfs-*" % (recipe, machine))))
+        # one per root filesystem; a build that went on after do_rootfs leaves
+        # a newer folder without the list
+        mdir = sorted(os.path.dirname(m) for m in glob.glob(os.path.join(
+            tmpdir, "deploy", "licenses", machine, "%s-%s.rootfs-*" % (recipe, machine), "license.manifest")))
         if not mdir:
             sys.exit("legal-info: no license.manifest of %s in %s" % (recipe, tmpdir))
         recipes = manifest_recipes(os.path.join(mdir[-1], "license.manifest"))
@@ -331,7 +334,7 @@ def main(argv):
         f.write("Kiln OS %s: licences and source code\n\n" % tag)
         f.write("Built with Yocto (OpenEmbedded). Licence texts: main/licenses/ (main OS),\n"
                 "recovery/licenses/ (recovery OS), neptune4max/licenses/ (the Elegoo\n"
-                "Neptune 4 Max's main OS); %s here.\n" % ", ".join(folders))
+                "Neptune 4 Max's main OS), the other printers' by their names; %s here.\n" % ", ".join(folders))
         f.write("Package list with licences and original download sites: */manifest.csv.\n"
                 "sha256 of every source archive and licence text: */legal-info.sha256.\n"
                 "The layers and revisions the images were built from: */yocto-build.txt.\n\n")

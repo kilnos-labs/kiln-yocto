@@ -212,6 +212,19 @@ tasks=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log
 			if (prev != "" && err[prev] && !sum[prev]) f++
 			if (n || f) printf "tasks=%d/%d/%d/%d bb=%d", a, a - s, m, f, n; else printf "tasks=- bb=0"
 		}')
+# The failed tasks, for the build-status feed: progress/failures.jsonl, one
+# line per job that had any: "recipe:do_task", and the last plain line of the
+# first failed task's log (no quotes or backslashes, so it needs no escaping)
+clogs=$(find "$ROOT/tmp" -maxdepth 6 -path '*/log/cooker/*' -type f -name '*.log' -newer "$MARK" 2>/dev/null)
+fails=$(printf '%s\n' "$clogs" |
+	xargs -r sed -nE 's/^ERROR: Task \((.*\/)?([^/_:]+)(_[^/:]*)?\.bb:(do_[a-z_]+)\) failed.*/"\2:\4"/p' | sort -u | paste -sd,)
+if [ -n "$fails" ]; then
+	tlog=$(printf '%s\n' "$clogs" | xargs -r sed -n 's/^ERROR: Logfile of failure stored in: //p' | head -1)
+	why=$(tail -n 200 "$ROOT/${tlog#/scratch/}" 2>/dev/null | grep -avE '^(DEBUG|NOTE|WARNING): |^[[:space:]]*$' |
+		tail -n 1 | LC_ALL=C tr -d '"\\' | LC_ALL=C tr -c '[:print:]' ' ' | cut -c1-300)
+	printf '{"job": "%s", "steps": [%s], "error": "%s"}\n' "$JOB" "$fails" "$why" >> "$PROG/failures.jsonl"
+	chmod 0644 "$PROG/failures.jsonl"
+fi
 rm -f "$MARK"
 # the job's end: its last counts, phase end, the exit code
 pd=$(sed -n 's/.*"done": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null); pt=$(sed -n 's/.*"total": \([0-9]*\).*/\1/p' "$PROG/build.json" 2>/dev/null)

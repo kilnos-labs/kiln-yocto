@@ -2,7 +2,7 @@
 # A Kiln OS release, staged from the Yocto build the way Kiln's builder
 # stages one (tools/autobuild.sh stage_release): Kiln's own
 # tools/release.sh VERSION --public --no-build --neptune4max --dry-run
-# [--pre], unchanged, in a clean checkout of the pinned Kiln commit, on
+# [--pre], with --printer ID for each printer of scripts/printers.sh, unchanged, in a clean checkout of the pinned Kiln commit, on
 # a Buildroot-shaped folder of links to the Yocto images; then the
 # licences file and the source archives (scripts/legal-info.py, from OE's
 # archiver: kas/legal-info.yml) and manifest.txt. Nothing is tagged,
@@ -10,7 +10,8 @@
 # Runs inside the kas container (kas shell kas/MACHINE.yml:kas/release-rcN.yml -c ...) after
 #   bitbake kiln-image-ad5x mc:ad5x-recovery:ad5x-bootloader  (kas/ad5x.yml)
 #   bitbake kiln-neptune4max-emmc                             (kas/neptune4max.yml)
-# both with kas/legal-info.yml and the release's kas file, and
+#   bitbake its image, or its card recipe   (kas/ID.yml, scripts/printers.sh)
+# all with kas/legal-info.yml and the release's kas file, and
 #   bitbake build-sysroots -c build_native_sysroot
 #   rc-release.sh VERSION OUTDIR
 # Env: KILN_COMMIT (40 hex, the pinned commit), GITHUB_REPO (manifest
@@ -19,7 +20,7 @@
 # Configuration" blocks, yocto-build.txt in the licences file),
 # MANIFEST_LOGS (logs= as the publish host sees it, default LOGS), STOCK
 # (stock firmware for the vendor-free check, below), SOURCES_KILN_YOCTO
-# (1: this repository's archive in sources/ too).
+# (1: this repository's archive in sources/ too), OLD_NAMES (below).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -43,6 +44,13 @@ RECD=$TR/deploy/images/ad5x/ad5x-recovery
 N4M_OUT=$T/deploy/images/neptune4max/neptune4max-out
 [ -f "$MAIN" ] && [ -f "$RECD/rootfs.squashfs" ] || die "no AD5X images (build kiln-image-ad5x first)"
 [ -f "$N4M_OUT/neptune4max-system.squashfs" ] || die "no $N4M_OUT (build kiln-neptune4max-emmc first)"
+. "$HERE/printers.sh"
+for p in $(printer_ids); do
+	printer "$p"
+	[ -f "/scratch/tmp/$P_IMAGE" ] && { [ -z "$P_RIMAGE" ] || [ -f "/scratch/tmp/$P_RIMAGE" ]; } ||
+		die "no $p images (build $P_RECIPE first)"
+	[ -z "$P_CARD" ] || [ -f "/scratch/tmp/$P_OUT/$p-sdcard.img.xz" ] || die "no $p card image (build $P_CARD first)"
+done
 
 W=$(mktemp -d "${TMPDIR:-/tmp}/rc-release.XXXXXX")
 trap 'rm -rf "$W"' EXIT
@@ -76,6 +84,25 @@ WRAP
 chmod 0755 "$R/buildroot/output/host/bin/unsquashfs"
 ln -s "$NS/usr/bin/mksquashfs" "$R/buildroot/output/host/bin/"
 ln -s "$N4M_OUT" "$R/buildroot/output-neptune4max-image/out"
+# legal NAME TMPDIR: where legal-info finds that build's sources and licences,
+# release-job.sh's own copy (keep_legal), else the shared folder
+legal() { local k=/scratch/work/release-$V/legal/$1; if [ -d "$k/deploy/sources" ]; then echo "$k"; else echo "$2"; fi; }
+POPT=() PLEGAL=() CARDS=
+for p in $(printer_ids); do
+	printer "$p"
+	mkdir -p "$R/buildroot/output-$p/images"
+	case $P_IMAGE in *.ext4) f=rootfs.ext4 ;; *.tar) f=rootfs.tar ;; *) f=rootfs.squashfs ;; esac
+	ln -s "/scratch/tmp/$P_IMAGE" "$R/buildroot/output-$p/images/$f"
+	POPT+=(--printer "$p") PLEGAL+=("$p=$(legal "$p" "/scratch/tmp/${P_IMAGE%%/*}"):$p:$P_RECIPE${P_LEGAL:+:$P_LEGAL}")
+	if [ -n "$P_CARD" ]; then	CARDS=1	# where the board's own build.sh puts them
+		mkdir -p "$R/buildroot/output-$p-image"
+		ln -s "/scratch/tmp/$P_OUT" "$R/buildroot/output-$p-image/out"
+	fi
+	[ -n "$P_RIMAGE" ] || continue
+	mkdir -p "$R/buildroot/output-$p-recovery/images"
+	ln -s "/scratch/tmp/$P_RIMAGE" "$R/buildroot/output-$p-recovery/images/rootfs.squashfs"
+	PLEGAL+=("$p-recovery=$(legal "$p-recovery" "/scratch/tmp/${P_RIMAGE%%/*}"):$p:$P_RRECIPE")
+done
 # The stock firmware check_vendor_free.sh compares file hashes with, as on
 # Kiln's builder (firmware/, git-ignored there): STOCK holds
 # ff-repo/stock5x and stock-3.1.0/unpacked
@@ -114,13 +141,34 @@ for t in zip unzip cpio openssl sha256sum tar xz zstd; do
 	[ -x "$NS/usr/bin/$t" ] || die "$t: not in this container nor in $NS/usr/bin"
 	ln -s "$NS/usr/bin/$t" "$W/bin/$t"
 done
+# Ext4 and card images (check_vendor_free.sh, release.sh): e2fsprogs and
+# mtools; debugfs gives the unpacked tree owner read, as unsquashfs above
+for t in debugfs mcopy mdir; do
+	x=
+	for d in "$NS/sbin" "$NS/usr/bin"; do [ ! -x "$d/$t" ] || x=$d/$t; done
+	[ -n "$x" ] || x=$(command -v $t) || { [ -z "$CARDS" ] || die "$t: not in $NS"; continue; }
+	[ $t = debugfs ] || { ln -s "$x" "$W/bin/$t"; continue; }
+	cat > "$W/bin/debugfs" <<WRAP
+#!/bin/sh
+"$x" "\$@"; r=\$?
+for a in "\$@"; do
+	case \$a in "rdump / "*) [ "\$(id -u)" = 0 ] || chmod -R u+rX "\${a#rdump / }" ;; esac
+done
+exit \$r
+WRAP
+	chmod 0755 "$W/bin/debugfs"
+done
 export PATH=$W/bin:$PATH
 
-# Kiln's release step, unchanged (stage_release's call)
+# Kiln's release step, unchanged (stage_release's call). The old file names
+# in a stable release only, as staged-check.sh wants it (release.sh alone
+# makes them always); OLD_NAMES=yes or no overrides
+case $V in *-rc*) OLD_NAMES=${OLD_NAMES:-no} ;; *) OLD_NAMES=${OLD_NAMES:-yes} ;; esac
+export KILN_RELEASE_OLD_NAMES=$OLD_NAMES
 PRE=()
 [ "$(cd "$R" && python3 tools/release_version.py pre "$V")" = true ] && PRE=(--pre)
 (cd "$R" && git -c safe.directory='*' status --porcelain --untracked-files=no | head -3)
-(cd "$R" && tools/release.sh "$V" --public --no-build --neptune4max --dry-run "${PRE[@]}") \
+(cd "$R" && tools/release.sh "$V" --public --no-build --neptune4max --dry-run "${PRE[@]}" "${POPT[@]}") \
 	> "$LOGS/release.log" 2>&1 || { tail -20 "$LOGS/release.log"; die "release.sh failed (log $LOGS/release.log)"; }
 tail -12 "$LOGS/release.log"
 DIST=$R/dist/$V
@@ -150,9 +198,10 @@ else
 fi
 /usr/bin/python3 -I "$HERE/legal-info.py" --tag "$V" --out "$W/legal" \
 	--repo "$GITHUB_REPO" --kiln "$R" --config "$BUILD_CONFIG" "${L_[@]}" \
-	main="$T:ad5x:kiln-image-ad5x" \
-	recovery="$TR:ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
-	neptune4max="$T:neptune4max:kiln-image-neptune4max" \
+	main="$(legal ad5x "$T"):ad5x:kiln-image-ad5x" \
+	recovery="$(legal ad5x-recovery "$TR"):ad5x:kiln-image-ad5x-recovery:ad5x-bootloader" \
+	neptune4max="$(legal neptune4max "$T"):neptune4max:kiln-image-neptune4max" \
+	"${PLEGAL[@]}" \
 	> "$LOGS/sources.log" 2>&1 || { tail -40 "$LOGS/sources.log"; die "legal-info.py failed (log $LOGS/sources.log)"; }
 cp "$W/legal/legal-check.txt" "$LOGS/"
 mv "$W/legal/$NAME-licenses.tar.gz" "$DIST/"
@@ -175,6 +224,8 @@ mv "$W/legal/sources" "$DIST/sources"
 	echo "ad5x_prefix=$PRE_AD"
 	echo "neptune4max_prefix=$PRE_N4"
 	echo "old_names=$([ -f "$DIST/$NAME-update.zip" ] && echo yes || echo no)"
+	# The other printers' files, a line each: device=ID FILE...
+	[ ! -f "$DIST/devices/manifest" ] || cat "$DIST/devices/manifest"
 	echo "logs=${MANIFEST_LOGS:-$LOGS}"
 } > "$DIST/manifest.txt"
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"

@@ -15,7 +15,8 @@ die() { echo "kiln-tests: $*" >&2; mkdir -p "$LOGD"; echo 2 > "$LOGD/done"; exit
 case $PHASE in gate|images) ;; *) die "gate or images, not $PHASE" ;; esac
 # Exited orphans are reaped, and SIGPIPE is the default one (reaper.py)
 [ -n "${KILN_TESTS_REAPED:-}" ] || KILN_TESTS_REAPED=1 exec python3 -I "$SCRIPTS/reaper.py" bash "$0" "$@"
-rm -rf "$LOGD"; mkdir -p "$LOGD"
+[ -n "${KEEP:-}" ] || rm -rf "${LOGD:?}"	# KEEP: a repeat of single steps (kiln-steps.sh)
+mkdir -p "$LOGD"
 trap 'r_=$?; [ -f "$LOGD/done" ] || echo "$r_" > "$LOGD/done"' EXIT
 for t in bwrap hexdump setpriv patch curl ssh unshare unsquashfs qemu-mipsel-static qemu-aarch64-static; do
 	command -v "$t" > /dev/null || die "no $t in this container (Kiln's tools/builder/Dockerfile)"
@@ -29,7 +30,7 @@ export TMPDIR=/work/t/$PHASE
 rm -rf "${TMPDIR:?}"; mkdir -p "$TMPDIR"; chmod 0755 "$B" /work/t; chmod 1777 "$TMPDIR"
 export PROGRESS=${PROGRESS:-$B/progress.json} ROUND=${ROUND:-$(basename "$B")} SCRIPTS PHASE
 SUMMARY=$LOGD/summary.txt
-: > "$SUMMARY"
+[ -n "${KEEP:-}" ] || : > "$SUMMARY"
 export KILN_SMOKE_LIB=$B/smoke-lib BITBAKE_LIB=$B/bitbake-lib
 if [ "$PHASE" = images ]; then
 	T=$B/t TR=$B/tr KILN=$B/kiln-os DL=$B/dl FIRMWARE=$B/firmware N4M=$B/n4m/neptune4max-system.squashfs \
