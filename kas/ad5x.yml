@@ -12,9 +12,10 @@ target:
   - kiln-image-ad5x
 
 repos:
-  kiln-yocto:
+  meta-ad5x:
     layers:
       meta-ad5x:
+        prio: 30
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,

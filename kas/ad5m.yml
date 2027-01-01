@@ -10,7 +10,9 @@ machine: ad5m
 target: kiln-image-ad5m
 
 repos:
-  kiln-yocto:
+  meta-ad5m:
     layers:
       meta-kiln-r528:
+        prio: 15
       meta-ad5m:
+        prio: 30

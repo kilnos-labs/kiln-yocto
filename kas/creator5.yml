@@ -14,9 +14,10 @@ target:
   - creator5-mcu-firmware
 
 repos:
-  kiln-yocto:
+  meta-creator5:
     layers:
       meta-creator5:
+        prio: 30
 
 local_conf_header:
   # kas writes the sections in key order: 10-tower (common), 20-<machine>,

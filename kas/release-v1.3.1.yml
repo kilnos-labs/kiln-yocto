@@ -12,6 +12,42 @@ repos:
     branch: v131-all
     commit: 95fc4a571833e8df5412602b557ba94b0b6fbd0a
 
+# v1.3.1 was built at kiln-yocto 83cafdbb, when the printers' layers were
+# folders of it. The commits below hold the same files: with them this file
+# builds v1.3.1 from the printers' repositories
+overrides:
+  repos:
+    bitbake:
+      branch: "2.18"
+      commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+    kiln-x2600:
+      branch: "main"
+      commit: 00c3601ac59b38328a650cb4a8278fc0ae21578c
+    meta-ad5m:
+      branch: "main"
+      commit: d98fea2015c813ff897cd7c4cb68a3bc921e6aa9
+    meta-ad5x:
+      branch: "main"
+      commit: 0664a468f1c84d28134bbf63bd9ddf7751c3ef4e
+    meta-creator5:
+      branch: "main"
+      commit: 25d8731c5cdd8b9ffef8c7db03dc289b2729f4fb
+    meta-neptune4max:
+      branch: "main"
+      commit: 22e50cc1ead0cea505097e11f4e55dbb2952aba9
+    meta-openembedded:
+      branch: "wrynose"
+      commit: bb4179b4cd0fb7ad7774db3c3cf3e1faac2ce915
+    meta-snapmakeru1:
+      branch: "main"
+      commit: 3cd9f2c8eed85bd9157dd1c015e17a3eb62c33b7
+    meta-swupdate:
+      branch: "wrynose"
+      commit: ec31ac37a0819446419f7d43f4468c2a40caa344
+    openembedded-core:
+      branch: "wrynose"
+      commit: 85c7220a16f59fa95e741509a02da084691b2e51
+
 local_conf_header:
   release: |
     KILN_VERSION = "v1.3.1"

@@ -1,0 +1,59 @@
+header:
+  version: 23
+
+# The printers' own repositories, each at one commit: the only place a
+# build takes them from. Included by kas/common.yml, so every build has all
+# of them checked out; none is a layer until a machine's kas file names its
+# layers. To take a printer's newer version: its new commit here, by pull
+# request (docs/releases.md, "A maintainer's change"). A release's kas file
+# records these commits again (scripts/release.sh).
+# The build machine fetches them from its own mirrors (scripts/tower-build.sh).
+# One more repository: an entry here, and its layers in kas/<machine>.yml.
+repos:
+  # The Ingenic X2600 and what Flashforge's printers with it share
+  kiln-x2600:
+    url: https://github.com/kilnos-labs/kiln-x2600.git
+    branch: main
+    commit: 00c3601ac59b38328a650cb4a8278fc0ae21578c
+    layers:
+      .: disabled
+
+  # Flashforge Adventurer 5M, with the Allwinner R528
+  meta-ad5m:
+    url: https://github.com/kilnos-labs/meta-ad5m.git
+    branch: main
+    commit: d98fea2015c813ff897cd7c4cb68a3bc921e6aa9
+    layers:
+      .: disabled
+
+  # Flashforge AD5X
+  meta-ad5x:
+    url: https://github.com/kilnos-labs/meta-ad5x.git
+    branch: main
+    commit: 0664a468f1c84d28134bbf63bd9ddf7751c3ef4e
+    layers:
+      .: disabled
+
+  # Flashforge Creator 5 / 5 Pro
+  meta-creator5:
+    url: https://github.com/kilnos-labs/meta-creator5.git
+    branch: main
+    commit: 25d8731c5cdd8b9ffef8c7db03dc289b2729f4fb
+    layers:
+      .: disabled
+
+  # Elegoo Neptune 4 Max, with the Rockchip RK3328
+  meta-neptune4max:
+    url: https://github.com/kilnos-labs/meta-neptune4max.git
+    branch: main
+    commit: 22e50cc1ead0cea505097e11f4e55dbb2952aba9
+    layers:
+      .: disabled
+
+  # Snapmaker U1, with the Rockchip RK3562
+  meta-snapmakeru1:
+    url: https://github.com/kilnos-labs/meta-snapmakeru1.git
+    branch: main
+    commit: 3cd9f2c8eed85bd9157dd1c015e17a3eb62c33b7
+    layers:
+      .: disabled

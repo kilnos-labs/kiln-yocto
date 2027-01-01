@@ -9,7 +9,9 @@ machine: snapmakeru1
 target: kiln-image-snapmakeru1
 
 repos:
-  kiln-yocto:
+  meta-snapmakeru1:
     layers:
       meta-kiln-rk3562:
+        prio: 15
       meta-snapmakeru1:
+        prio: 10
