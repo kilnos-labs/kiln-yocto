@@ -203,6 +203,16 @@ def extras(a, archives, src_out, readme, check):
         check.append("ok layer %s %s: %s" % (name, rev[:12], n))
 
 
+def pinned(kiln):
+    """(url, commit) of the printers' repositories this kiln-os takes files from"""
+    import tomllib
+    p = os.path.join(kiln or "", "tools", "printer-repos.toml")
+    if not kiln or not os.path.isfile(p):
+        return []
+    with open(p, "rb") as f:
+        return [(r["url"], r["commit"]) for r in tomllib.load(f).get("repos", {}).values() if r.get("commit")]
+
+
 def main(argv):
     import argparse
     ap = argparse.ArgumentParser()
@@ -343,7 +353,12 @@ def main(argv):
         f.write("Source archives: https://github.com/%s/releases/tag/sources\n" % a.repo)
         f.write("Each src-PACKAGE-VERSION-yocto.tar holds the original source as downloaded,\n"
                 "the patches applied to it and their order (series).\n")
-        f.write("Kiln OS's own code: https://github.com/%s/tree/%s\n\n" % (a.repo, tag))
+        f.write("Kiln OS's own code: https://github.com/%s/tree/%s\n" % (a.repo, tag))
+        own = pinned(a.kiln)
+        if own:
+            f.write("The printers' own files of it (the folder kiln-os/ of each):\n")
+            f.writelines("%s/tree/%s\n" % (url.removesuffix(".git"), c) for url, c in own)
+        f.write("\n")
         f.write("PACKAGE | VERSION | LICENCE | SOURCE\n")
         for r in sorted(readme):
             f.write(" | ".join(r) + "\n")

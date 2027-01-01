@@ -55,6 +55,8 @@ if [ -d "$KILN/.git" ]; then
 else
 	cp -a "$KILN" "$R" || die "can't copy $KILN"
 fi
+# The printers' own files, from the clones beside KILN (kas's) or in PRINTERS
+bash "$(dirname "$(realpath "$0")")/kiln-overlay.sh" "$R" "${PRINTERS:-$(dirname "$KILN")}" || die "the printers' own files"
 [ -n "${FIRMWARE:-}" ] && { [ -d "$FIRMWARE" ] || die "FIRMWARE: no $FIRMWARE"; rm -rf "$R/firmware"; ln -s "$(realpath "$FIRMWARE")" "$R/firmware"; }
 O=$R/buildroot/output OR=$R/buildroot/output-recovery
 mkdir -p "$O/images" "$OR" "$O/target" "$OR/target"

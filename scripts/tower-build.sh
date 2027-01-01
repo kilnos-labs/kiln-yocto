@@ -42,7 +42,7 @@ TOWER_KAS=kas/local/tower.yml MIRRORS_KAS=kas/local/mirrors.yml
 # urls (overrides: only for a repository the build names), and their pinned
 # commits are brought there first, from a clone in KILN_REPOS/NAME when it has
 # the commit on the pin's branch, else from the pin's public URL
-KILN_REPOS=${KILN_REPOS:-}
+export KILN_REPOS=${KILN_REPOS:-}
 # The commits this command line builds: kas/common.yml's and its includes',
 # the local kas file's, or the last kas file's that sets its own (a release's)
 KASFILES=
@@ -85,6 +85,16 @@ wait_idle() {
 }
 wait_idle
 
+"$HERE/scripts/kiln-mirror.sh" "$KILN_TREE" "$KILN_REF" "$KILN_COMMIT"
+# The printers' commits are decided in that kiln-os commit, in its
+# tools/printer-repos.toml: the kas files must have the same ones. With any
+# pinned there, the printers' own files are laid over kiln-os before the kas
+# command runs (scripts/kas-run.sh); with none, nothing of this happens
+OVERLAY=$("$HERE/scripts/kiln-mirror.sh" --manifest "$KILN_COMMIT" |
+	"$HERE/scripts/pins.py" --check - "${KASFILES:-kas/common.yml:$KILN_TOWER_KAS}")
+[ -z "$OVERLAY" ] || echo "tower-build: kiln-os ${KILN_COMMIT:0:12} with the printers' own files:" $OVERLAY
+"$HERE/scripts/kiln-mirror.sh" --pins <<< "$PRINTERS"
+
 if [ -f "$HERE/.git" ]; then
 	# A git worktree: its .git is a file naming a folder the container
 	# can't see, and kas then finds no repository (includes resolved from
@@ -103,54 +113,24 @@ else
 fi
 ssh unraid "mkdir -p $ROOT/src/kas/local"
 scp -q "$KILN_TOWER_KAS" "unraid:$ROOT/src/$TOWER_KAS"
-"$HERE/scripts/kiln-mirror.sh" "$KILN_TREE" "$KILN_REF" "$KILN_COMMIT"
 mirrors='header:
   version: 23
 overrides:
   repos:
 '
-while read -r name url branch commit; do
-	[ -n "$name" ] || continue
-	tree=$KILN_REPOS/$name
-	[ -n "$KILN_REPOS" ] && git -C "$tree" merge-base --is-ancestor "$commit" "$branch" 2>/dev/null || tree=$url
-	"$HERE/scripts/kiln-mirror.sh" "$tree" "$branch" "$commit" "$name" < /dev/null
-	mirrors+="    $name:
+while read -r name _; do
+	[ -z "$name" ] || mirrors+="    $name:
       url: \"file:///scratch/kiln-mirror/$name.git\"
 "
 done <<< "$PRINTERS"
-# KILN_ASSEMBLE=1 (off by default): the printers' own files of the Kiln tree
-# from their repositories (scripts/kiln-assemble.sh), the result in kiln-os's
-# mirror as one more commit, which kas then takes instead of the pinned one
-if [ "${KILN_ASSEMBLE:-}" = 1 ]; then
-	g=$(mktemp -d); trap 'rm -rf "$g"' EXIT
-	mkdir "$g/repos"; own=()
-	while read -r name url branch commit; do
-		tree=$KILN_REPOS/$name
-		[ -n "$KILN_REPOS" ] && git -C "$tree" merge-base --is-ancestor "$commit" "$branch" 2>/dev/null || tree=$url
-		git -c credential.helper= clone -q --bare "$tree" "$g/repos/$name" < /dev/null
-		own+=("$name=$commit")
-	done <<< "$PRINTERS"
-	a=$("$HERE/scripts/kiln-assemble.sh" "$g/kiln" "$KILN_TREE" "$KILN_COMMIT" "$g/repos" "${own[@]}")
-	read -r branch commit <<< "$a"
-	if [ "$branch" != - ]; then
-		"$HERE/scripts/kiln-mirror.sh" "$g/kiln" "$branch" "$commit"
-		mirrors+="    kiln-os:
-      branch: $branch
-      commit: $commit
-"
-		KILN_COMMIT=$commit
-	fi
-	rm -rf "$g"; trap - EXIT
-	echo "tower-build: Kiln tree $commit"
-fi
 printf '%s' "$mirrors" | ssh unraid "cat > $ROOT/src/$MIRRORS_KAS"
 ssh unraid "docker ps -q -f name='^kiln-yocto-hashserv\$' | grep -q . && mkdir -p $SRCMIRROR" ||
 	{ echo "tower-build: the hash server (container kiln-yocto-hashserv) is not running" >&2; exit 1; }
 
 wait_idle
-ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$SRCMIRROR:/mirror:${KILN_MIRROR_MODE:-ro}" "${BENCH:--}" "$@")" <<'EOF'
+ssh unraid "bash -s -- $(printf '%q ' "$NAME" "$KAS_IMAGE" "$ROOT" "$KILN_COMMIT" "$NET" "$SRCMIRROR:/mirror:${KILN_MIRROR_MODE:-ro}" "${BENCH:--}" "${OVERLAY:+1}" "$@")" <<'EOF'
 set -uo pipefail
-NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6 BENCH=$7; shift 7
+NAME=$1 IMG=$2 ROOT=$3 KC=$4 NET=$5 SM=$6 BENCH=$7 OVERLAY=$8; shift 8
 mkdir -p "$ROOT/work" && chown 1000:100 "$ROOT/work"
 # Other work on the Tower (not comparable times): the builders' autobuild,
 # test scripts, bitbake, make, qemu (zombies not counted)
@@ -224,9 +204,9 @@ for a in "$@"; do
 	KARGS+=("$a")
 done
 docker run --rm --cpus="$CPUS" --name "$NAME" --user root --network "$NET" "${SEC[@]}" \
-	-e USER_ID=1000 -e GROUP_ID=100 -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
+	-e USER_ID=1000 -e GROUP_ID=100 -e KILN_OVERLAY="$OVERLAY" -e KAS_WORK_DIR=/scratch/work -e KAS_BUILD_DIR=/scratch/work/build \
 	-v "$ROOT:/scratch" -v "$ROOT/src:/repo:ro" -v "$SM" -w /repo \
-	--entrypoint nice "$IMG" -n 19 ionice -c3 /container-entrypoint "${KARGS[@]}"
+	--entrypoint nice "$IMG" -n 19 ionice -c3 bash /repo/scripts/kas-run.sh "${KARGS[@]}"
 rc=$?
 kill "$PROGPID" 2>/dev/null; wait "$PROGPID" 2>/dev/null
 end=$(date +%s)

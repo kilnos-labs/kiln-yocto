@@ -19,7 +19,11 @@
 # of this version and commit; what ran before must have passed.
 # kas/release-VERSION.yml must name VERSION and COMMIT; without one it is
 # written here, with the commit of every other repository too (kas/printers.yml's
-# and the upstream layers'), so a later pin doesn't change it. COMMIT comes
+# and the upstream layers'), so a later pin doesn't change it. The printers'
+# commits must be the ones COMMIT's tools/printer-repos.toml names
+# (scripts/pins.py --write puts them into kas/printers.yml; commit that first).
+# KILN_REPOS: a folder with clones of the printers' repositories; without it
+# they come from GitHub. COMMIT comes
 # from KILN_TREE (KILN_REF, default master).
 # Times: $OUT/times.txt (OUT: ~/.cache/kiln-release/ROUND).
 set -uo pipefail
@@ -35,15 +39,13 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
-# Not for a release yet: its steps show and check files at COMMIT, and the
-# manifest names it (docs/releases.md, "The printers' files of kiln-os")
-[ -z "${KILN_ASSEMBLE:-}" ] || { echo "release: KILN_ASSEMBLE is for scripts/tower-build.sh only" >&2; exit 2; }
 export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
 . scripts/printers.sh
 ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
 [[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
+[[ ${KILN_PIN_BACK:-} =~ ^[a-z0-9\ -]*$ ]] || { echo "release: bad KILN_PIN_BACK" >&2; exit 2; }
 KAS=kas/release-$V.yml
 BASE=$V-${COMMIT:0:8}
 YT=/mnt/scratch/kiln-testbuild/yocto-tests
@@ -74,11 +76,16 @@ START=$(date +%s)
 took() { echo "$1 $(( $(date +%s) - $2 ))" >> "$OUT/times.txt"; say "$1: $(( $(date +%s) - $2 )) s"; }
 
 # --- before anything runs
+# The printers' commits are decided in COMMIT's tools/printer-repos.toml;
+# PINNED: the repositories it names (none: their files are still in kiln-os)
+f=$(git -C "$KILN_TREE" ls-tree "$COMMIT" tools/printer-repos.toml) || exit 1
+MANIFEST=; [ -z "$f" ] || MANIFEST=$(git -C "$KILN_TREE" show "$COMMIT:tools/printer-repos.toml") || exit 1
 # an earlier trial's, for another commit (a release's is in git)
 [ -z "$TRIAL" ] || git ls-files --error-unmatch "$KAS" > /dev/null 2>&1 || rm -f "${KAS:?}"
 chains=(kas/ad5x.yml kas/neptune4max.yml)
 for p in $(printer_ids); do chains+=("kas/$p.yml"); done
 if [ ! -f "$KAS" ]; then
+	scripts/pins.py --check - "${chains[@]}" <<< "$MANIFEST" > /dev/null || exit 1
 	pins=$(scripts/pins.py --overrides "${chains[@]}") || exit 1
 	cat > "$KAS" <<KASEOF
 header:
@@ -111,6 +118,8 @@ while read -r name _ _ commit; do
 	[ "$name" = kiln-os ] || grep -A2 "^    $name:\$" "$KAS" | grep -q "^      commit: $commit\$" ||
 		{ echo "release: $KAS does not pin $name" >&2; exit 1; }
 done < <(scripts/pins.py "${chains[@]/%/:$KAS}")
+PINNED=$(scripts/pins.py --check - "${chains[@]/%/:$KAS}" <<< "$MANIFEST") || exit 1
+PINNED=${PINNED//$'\n'/ }
 if [ "$FROM" = gate ]; then
 	rsh "docker exec kiln-builder pgrep -f tools/[a]utobuild.sh" > /dev/null && stop "the release builder is running"
 	rsh "docker exec kiln-testbuild pgrep -f '[k]iln-tests.sh|[a]d5x-test'" > /dev/null && stop "another test round is running"
@@ -119,14 +128,28 @@ if [ "$FROM" = gate ]; then
 	last=$(git -C "$KILN_TREE" describe --tags --abbrev=0 --match 'v[0-9]*' "$COMMIT")
 	# -rcN sorts before its release: a "~" for the "-"
 	[ "$(printf '%s\n' "$last" "$V" | tr - '~' | sort -V | tail -1)" = "$(echo "$V" | tr - '~')" ] || stop "$V is older than $last"
+	# What Kiln's release.sh checks of the pins when it stages (on main, not
+	# back, their files clean, their lines in CHANGELOG.md), before the builds
+	if [ -n "$PINNED" ]; then
+		d=$(mktemp -d)
+		r=${KILN_REPOS:-$d/repos}; mkdir -p "$d/repos"; back=()
+		for p in ${KILN_PIN_BACK:-}; do back+=(--allow-back "$p"); done
+		git clone -q --shared --no-checkout "$KILN_TREE" "$d/kiln" &&
+			git -C "$d/kiln" -c advice.detachedHead=false checkout -q "$COMMIT" &&
+			{ [ -n "${KILN_REPOS:-}" ] || python3 "$d/kiln/tools/release_repos.py" fetch --repos "$r"; } &&
+			python3 "$d/kiln/tools/release_repos.py" check --repos "$r" --prev "$last" --version "$V" "${back[@]}"
+		r=$?; rm -rf "$d"
+		[ $r = 0 ] || stop "the printers' repositories (KILN_PIN_BACK=\"NAME ...\": pins that may go back)"
+	fi
 	scripts/kiln-mirror.sh "$KILN_TREE" "$KILN_REF" "$COMMIT" || stop "the Kiln mirror"
+	[ -z "$PINNED" ] || scripts/pins.py --printers "${chains[@]/%/:$KAS}" | scripts/kiln-mirror.sh --pins || stop "the printers' mirrors"
 fi
 say "$V at ${COMMIT:0:8}, round $ROUND${TRIAL:+, trial}, from $FROM"
 BEGUN=1
 
 job() {	# JOB KASFILES
 	local s; s=$(date +%s)
-	${TRACE:+env "PS4=+\t " bash -x} "$HERE/scripts/tower-build.sh" shell "$2" -c "bash /repo/scripts/release-job.sh $1 $V $COMMIT /scratch/$STAGE" > "$OUT/$1.log" 2>&1
+	${TRACE:+env "PS4=+\t " bash -x} "$HERE/scripts/tower-build.sh" shell "$2" -c "KILN_PIN_BACK='${KILN_PIN_BACK:-}' bash /repo/scripts/release-job.sh $1 $V $COMMIT /scratch/$STAGE" > "$OUT/$1.log" 2>&1
 	local r=$?
 	took "$1" "$s"
 	grep -E '^  (ok|FAIL|bitbake|slot)|: (PASS|FAIL)$' "$OUT/$1.log"
@@ -176,7 +199,7 @@ runs() {	# STEP: is it at or after --from?
 
 if runs gate; then
 	s=$(date +%s)
-	rsh "mkdir -p $YT" && ssh unraid "bash -s -- gate $ROUND $COMMIT" < scripts/round-setup.sh || stop "round setup"
+	rsh "mkdir -p $YT" && ssh unraid "bash -s -- gate $ROUND $COMMIT $PINNED" < scripts/round-setup.sh || stop "round setup"
 	rsync -a --delete --exclude __pycache__ scripts/ "unraid:$YT/$ROUND/scripts/" &&
 		rsync -a --delete --exclude __pycache__ meta-kiln/lib/kiln/ "unraid:$YT/$ROUND/smoke-lib/kiln/" || stop "scripts"
 	tests gate

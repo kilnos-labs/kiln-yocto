@@ -60,6 +60,10 @@ git -c safe.directory='*' clone -q --no-checkout "$MIRROR" "$W/kiln"
 R=$W/kiln
 git -C "$R" -c advice.detachedHead=false checkout -q "$KILN_COMMIT"
 git -C "$R" switch -q -C "$BRANCH"	# release.sh names the branch in messages only
+# The printers' own files at their pins (nothing while kiln-os pins none);
+# release.sh checks the pins again in the clones
+bash "$HERE/kiln-overlay.sh" "$R" /scratch/work || die "the printers' own files"
+export KILN_PRINTER_REPOS=/scratch/work
 echo "rc-release: Kiln $(git -C "$R" rev-parse --short=12 HEAD), previous release $(git -C "$R" describe --tags --abbrev=0 --match 'v[0-9]*')"
 
 # Buildroot's output folders, as links to the Yocto images
@@ -115,7 +119,7 @@ else
 	echo "rc-release: no STOCK: the vendor-free check compares names and file types only"
 fi
 
-# Tools: as scripts/ad5x-release-files.sh (the native python3 with Pillow,
+# Tools: as meta-ad5x's scripts/ad5x-release-files.sh (the native python3 with Pillow,
 # Noto Sans from the build for make_install_screens.py)
 mkdir -p "$W/bin"
 ln -s "$NS/usr/bin/unsquashfs" "$NS/usr/bin/mksquashfs" "$W/bin/"

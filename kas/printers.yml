@@ -1,12 +1,15 @@
 header:
   version: 23
 
-# The printers' own repositories, each at one commit: the only place a
-# build takes them from. Included by kas/common.yml, so every build has all
-# of them checked out; none is a layer until a machine's kas file names its
-# layers. To take a printer's newer version: its new commit here, by pull
-# request (docs/releases.md, "A maintainer's change"). A release's kas file
-# records these commits again (scripts/release.sh).
+# The printers' own repositories, each at one commit. Included by
+# kas/common.yml, so every build has all of them checked out; none is a layer
+# until a machine's kas file names its layers.
+# The commits are decided in kiln-os, in tools/printer-repos.toml of the
+# commit a build uses, and only copied here, because kas can't read that file:
+#   git -C KILN-OS show COMMIT:tools/printer-repos.toml | scripts/pins.py --write -
+# Don't change one by hand: builds, releases and the pull request check stop
+# when the two differ. A repository without a commit there keeps the one here.
+# A release's kas file records these commits again (scripts/release.sh).
 # The build machine fetches them from its own mirrors (scripts/tower-build.sh).
 # One more repository: an entry here, and its layers in kas/<machine>.yml.
 repos:

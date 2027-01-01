@@ -4,7 +4,7 @@
 #   kiln-tests.sh gate ROUND     the source-only steps, before a build
 #   kiln-tests.sh images ROUND   the steps that need the built images
 # ROUND: a round's folder set up by scripts/release.sh: kiln-os/ (the tested
-# commit), scripts/ (this folder), smoke-lib/, bitbake-lib/, firmware/ (stock
+# commit), printers/ (the repositories it pins), scripts/ (this folder), smoke-lib/, bitbake-lib/, firmware/ (stock
 # references); images: t/, tr/, n4m/ and dl/. Logs in ROUND/logs/PHASE,
 # ending with done (its exit code).
 set -uo pipefail
@@ -31,9 +31,11 @@ rm -rf "${TMPDIR:?}"; mkdir -p "$TMPDIR"; chmod 0755 "$B" /work/t; chmod 1777 "$
 export PROGRESS=${PROGRESS:-$B/progress.json} ROUND=${ROUND:-$(basename "$B")} SCRIPTS PHASE
 SUMMARY=$LOGD/summary.txt
 [ -n "${KEEP:-}" ] || : > "$SUMMARY"
+# Kiln's own release tools look for the clones here
+[ -z "$(ls -A "$B/printers" 2>/dev/null)" ] || export KILN_PRINTER_REPOS=$B/printers
 export KILN_SMOKE_LIB=$B/smoke-lib BITBAKE_LIB=$B/bitbake-lib
 if [ "$PHASE" = images ]; then
-	T=$B/t TR=$B/tr KILN=$B/kiln-os DL=$B/dl FIRMWARE=$B/firmware N4M=$B/n4m/neptune4max-system.squashfs \
+	T=$B/t TR=$B/tr KILN=$B/kiln-os PRINTERS=$B/printers DL=$B/dl FIRMWARE=$B/firmware N4M=$B/n4m/neptune4max-system.squashfs \
 		STEPS=kiln-list nice -n 10 bash "$SCRIPTS/ad5x-test.sh" "$LOGD"
 	r=$?
 	echo "$r" > "$LOGD/done"
@@ -48,6 +50,7 @@ chmod 0755 "$W"
 R=$W/kiln
 git -c safe.directory='*' clone -q --shared --no-checkout "$B/kiln-os" "$R" &&
 	git -C "$R" -c advice.detachedHead=false checkout -q "$(git -c safe.directory='*' -C "$B/kiln-os" rev-parse HEAD)" || die "can't copy kiln-os"
+bash "$SCRIPTS/kiln-overlay.sh" "$R" "$B/printers" || die "the printers' own files"
 CACHE=${KILN_DL_CACHE:-$(dirname "$B")/dl-cache}
 mkdir -p "$CACHE"
 source_tree() {	# PKG REPO: the pinned source with Kiln's shared patches
