@@ -6,10 +6,11 @@ header:
 # until a machine's kas file names its layers.
 # The commits are decided in kiln-os, in tools/printer-repos.toml of the
 # commit a build uses, and only copied here, because kas can't read that file:
-#   git -C KILN-OS show COMMIT:tools/printer-repos.toml | scripts/pins.py --write -
-# Don't change one by hand: builds, releases and the pull request check stop
-# when the two differ. A repository without a commit there keeps the one here.
-# A release's kas file records these commits again (scripts/release.sh).
+#   scripts/after-publish.sh kiln-os VERSION
+# writes them, with kas/common.yml's kiln-os commit (docs/releases.md). Don't
+# change one by hand: builds and the pull request check stop when the two
+# differ. A repository without a commit there keeps the one here.
+# A release's kas file has its own, from its kiln-os commit (scripts/release.sh).
 # The build machine fetches them from its own mirrors (scripts/tower-build.sh).
 # One more repository: an entry here, and its layers in kas/<machine>.yml.
 repos:
