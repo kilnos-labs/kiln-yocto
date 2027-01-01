@@ -37,3 +37,10 @@ printer() {
 	# shellcheck disable=SC2034
 	P_OUT=${P_CARD:+${P_IMAGE%/*}/$1-out}
 }
+# old_names VERSION: has it the update files under their names from before
+# v1.3.0-rc6 too? The stable releases up to v1.3.1 had them
+# (kiln-os, docs/releasing.md "File names")
+old_names() {
+	case $1 in *-*) return 1 ;; v1.[0-2].*|v1.3.[01]) return 0 ;; esac
+	return 1
+}

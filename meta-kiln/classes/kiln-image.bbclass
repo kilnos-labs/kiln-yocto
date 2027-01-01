@@ -53,9 +53,11 @@ kiln_passwd() {
 # Kiln's post-build.sh writes it at its end, but the tree changes after
 # that here (kiln_pyc_paths, a printer's own post-build script, OE's rootfs
 # steps, kiln_var_layout, kiln_passwd). Computed again, by the same
-# script, over the final tree: the last image preprocess command (after it
-# only OE's reproducible_final_image_task, which sets file times; the ID
-# reads none). As the AD5X recovery's kiln_recovery_id (f7718f0)
+# script, over the final tree: the last image preprocess command. It runs
+# after OE's reproducible_final_image_task (image.bbclass appends that one
+# first), so the file gets the tree's time here: squashfs and ext4 images
+# take no later time than that anyway, a tar keeps the build's clock. As the
+# AD5X recovery's kiln_recovery_id (f7718f0)
 KILN_CONTENT_ID_PY = "${KILN_SRC}/buildroot/board/common/content_id.py"
 IMAGE_PREPROCESS_COMMAND:append = " kiln_content_id"
 kiln_content_id() {
@@ -65,6 +67,7 @@ kiln_content_id() {
 		sed 's/^post-build: /kiln: final tree: /' | while read -r l; do bbnote "$l"; done
 	grep -qE '^[0-9a-f]{16}$' ${IMAGE_ROOTFS}/etc/kiln-content-id ||
 		bbfatal "kiln: /etc/kiln-content-id is not 16 hex digits"
+	touch --date=@${REPRODUCIBLE_TIMESTAMP_ROOTFS} ${IMAGE_ROOTFS}/etc/kiln-content-id ${IMAGE_ROOTFS}/etc
 }
 # Nothing but file times may change the tree after it
 python () {

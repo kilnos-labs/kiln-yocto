@@ -53,6 +53,8 @@ jobs:
           sudo apt-get install -q -y --no-install-recommends python3-yaml
       - name: check/pins.sh
         run: check/pins.sh
+      - name: The scripts' own tests
+        run: for t in check/test_*.py; do python3 "$t" || exit 1; done
 
   layer-scope:
     runs-on: ubuntu-24.04

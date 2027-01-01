@@ -20,8 +20,9 @@
 # kas/release-VERSION.yml must name VERSION and COMMIT; without one it is
 # written here, with the commit of every other repository too (kas/printers.yml's
 # and the upstream layers'), so a later pin doesn't change it. The printers'
-# commits must be the ones COMMIT's tools/printer-repos.toml names
-# (scripts/pins.py --write puts them into kas/printers.yml; commit that first).
+# commits in it are the ones COMMIT's tools/printer-repos.toml names, whatever
+# kas/printers.yml has: that copy moves with the public kiln-os, after the
+# publish (docs/releases.md, "After the publish").
 # KILN_REPOS: a folder with clones of the printers' repositories; without it
 # they come from GitHub. COMMIT comes
 # from KILN_TREE (KILN_REF, default master).
@@ -43,8 +44,14 @@ export KILN_TREE=${KILN_TREE:?the local Kiln tree} KILN_REF=${KILN_REF:-master}
 . scripts/printers.sh
 ALL="gate ad5x neptune4max $(printer_ids)images check install"
 case " $ALL " in *" $FROM "*) ;; *) echo "release: no step $FROM ($ALL)" >&2; exit 2 ;; esac
-[[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
+[[ $V =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.?[0-9]+)?$ ]] || { echo "release: bad version $V" >&2; exit 2; }
 COMMIT=$(git -C "$KILN_TREE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "release: no such commit in $KILN_TREE" >&2; exit 2; }
+# What Kiln's release.sh refuses when it stages, after the builds: a name
+# without the dot after v1.3.1 (-rcN), and no CHANGELOG section for VERSION
+d=$(mktemp -d)
+git -C "$KILN_TREE" show "$COMMIT:tools/release_version.py" > "$d/rv.py" && git -C "$KILN_TREE" show "$COMMIT:CHANGELOG.md" > "$d/CHANGELOG.md" &&
+	python3 -I "$d/rv.py" rc "$V" && python3 -I "$d/rv.py" notes "$V" "$d/CHANGELOG.md"
+r=$?; rm -rf "$d"; [ $r = 0 ] || exit 2
 [[ ${KILN_PIN_BACK:-} =~ ^[a-z0-9\ -]*$ ]] || { echo "release: bad KILN_PIN_BACK" >&2; exit 2; }
 KAS=kas/release-$V.yml
 BASE=$V-${COMMIT:0:8}
@@ -85,8 +92,7 @@ MANIFEST=; [ -z "$f" ] || MANIFEST=$(git -C "$KILN_TREE" show "$COMMIT:tools/pri
 chains=(kas/ad5x.yml kas/neptune4max.yml)
 for p in $(printer_ids); do chains+=("kas/$p.yml"); done
 if [ ! -f "$KAS" ]; then
-	scripts/pins.py --check - "${chains[@]}" <<< "$MANIFEST" > /dev/null || exit 1
-	pins=$(scripts/pins.py --overrides "${chains[@]}") || exit 1
+	pins=$(scripts/pins.py --overrides-from - "${chains[@]}" <<< "$MANIFEST") || exit 1
 	cat > "$KAS" <<KASEOF
 header:
   version: 23
@@ -113,7 +119,7 @@ KASEOF
 	[ -n "$TRIAL" ] || git add "$KAS"
 fi
 grep -q "commit: $COMMIT" "$KAS" && grep -q "KILN_VERSION = \"$V\"" "$KAS" || { echo "release: $KAS is not $V at $COMMIT" >&2; exit 1; }
-# Each repository's commit is the file's own, not kas/printers.yml's of the day
+# Each repository's commit is the file's own, not kas/common.yml's of the day
 while read -r name _ _ commit; do
 	[ "$name" = kiln-os ] || grep -A2 "^    $name:\$" "$KAS" | grep -q "^      commit: $commit\$" ||
 		{ echo "release: $KAS does not pin $name" >&2; exit 1; }
@@ -126,7 +132,7 @@ if [ "$FROM" = gate ]; then
 	rsh "[ ! -e /mnt/scratch/kiln-yocto/$STAGE ]" || stop "$STAGE exists already"
 	[ -z "$(git -C "$KILN_TREE" tag -l "$V")" ] || stop "$V is already a tag"
 	last=$(git -C "$KILN_TREE" describe --tags --abbrev=0 --match 'v[0-9]*' "$COMMIT")
-	# -rcN sorts before its release: a "~" for the "-"
+	# -rc.N sorts before its release: a "~" for the "-"
 	[ "$(printf '%s\n' "$last" "$V" | tr - '~' | sort -V | tail -1)" = "$(echo "$V" | tr - '~')" ] || stop "$V is older than $last"
 	# What Kiln's release.sh checks of the pins when it stages (on main, not
 	# back, their files clean, their lines in CHANGELOG.md), before the builds
