@@ -358,3 +358,5 @@ Tasks: run / attempted (from sstate), summed over the job's bitbake runs; record
 | 2026-12-30 22:47 | creator5 | trial | shell | 0 | 257 s (4:17) | 120/8509 (356) | none | - |
 | 2026-12-30 22:49 | flsunv400 | trial | shell | 0 | 97 s (1:37) | 30/5430 (116) | none | - |
 | 2026-12-30 22:51 | ad5m | trial | shell | 0 | 95 s (1:35) | 32/4532 (100) | none | - |
+
+**v1.3.1 final (95fc4a57), 2026-12-31:** 4154 s (69 min) for seven printers incl. the install on two printers. The last full trial (67e7cbbb) took 3154 s without that install; flsunv400 took 961 s here because its kernel was rebuilt for the buzzer.
