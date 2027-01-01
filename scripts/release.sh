@@ -18,7 +18,9 @@
 # --from STEP: ad5x, neptune4max, creator5, images, check or install, in the last round
 # of this version and commit; what ran before must have passed.
 # kas/release-VERSION.yml must name VERSION and COMMIT; without one it is
-# written here. COMMIT comes from KILN_TREE (KILN_REF, default master).
+# written here, with the commit of every other repository too (kas/printers.yml's
+# and the upstream layers'), so a later pin doesn't change it. COMMIT comes
+# from KILN_TREE (KILN_REF, default master).
 # Times: $OUT/times.txt (OUT: ~/.cache/kiln-release/ROUND).
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd); cd "$HERE" || exit 1
@@ -71,7 +73,10 @@ took() { echo "$1 $(( $(date +%s) - $2 ))" >> "$OUT/times.txt"; say "$1: $(( $(d
 # --- before anything runs
 # an earlier trial's, for another commit (a release's is in git)
 [ -z "$TRIAL" ] || git ls-files --error-unmatch "$KAS" > /dev/null 2>&1 || rm -f "${KAS:?}"
+chains=(kas/ad5x.yml kas/neptune4max.yml)
+for p in $(printer_ids); do chains+=("kas/$p.yml"); done
 if [ ! -f "$KAS" ]; then
+	pins=$(scripts/pins.py --overrides "${chains[@]}") || exit 1
 	cat > "$KAS" <<KASEOF
 header:
   version: 23
@@ -80,12 +85,16 @@ header:
 
 # Kiln OS $V (AD5X, Elegoo Neptune 4 Max; $(printer_ids)), written by
 # scripts/release.sh: the version every image and update file names, the
-# archiver for the licences and sources, and the Kiln commit in place of
-# kas/common.yml's.
+# archiver for the licences and sources, the Kiln commit in place of
+# kas/common.yml's, and every other repository's commit. To build it again:
+# the kiln-yocto commit named in the release's yocto-build.txt, or the one
+# that added this file (docs/releases.md).
 repos:
   kiln-os:
     branch: $KILN_REF
     commit: $COMMIT
+
+$pins
 
 local_conf_header:
   release: |
@@ -94,6 +103,11 @@ KASEOF
 	[ -n "$TRIAL" ] || git add "$KAS"
 fi
 grep -q "commit: $COMMIT" "$KAS" && grep -q "KILN_VERSION = \"$V\"" "$KAS" || { echo "release: $KAS is not $V at $COMMIT" >&2; exit 1; }
+# Each repository's commit is the file's own, not kas/printers.yml's of the day
+while read -r name _ _ commit; do
+	[ "$name" = kiln-os ] || grep -A2 "^    $name:\$" "$KAS" | grep -q "^      commit: $commit\$" ||
+		{ echo "release: $KAS does not pin $name" >&2; exit 1; }
+done < <(scripts/pins.py "${chains[@]/%/:$KAS}")
 if [ "$FROM" = gate ]; then
 	rsh "docker exec kiln-builder pgrep -f tools/[a]utobuild.sh" > /dev/null && stop "the release builder is running"
 	rsh "docker exec kiln-testbuild pgrep -f '[k]iln-tests.sh|[a]d5x-test'" > /dev/null && stop "another test round is running"

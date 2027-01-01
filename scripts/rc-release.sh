@@ -189,6 +189,10 @@ done
 [ -s "${BUILD_CONFIG:-}" ] || die "no BUILD_CONFIG file"
 L_=()
 for l in bitbake openembedded-core meta-openembedded meta-swupdate; do L_+=(--layer "$l=/scratch/work/$l"); done
+# The printers' repositories, GPL like this one: their layers are part of the
+# images' source, as they were when they were folders here
+pins=$(/usr/bin/python3 "$HERE/pins.py" --printers kas/printers.yml) || die "kas/printers.yml"
+while read -r l _; do L_+=(--kiln-layer "$l=/scratch/work/$l"); done <<< "$pins"
 # kiln-yocto itself (this repository): only with SOURCES_KILN_YOCTO=1;
 # publishing it (and its licence) is the owner's decision
 if [ "${SOURCES_KILN_YOCTO:-0}" = 1 ]; then

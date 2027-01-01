@@ -64,6 +64,16 @@ keep_legal() {
 	cp -al "$2/deploy/sources" "$2/deploy/licenses" "$k/deploy/" && ok "$1: its sources and licences are kept" ||
 		bad "$1: can't keep its sources and licences"
 }
+# The printers' repositories as the release's kas file pins them: kas leaves a
+# changed checkout as it is, with a warning only
+REPOS=/scratch/work
+pins=$(/usr/bin/python3 "$HERE/pins.py" --printers "kas/common.yml:kas/release-$V.yml") && [ -n "$pins" ] || bad "no pins in kas/release-$V.yml"
+while read -r name _ _ commit; do
+	[ "$(git -c safe.directory='*' -C "$REPOS/$name" rev-parse HEAD 2>/dev/null)" = "$commit" ] &&
+		[ -z "$(git -c safe.directory='*' --no-optional-locks -C "$REPOS/$name" status --porcelain 2>&1)" ] ||
+		bad "$REPOS/$name is not the release's ${commit:0:12}, unchanged"
+done <<< "$pins"
+[ $fail = 0 ] || { echo "$JOB: FAIL"; exit 1; }
 case $JOB in
 ad5x)
 	bitbake -c cleansstate klipper > "$W/$JOB-clean.log" 2>&1 || bad "cleansstate klipper"
@@ -103,7 +113,7 @@ WRAP
 		ok "vendor-free: $(tail -1 "$W/$JOB-vendor-free.log")"
 	else bad "vendor-free (work/release-$V/$JOB-vendor-free.log)"; fi
 	s=$(date +%s)
-	timeout -k 30 3000 bash "$HERE/qemu-image-test.sh" > "$W/$JOB-qemu.log" 2>&1 &&
+	timeout -k 30 3000 bash "$REPOS/meta-neptune4max/scripts/qemu-image-test.sh" > "$W/$JOB-qemu.log" 2>&1 &&
 		ok "QEMU image test $(( $(date +%s) - s ))s" || bad "QEMU image test (work/release-$V/$JOB-qemu.log)"
 	tail -5 "$W/$JOB-qemu.log" | cut -c1-200 | sed 's/^/  /' ;;
 stage)
