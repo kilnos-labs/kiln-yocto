@@ -53,17 +53,16 @@ for p in $(printer_ids); do
 		esac
 	done
 done
-# The old names: in a stable release, not in a release candidate
-case $V in
-*-rc*)
-	for f in neptune4max-update.squashfs update.zip update.swu; do
-		if [ -e "$O-$f" ]; then echo "  FAIL old name $f in a release candidate"; fail=1; else echo "  ok   no old name $f"; fi
-	done ;;
-*)
+# The old names: in the stable releases up to v1.3.1, in no other
+if old_names "$V"; then
 	same "old Neptune name" "$(h < "$O-neptune4max-update.squashfs")" "$nq"
 	same "old update.zip name" "$(h < "$O-update.zip")" "$(h < "$A-update.zip")"
-	same "old update.swu name" "$(h < "$O-update.swu")" "$(h < "$A-update.swu")" ;;
-esac
+	same "old update.swu name" "$(h < "$O-update.swu")" "$(h < "$A-update.swu")"
+else
+	for f in neptune4max-update.squashfs update.zip update.swu; do
+		if [ -e "$O-$f" ]; then echo "  FAIL old name $f"; fail=1; else echo "  ok   no old name $f"; fi
+	done
+fi
 same "tested main image" "$(h < "$T/t/deploy/images/ad5x/kiln-image-ad5x-ad5x.rootfs.squashfs-lzo")" "$sq"
 same "tested recovery" "$(h < "$T/tr/deploy/images/ad5x/ad5x-recovery/rootfs.squashfs")" "$rq"
 same "tested Neptune image" "$(h < "$T/n4m/neptune4max-system.squashfs")" "$nq"

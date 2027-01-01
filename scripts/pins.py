@@ -5,6 +5,8 @@
   scripts/pins.py --printers KAS...   only the printers' (kas/printers.yml)
   scripts/pins.py --overrides KAS...  every repository but kiln-os as the
                                       "overrides:" part of a release's kas file
+  scripts/pins.py --overrides-from MANIFEST KAS...   the same, with the
+                                      commits of MANIFEST in it
   scripts/pins.py --check MANIFEST KAS...
   scripts/pins.py --write MANIFEST
 
@@ -128,18 +130,26 @@ def write(want):
 
 def main(argv):
     opt = argv.pop(0) if argv and argv[0].startswith('--') else ''
-    if opt not in ('', '--printers', '--overrides', '--check', '--write') or not argv:
+    if opt not in ('', '--printers', '--overrides', '--overrides-from', '--check', '--write') or not argv:
         sys.exit(__doc__)
     if opt in ('--check', '--write'):
         want = manifest(argv.pop(0))
         if bool(argv) != (opt == '--check'):
             sys.exit(__doc__)
         return check(want, argv) if argv else write(want)
+    want = manifest(argv.pop(0)) if opt == '--overrides-from' else {}
+    if not argv:
+        sys.exit(__doc__)
     found = all_pins(argv)
+    for name, (url, commit) in want.items():
+        if name not in found or found[name][0].removesuffix('.git') != url.removesuffix('.git'):
+            sys.exit('pins: kiln-os pins %s (%s), %s has %s'
+                     % (name, url, PRINTERS, found[name][0] if name in found else 'no such repository'))
+        found[name] = (*found[name][:2], commit)
     if opt == '--printers':
         own = pins(PRINTERS)
         found = {n: p for n, p in found.items() if n in own}
-    if opt == '--overrides':
+    if opt.startswith('--overrides'):
         print('overrides:\n  repos:')
         for name, (_, branch, commit) in sorted(found.items()):
             if name != 'kiln-os':

@@ -20,7 +20,8 @@
 # Configuration" blocks, yocto-build.txt in the licences file),
 # MANIFEST_LOGS (logs= as the publish host sees it, default LOGS), STOCK
 # (stock firmware for the vendor-free check, below), SOURCES_KILN_YOCTO
-# (1: this repository's archive in sources/ too), OLD_NAMES (below).
+# (1: this repository's archive in sources/ too), OLD_NAMES (below),
+# KILN_PIN_BACK (repositories whose pin may go back, manifest pin_back=).
 set -euo pipefail
 V=$1
 OUT=$2
@@ -165,9 +166,10 @@ done
 export PATH=$W/bin:$PATH
 
 # Kiln's release step, unchanged (stage_release's call). The old file names
-# in a stable release only, as staged-check.sh wants it (release.sh alone
-# makes them always); OLD_NAMES=yes or no overrides
-case $V in *-rc*) OLD_NAMES=${OLD_NAMES:-no} ;; *) OLD_NAMES=${OLD_NAMES:-yes} ;; esac
+# only in v1.3.1 and the stable releases before it, built again
+# (printers.sh old_names, as staged-check.sh wants it); OLD_NAMES=yes or no
+# overrides
+if old_names "$V"; then OLD_NAMES=${OLD_NAMES:-yes}; else OLD_NAMES=${OLD_NAMES:-no}; fi
 export KILN_RELEASE_OLD_NAMES=$OLD_NAMES
 PRE=()
 [ "$(cd "$R" && python3 tools/release_version.py pre "$V")" = true ] && PRE=(--pre)
@@ -234,6 +236,8 @@ mv "$W/legal/sources" "$DIST/sources"
 	echo "old_names=$([ -f "$DIST/$NAME-update.zip" ] && echo yes || echo no)"
 	# The other printers' files, a line each: device=ID FILE...
 	[ ! -f "$DIST/devices/manifest" ] || cat "$DIST/devices/manifest"
+	# The publish checks the pins again: the same ones may go back there
+	[ -z "${KILN_PIN_BACK:-}" ] || echo "pin_back=$KILN_PIN_BACK"
 	echo "logs=${MANIFEST_LOGS:-$LOGS}"
 } > "$DIST/manifest.txt"
 rm -rf "$OUT" && mkdir -p "$(dirname "$OUT")" && mv "$DIST" "$OUT"
